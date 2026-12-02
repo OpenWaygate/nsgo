@@ -608,7 +608,7 @@ func (t *tailwindTheme) parseFor(s string, theme *Theme, host hostColors) *class
 	parser := *t
 	parser.palette, parser.hostColors = theme, host
 	l := &classList{tw: t, theme: theme, tokens: host.id, class: s}
-	for _, token := range strings.Fields(s) {
+	for token := range strings.FieldsSeq(s) {
 		if !parser.parseToken(l, token) {
 			l.unknown = append(l.unknown, token)
 		}

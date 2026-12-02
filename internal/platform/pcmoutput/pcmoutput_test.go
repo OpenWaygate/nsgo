@@ -110,10 +110,7 @@ func (d *fakeDevice) Write(samples []float32) (int, error) {
 	if avail == 0 {
 		return 0, ErrAgain
 	}
-	frames := len(samples) / d.channels
-	if frames > avail {
-		frames = avail
-	}
+	frames := min(len(samples)/d.channels, avail)
 	if d.writeLimit > 0 && frames > d.writeLimit {
 		frames = d.writeLimit
 	}

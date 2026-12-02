@@ -64,7 +64,7 @@ func decorationLayout(layout string, c driver.WindowConstraints) string {
 	sides := strings.Split(layout, ":")
 	for i, side := range sides {
 		var keep []string
-		for _, button := range strings.Split(side, ",") {
+		for button := range strings.SplitSeq(side, ",") {
 			switch strings.TrimSpace(button) {
 			case "minimize":
 				if c.NoMinimize {

@@ -58,10 +58,7 @@ func (s *shieldScroll) peekTime(evMS uint32, now time.Time) time.Duration {
 		}
 		return time.Duration(diff) * time.Millisecond
 	}
-	dt := now.Sub(s.lastWall)
-	if dt < 0 {
-		dt = 0
-	}
+	dt := max(now.Sub(s.lastWall), 0)
 	return s.lastAt + dt
 }
 

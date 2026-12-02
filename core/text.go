@@ -172,7 +172,7 @@ func (a approxText) lines(maxWidth Points) []approxLine {
 		line.text += word
 		started = true
 	}
-	for _, para := range strings.Split(a.t.Text, "\n") {
+	for para := range strings.SplitSeq(a.t.Text, "\n") {
 		for i := 0; i < len(para); {
 			if para[i] == ' ' {
 				i++

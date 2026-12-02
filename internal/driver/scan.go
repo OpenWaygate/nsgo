@@ -1,5 +1,7 @@
 package driver
 
+import "slices"
+
 // CodeKind is a kind of code ItemScanCode reads: a QR code by default.
 type CodeKind uint8
 
@@ -31,12 +33,7 @@ func (r ScanRequest) Wants(k CodeKind) bool {
 	if len(r.Kinds) == 0 {
 		return k == CodeQR
 	}
-	for _, w := range r.Kinds {
-		if w == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(r.Kinds, k)
 }
 
 // ScannedCode is a code ItemScanCode read: its kind and the text it holds.

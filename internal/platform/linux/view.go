@@ -441,8 +441,7 @@ func (w *window) mouseMoved(state uint32) {
 		return
 	}
 	under, _ := viewsAt(root, w.lastPointer, func(v *view) bool { return v.events.Has(driver.EventMouseMove) }, nil)
-	for i := len(under) - 1; i >= 0; i-- {
-		v := under[i]
+	for _, v := range slices.Backward(under) {
 		local := v.surfacePoint(w.lastPointer)
 		w.engine.Dispatch(driver.Event{Kind: driver.EventMouseMove, ID: v.id, Point: local, Page: w.lastPointer,
 			Modifiers: modifiers(state), Button: hover.Pressed(state, mouseButtons)})

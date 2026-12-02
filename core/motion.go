@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -157,12 +158,12 @@ func iteration(v *AnimatedValue, stops []resolvedStop, t KeyframeTiming, backwar
 	}
 	var frames []oriented
 	if backwards {
-		for i := len(stops) - 1; i >= 0; i-- {
+		for i, stop := range slices.Backward(stops) {
 			e := t.Easing
 			if i > 0 {
 				e = easingOr(stops[i-1].easing, t.Easing).Reversed()
 			}
-			frames = append(frames, oriented{1 - stops[i].offset, stops[i].value, e})
+			frames = append(frames, oriented{1 - stop.offset, stop.value, e})
 		}
 	} else {
 		for _, s := range stops {

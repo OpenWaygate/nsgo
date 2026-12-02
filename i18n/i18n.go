@@ -8,6 +8,7 @@
 package i18n
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -42,10 +43,8 @@ func (c *Catalog) Languages() []string {
 func (c *Catalog) Add(lang string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, l := range c.langs {
-		if l == lang {
-			return
-		}
+	if slices.Contains(c.langs, lang) {
+		return
 	}
 	c.langs = append(c.langs, lang)
 	c.matched = nil

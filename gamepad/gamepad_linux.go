@@ -481,7 +481,7 @@ func (d *evdevDevice) drain() bool {
 			return true
 		}
 		count := n / evSize
-		for i := 0; i < count; i++ {
+		for i := range count {
 			ev := events[i]
 			switch ev.typ {
 			case evKey:

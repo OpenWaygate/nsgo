@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 )
 
@@ -114,9 +115,9 @@ type bundleField struct {
 type bundleFields []bundleField
 
 func (fields bundleFields) bytes(number uint64) []byte {
-	for i := len(fields) - 1; i >= 0; i-- {
-		if fields[i].tag == number<<3|2 {
-			return fields[i].data
+	for _, field := range slices.Backward(fields) {
+		if field.tag == number<<3|2 {
+			return field.data
 		}
 	}
 	return nil

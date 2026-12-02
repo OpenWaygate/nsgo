@@ -301,8 +301,8 @@ func fails(t *testing.T, body func(tb testing.TB)) string {
 	go func() {
 		defer close(done)
 		defer func() {
-			for i := len(f.cleanups) - 1; i >= 0; i-- {
-				f.cleanups[i]()
+			for _, v := range slices.Backward(f.cleanups) {
+				v()
 			}
 		}()
 		body(f)

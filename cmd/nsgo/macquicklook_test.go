@@ -235,11 +235,10 @@ func TestSignMacAppSignsQuickLookBeforeBundle(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			p := &project{Config: projectcfg.Config{
+			p := &project{
 				ID:                 "dev.example.fixture",
 				QuickLook:          &projectcfg.QuickLook{Main: "./ql", ID: "dev.example.fixture.quicklook", Types: []string{"dev.example.fixture.doc"}},
-				QuickLookThumbnail: &projectcfg.QuickLook{Main: "./thumb", ID: "dev.example.fixture.thumbnail", Types: []string{"dev.example.fixture.doc"}},
-			}}
+				QuickLookThumbnail: &projectcfg.QuickLook{Main: "./thumb", ID: "dev.example.fixture.thumbnail", Types: []string{"dev.example.fixture.doc"}}}
 			p.Sign.Identity = "Developer ID Application: Example (ABCDE12345)"
 			if notarize {
 				p.Sign.Notarize = "notary-profile"
@@ -320,11 +319,10 @@ func TestMacStoreQuickLookProvisioning(t *testing.T) {
 					},
 				})
 			}
-			p := &project{Config: projectcfg.Config{
+			p := &project{
 				ID:                 "dev.example.app",
 				QuickLook:          &projectcfg.QuickLook{Main: "./ql", ID: "dev.example.app.quicklook", Types: []string{"dev.example.app.doc"}},
-				QuickLookThumbnail: &projectcfg.QuickLook{Main: "./thumb", ID: "dev.example.app.thumbnail", Types: []string{"dev.example.app.doc"}},
-			}}
+				QuickLookThumbnail: &projectcfg.QuickLook{Main: "./thumb", ID: "dev.example.app.thumbnail", Types: []string{"dev.example.app.doc"}}}
 			p.Updates.Channel = channelStore
 			p.Release = true
 			p.Sign.MacOSProfile = filepath.Join(dir, "app.profile")

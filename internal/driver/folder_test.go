@@ -208,12 +208,12 @@ func TestDirectoryMediaURI(t *testing.T) {
 
 	// FolderFS with FolderMediaSource resolves URIs, listing uncached folders on demand.
 	src := &mediaListing{
-		listing: listing{dirs: map[string][]FolderEntry{
+		dirs: map[string][]FolderEntry{
 			".": {{Name: "disc", Dir: true, Handle: "disc"}},
 			"disc": {
 				{Name: "song.flac", Size: 4, Handle: "doc-1"},
 			},
-		}},
+		},
 		uris: map[string]string{
 			"doc-1": "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2Fdisc%2Fsong.flac",
 		},

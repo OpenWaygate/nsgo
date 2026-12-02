@@ -383,7 +383,7 @@ func encodeActivity(c ActivityContent) (json.RawMessage, map[string][]byte, erro
 		st.Timer = float64(c.Timer.UnixNano()) / 1e9
 	}
 	if c.ShowProgress {
-		st.Progress = ptr(min(max(c.Progress, 0), 1))
+		st.Progress = new(min(max(c.Progress, 0), 1))
 	}
 	for _, act := range c.Actions {
 		st.Actions = append(st.Actions, stateAction(act))

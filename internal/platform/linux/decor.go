@@ -4,6 +4,7 @@ package linux
 
 import (
 	"math"
+	"slices"
 	"time"
 	"unsafe"
 
@@ -320,8 +321,7 @@ func appendGradient(snap uintptr, p *driver.GradientPaint, w, h float32) {
 // pushFilters wraps what follows in the filters, the first applied
 // first, and returns how many to pop.
 func pushFilters(snap uintptr, filters []driver.Filter) int {
-	for i := len(filters) - 1; i >= 0; i-- {
-		f := filters[i]
+	for _, f := range slices.Backward(filters) {
 		switch f.Kind {
 		case driver.FilterBlur:
 			// GSK's radius is twice CSS's standard deviation.

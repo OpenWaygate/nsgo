@@ -44,7 +44,7 @@ func linkedDir(ctx context.Context, p *project, env []string, pkg string, extra 
 	if err != nil {
 		return "", fmt.Errorf("go list: %w\n%s", err, stderr.Bytes())
 	}
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			return line, nil
 		}

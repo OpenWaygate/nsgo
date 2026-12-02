@@ -59,8 +59,8 @@ func rawDirectory(raw string) (string, bool) {
 		value := strings.TrimSpace(raw[i+3:])
 		if i > 0 && raw[i-1] == '"' {
 			value = strings.TrimSuffix(value, `"`)
-		} else if strings.HasPrefix(value, `"`) {
-			value = strings.TrimSuffix(strings.TrimPrefix(value, `"`), `"`)
+		} else if after, ok := strings.CutPrefix(value, `"`); ok {
+			value = strings.TrimSuffix(after, `"`)
 		}
 		return value, true
 	}

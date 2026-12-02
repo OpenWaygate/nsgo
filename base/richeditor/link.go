@@ -2,6 +2,7 @@ package richeditor
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -421,11 +422,9 @@ func Suggestion(o SuggestionOptions) *Plugin {
 			if o.OnKey != nil && o.OnKey(key) {
 				return true
 			}
-			for _, c := range o.CaptureKeys {
-				if c == key {
-					v.Dispatch(v.State().Tr().SetMeta(suggestionKey{o.Key}, key))
-					return true
-				}
+			if slices.Contains(o.CaptureKeys, key) {
+				v.Dispatch(v.State().Tr().SetMeta(suggestionKey{o.Key}, key))
+				return true
 			}
 			return false
 		},

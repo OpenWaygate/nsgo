@@ -71,13 +71,13 @@ func placedBounds(frame driver.Bounds, shift driver.Point) driver.Bounds {
 // z-ordering: sticky children (.zIndex(1)) in reverse order before non-sticky
 // siblings (.zIndex(0)) in reverse order.
 func hitChildOrder[T any](children []T, isSticky func(T) bool, visit func(T) bool) {
-	for i := len(children) - 1; i >= 0; i-- {
-		if isSticky(children[i]) && visit(children[i]) {
+	for _, c := range slices.Backward(children) {
+		if isSticky(c) && visit(c) {
 			return
 		}
 	}
-	for i := len(children) - 1; i >= 0; i-- {
-		if !isSticky(children[i]) && visit(children[i]) {
+	for _, c := range slices.Backward(children) {
+		if !isSticky(c) && visit(c) {
 			return
 		}
 	}

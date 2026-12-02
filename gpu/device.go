@@ -2384,7 +2384,7 @@ func (d *Device) WriteTextureRegion(dst TextureWrite, data []byte, layout DataLa
 	maxSlices := (uint64(len(src))-minSliceBytes)/sliceStride + 1
 	slicesToCopy := min(uint64(depth), maxSlices)
 	packed := make([]byte, 0, slicesToCopy*uint64(h)*row)
-	for z := uint64(0); z < slicesToCopy; z++ {
+	for z := range slicesToCopy {
 		zOff := z * sliceStride
 		for y := uint64(0); y < uint64(h); y++ {
 			off := zOff + y*stride

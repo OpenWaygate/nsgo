@@ -20,6 +20,8 @@ package layout
 //   - Track vector indexes, which index lines and tracks: even indexes are
 //     lines (gutters), odd ones tracks.
 
+import "slices"
+
 // ozLine is a grid line in origin-zero coordinates.
 type ozLine int16
 
@@ -396,8 +398,7 @@ func (t *trackIntervals) paint(start, end int16, state cellState) {
 // collisionExtent returns the last occupied cell of the last interval
 // overlapping start..end.
 func (t *trackIntervals) collisionExtent(start, end int16) (int16, bool) {
-	for i := len(t.intervals) - 1; i >= 0; i-- {
-		iv := t.intervals[i]
+	for _, iv := range slices.Backward(t.intervals) {
 		if iv.end <= start {
 			break
 		}

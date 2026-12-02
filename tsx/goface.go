@@ -2,6 +2,7 @@ package tsx
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"regexp"
 	goruntime "runtime"
@@ -632,9 +633,7 @@ func Fields[T any](names map[string]string) {
 	if fieldNames[t] == nil {
 		fieldNames[t] = map[string]string{}
 	}
-	for f, n := range names {
-		fieldNames[t][f] = n
-	}
+	maps.Copy(fieldNames[t], names)
 }
 
 var fieldNames = map[reflect.Type]map[string]string{}

@@ -5,6 +5,7 @@ package linux
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -154,8 +155,8 @@ func TestGlobalShortcutFromAnotherClient(t *testing.T) {
 		// Release whatever went down even when a press fails, as XTest keeps fake keys held on the server after this client disconnects.
 		var down []uint32
 		defer func() {
-			for i := len(down) - 1; i >= 0; i-- {
-				xWebInput.fakeKey(display, down[i], 0, 0)
+			for _, d := range slices.Backward(down) {
+				xWebInput.fakeKey(display, d, 0, 0)
 			}
 			x.sync(display, 0)
 		}()

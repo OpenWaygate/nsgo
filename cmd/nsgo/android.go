@@ -346,7 +346,7 @@ func selectsGeometry(ctx context.Context, p *project, env []string) (bool, error
 	}
 	names := map[string]string{}
 	var pkgs [][]string
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		fields := strings.Split(line, "\t")
 		if len(fields) < 3 {
 			continue
@@ -731,8 +731,8 @@ func findNDK() (string, error) {
 			}
 		}
 		slices.SortFunc(versions, compareVersions)
-		for i := len(versions) - 1; i >= 0; i-- {
-			dir := filepath.Join(root, "ndk", versions[i])
+		for _, version := range slices.Backward(versions) {
+			dir := filepath.Join(root, "ndk", version)
 			if isNDK(dir) {
 				return dir, nil
 			}

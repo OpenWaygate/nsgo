@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,10 +61,8 @@ func TestCheckedImageRedirectsFollowAllowedAndRefuseUngranted(t *testing.T) {
 			if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 				return core.AccessDenied(core.AccessNetwork, raw)
 			}
-			for _, h := range hosts {
-				if u.Host == h {
-					return nil
-				}
+			if slices.Contains(hosts, u.Host) {
+				return nil
 			}
 			return core.AccessDenied(core.AccessNetwork, raw)
 		}

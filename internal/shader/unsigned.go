@@ -5,6 +5,7 @@ import (
 	gconstant "go/constant"
 	"go/token"
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/internal/shaderir"
 )
@@ -20,11 +21,11 @@ func (e blockEnv) LocalType(index int) shaderir.Type {
 	for b := e.b; b != nil; b = b.outer {
 		chain = append(chain, b)
 	}
-	for i := len(chain) - 1; i >= 0; i-- {
-		if index < len(chain[i].vars) {
-			return chain[i].vars[index].typ
+	for _, c := range slices.Backward(chain) {
+		if index < len(c.vars) {
+			return c.vars[index].typ
 		}
-		index -= len(chain[i].vars)
+		index -= len(c.vars)
 	}
 	return shaderir.Type{}
 }

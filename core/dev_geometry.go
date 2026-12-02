@@ -2,6 +2,7 @@ package core
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
 )
@@ -275,8 +276,8 @@ func (t *Tree) hitDevWith(n *node, p Point, ok func(*node) bool) (NodeID, Point)
 		}
 		if inside {
 			kids := n.nativeChildren()
-			for i := len(kids) - 1; i >= 0; i-- {
-				if id, at := hit(kids[i]); id != 0 {
+			for _, kid := range slices.Backward(kids) {
+				if id, at := hit(kid); id != 0 {
 					return id, at
 				}
 			}

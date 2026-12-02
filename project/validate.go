@@ -419,7 +419,7 @@ func (c *Config) validateAppLinks() error {
 		if strings.HasPrefix(domain, "*.") || !domainPattern.MatchString(domain) || len(domain) > 253 || net.ParseIP(domain) != nil {
 			return fmt.Errorf("app_links[%d] %q is not an explicit DNS host; write example.com without a scheme, path, port or wildcard", i, raw)
 		}
-		for _, label := range strings.Split(domain, ".") {
+		for label := range strings.SplitSeq(domain, ".") {
 			if len(label) > 63 {
 				return fmt.Errorf("app_links[%d] %q has a DNS label longer than 63 bytes", i, raw)
 			}

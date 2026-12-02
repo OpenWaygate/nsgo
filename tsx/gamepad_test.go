@@ -137,7 +137,7 @@ mount(App);
 	t.Run("granted", func(t *testing.T) {
 		p := verified(t, src, pkg.Capabilities{Gamepad: true})
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-			return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}
+			return tsx.View{Package: p, WebUnisolated: true}
 		}, nsgotest.Environment(core.Environment{Gamepads: true}), nsgotest.ManualFrames())
 
 		app.Find("text:supported:true")
@@ -155,7 +155,7 @@ mount(App);
 	t.Run("denied_undeclared", func(t *testing.T) {
 		p := verified(t, src, pkg.Capabilities{})
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-			return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}
+			return tsx.View{Package: p, WebUnisolated: true}
 		}, nsgotest.Environment(core.Environment{Gamepads: true}), nsgotest.ManualFrames())
 
 		app.ConnectGamepad(0, "Xbox Pad")
@@ -170,7 +170,7 @@ mount(App);
 	t.Run("denied_by_host_grant", func(t *testing.T) {
 		p := verified(t, src, pkg.Capabilities{Gamepad: true})
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-			return tsx.View{Package: p, Sandbox: tsx.Sandbox{Grant: &pkg.Capabilities{}, WebUnisolated: true}}
+			return tsx.View{Package: p, Grant: &pkg.Capabilities{}, WebUnisolated: true}
 		}, nsgotest.Environment(core.Environment{Gamepads: true}), nsgotest.ManualFrames())
 
 		app.ConnectGamepad(0, "Xbox Pad")

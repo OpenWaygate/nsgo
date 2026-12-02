@@ -3,6 +3,7 @@ package driver
 import (
 	"cmp"
 	"math"
+	"slices"
 	"time"
 )
 
@@ -1144,12 +1145,7 @@ func endless(an *Animation) bool {
 	if an.Kind == AnimationLoop && an.Iterations == 0 {
 		return true
 	}
-	for _, s := range an.Steps {
-		if endless(s) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(an.Steps, endless)
 }
 
 // astep is a node of a running animation's tree.

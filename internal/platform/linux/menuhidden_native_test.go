@@ -4,6 +4,7 @@ package linux
 
 import (
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -191,8 +192,8 @@ func TestHiddenApplicationMenuNativeKeys(t *testing.T) {
 					for _, key := range keys {
 						xWebInput.fakeKey(display, uint32(xWebInput.keysymToKeycode(display, uintptr(key))), 1, 0)
 					}
-					for i := len(keys) - 1; i >= 0; i-- {
-						xWebInput.fakeKey(display, uint32(xWebInput.keysymToKeycode(display, uintptr(keys[i]))), 0, 0)
+					for _, key := range slices.Backward(keys) {
+						xWebInput.fakeKey(display, uint32(xWebInput.keysymToKeycode(display, uintptr(key))), 0, 0)
 					}
 					xWebInput.sync(display, 0)
 				})

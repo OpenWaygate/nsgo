@@ -132,7 +132,7 @@ func TestKittyPasteImageSnapshot(t *testing.T) {
 	if !ok {
 		t.Fatalf("paste offer=%q", offer)
 	}
-	password := strings.SplitN(tail, "\x1b", 2)[0]
+	password, _, _ := strings.Cut(tail, "\x1b")
 	if !strings.Contains(offer, base64.StdEncoding.EncodeToString([]byte("image/png\n"))) {
 		t.Fatalf("no image offer=%q", offer)
 	}
@@ -148,7 +148,7 @@ func TestKittyPasteImageSnapshot(t *testing.T) {
 		t.Fatal("paste token read clipboard contents outside its offer")
 	}
 	var got []byte
-	for _, packet := range strings.Split(response, "\x1b\\") {
+	for packet := range strings.SplitSeq(response, "\x1b\\") {
 		if _, chunk, found := strings.Cut(packet, "status=DATA:mime="+mime+";"); found {
 			p, err := base64.StdEncoding.DecodeString(chunk)
 			if err != nil {
@@ -283,7 +283,7 @@ func TestKittyInputPasteEventSnapshot(t *testing.T) {
 	if !ok {
 		t.Fatalf("input paste offer=%q", offer)
 	}
-	password := strings.SplitN(tail, "\x1b", 2)[0]
+	password, _, _ := strings.Cut(tail, "\x1b")
 	term.Feed([]byte("\x1b]5522;type=read:pw=" + password + ":name=UGFzdGUgZXZlbnQ=;aW1hZ2UvcG5n\x1b\\"))
 	got := clipboardReply(t, app, conn, "status=DONE")
 	if !strings.Contains(got, base64.StdEncoding.EncodeToString(data.Bytes())) || strings.Contains(got, base64.StdEncoding.EncodeToString([]byte("unrelated-clipboard"))) {

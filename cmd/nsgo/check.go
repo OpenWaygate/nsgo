@@ -559,11 +559,11 @@ func generateTypes(ctx context.Context, p *project) error {
 // directory of TSX alone, from a main package of typesInit the tool makes
 // in its cache.
 func generateModuleTypes(ctx context.Context, p *project) error {
-	imports := ""
+	var imports strings.Builder
 	for _, m := range tsxModules {
-		imports += "\t_ \"github.com/nsgo-dev/nsgo/tsx/" + m + "\"\n"
+		imports.WriteString("\t_ \"github.com/nsgo-dev/nsgo/tsx/" + m + "\"\n")
 	}
-	src := strings.Replace(typesInit, "import (\n", "import (\n"+imports, 1) + "\nfunc main() {}\n"
+	src := strings.Replace(typesInit, "import (\n", "import (\n"+imports.String(), 1) + "\nfunc main() {}\n"
 	pkgDir := p.cache("typesmain")
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
 		return err

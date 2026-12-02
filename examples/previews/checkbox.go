@@ -1,6 +1,8 @@
 package main
 
 import (
+	"maps"
+
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 )
@@ -36,9 +38,7 @@ func init() {
 				ui.Checkbox{Checked: func() bool { return picked.Get()[f] }, Text: f, OnChange: func(on bool) {
 					picked.Update(func(m map[string]bool) map[string]bool {
 						next := map[string]bool{}
-						for k, v := range m {
-							next[k] = v
-						}
+						maps.Copy(next, m)
 						if on {
 							next[f] = true
 						} else {

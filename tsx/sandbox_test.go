@@ -112,7 +112,7 @@ func results(t *testing.T, attempts string, caps pkg.Capabilities, s tsx.Sandbox
 	}, network))
 	app.WaitUntil(10*time.Second, func() bool { return strings.Contains(app.Find("id:log").Text, "done: 1") })
 	out := map[string]string{}
-	for _, line := range strings.Split(app.Find("id:log").Text, "\n") {
+	for line := range strings.SplitSeq(app.Find("id:log").Text, "\n") {
 		k, v, _ := strings.Cut(line, ": ")
 		out[k] = v
 	}
@@ -261,7 +261,7 @@ func TestSandboxKeepsAPackagesSecretsApart(t *testing.T) {
 	}, nsgotest.Secrets(map[string]string{"token": "the app's"}))
 	app.WaitUntil(10*time.Second, func() bool { return strings.Contains(app.Find("id:log").Text, "done: 1") })
 	got := map[string]string{}
-	for _, line := range strings.Split(app.Find("id:log").Text, "\n") {
+	for line := range strings.SplitSeq(app.Find("id:log").Text, "\n") {
 		k, v, _ := strings.Cut(line, ": ")
 		got[k] = v
 	}
@@ -304,9 +304,8 @@ mount(() => <View>
 	<WebView testID="denied" src="https://denied.example/" style={{ height: 50 }} />
 </View>);`, pkg.Capabilities{WebView: &pkg.WebView{Hosts: []string{"allowed.example", "extra.example"}}})
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		return tsx.View{Package: p, Sandbox: tsx.Sandbox{
-			Grant: &pkg.Capabilities{WebView: &pkg.WebView{Hosts: []string{"allowed.example"}}},
-		}}
+		return tsx.View{Package: p,
+			Grant: &pkg.Capabilities{WebView: &pkg.WebView{Hosts: []string{"allowed.example"}}}}
 	})
 	app.WaitFor("id:ok", 10*time.Second)
 	okView := app.Find("id:ok").Web
@@ -336,7 +335,7 @@ export function ping() { return "pong"; }`, pkg.Capabilities{Clipboard: true})
 				viewErr = err
 				return core.Text{Content: "refused", TestID: "refused"}
 			}},
-			tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}},
+			tsx.View{Package: p, WebUnisolated: true},
 		}}
 	})
 	if viewErr != nil || loadErr != nil {
@@ -713,7 +712,7 @@ mount(() => <View>
 </View>);`, pkg.Capabilities{})
 	var failed error
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		return core.Catch{Try: tsx.View{Package: p, Sandbox: tsx.Sandbox{Limits: &tsx.Limits{Nodes: 50}}}.Render,
+		return core.Catch{Try: tsx.View{Package: p, Limits: &tsx.Limits{Nodes: 50}}.Render,
 			Fallback: func(cx *core.Scope, err error, _ func()) core.Node {
 				failed = err
 				return core.Text{Content: "stopped", TestID: "stopped"}
@@ -754,7 +753,7 @@ for (const [name, fn] of [["json", () => JSON.stringify(value)], ["string", () =
 	try { fn(); result.push(name + ":ok"); } catch (e) { result.push(name + ":" + e.name); }
 }
 mount(() => <Text testID="out">{result.join("|")}</Text>);`, pkg.Capabilities{})
-	app := nsgotest.Start(t, tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}.Render)
+	app := nsgotest.Start(t, tsx.View{Package: p, WebUnisolated: true}.Render)
 	app.WaitFor("id:out", 30*time.Second)
 	if got := app.Find("id:out").Text; got != "json:RangeError|string:RangeError|locale:RangeError|flat:RangeError|revive:RangeError" {
 		t.Fatalf("recursive built-ins returned %q", got)

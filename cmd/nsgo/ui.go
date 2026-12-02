@@ -187,7 +187,7 @@ func report(err error) {
 	if rest = strings.TrimRight(rest, "\n"); rest == "" {
 		return
 	}
-	for _, l := range strings.Split(rest, "\n") {
+	for l := range strings.SplitSeq(rest, "\n") {
 		line("  " + l)
 	}
 }

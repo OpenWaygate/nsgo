@@ -488,8 +488,7 @@ func verifyBufferInvariants(t *testing.T, s *state, ctx string) {
 	nUndo := len(ub.undo)
 	for step := range nUndo {
 		st := ub.undo[len(ub.undo)-1]
-		for i := len(st.changes) - 1; i >= 0; i-- {
-			c := st.changes[i]
+		for i, c := range slices.Backward(st.changes) {
 			checkPos(ub.r, c.from, "undo.from")
 			checkPos(ub.r, c.newEnd, "undo.newEnd")
 			if c.newEnd != advance(c.from, c.text) || c.oldEnd != advance(c.from, c.old) {
@@ -540,8 +539,7 @@ func verifyBufferInvariants(t *testing.T, s *state, ctx string) {
 	}
 	for step := range nRedo {
 		st := rb.undo[len(rb.undo)-1]
-		for i := len(st.changes) - 1; i >= 0; i-- {
-			c := st.changes[i]
+		for i, c := range slices.Backward(st.changes) {
 			checkPos(rb.r, c.from, "redo-undo.from")
 			checkPos(rb.r, c.newEnd, "redo-undo.newEnd")
 			if got := rb.r.slice(c.from, c.newEnd); got != c.text {

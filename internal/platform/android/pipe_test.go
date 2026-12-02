@@ -158,7 +158,7 @@ func TestJavaReaderTakesWhatGoWrites(t *testing.T) {
 		t.Fatal("Protocol.java has no MAX_MESSAGE_SIZE")
 	}
 	javaMax := 1
-	for _, f := range strings.Split(size[1], "*") {
+	for f := range strings.SplitSeq(size[1], "*") {
 		n, err := strconv.Atoi(strings.TrimSpace(f))
 		if err != nil {
 			t.Fatalf("MAX_MESSAGE_SIZE %q: %v", size[1], err)

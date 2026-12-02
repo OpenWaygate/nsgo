@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestMiniProgramHostSpeak(t *testing.T) {
@@ -201,7 +199,7 @@ func TestMiniProgramSpeakProjectConfig(t *testing.T) {
 
 	// Default WeChat project does not declare WechatSI or speechPlugin.
 	defDir := t.TempDir()
-	defProj := &project{Config: projectcfg.Config{Dir: t.TempDir(), Name: "Demo", ID: "dev.demo"}}
+	defProj := &project{Dir: t.TempDir(), Name: "Demo", ID: "dev.demo"}
 	if err := writeMiniProgram(defProj, wechat, defDir, []byte("module")); err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +223,7 @@ func TestMiniProgramSpeakProjectConfig(t *testing.T) {
 
 	// Opt-in WeChat project declares WechatSI in app.json and speechPlugin in config.js.
 	optDir := t.TempDir()
-	optProj := &project{Config: projectcfg.Config{Dir: t.TempDir(), Name: "Demo", ID: "dev.demo"}}
+	optProj := &project{Dir: t.TempDir(), Name: "Demo", ID: "dev.demo"}
 	optProj.MiniProgram.WeChatSpeechPlugin = "0.3.5"
 	if err := writeMiniProgram(optProj, wechat, optDir, []byte("module")); err != nil {
 		t.Fatal(err)

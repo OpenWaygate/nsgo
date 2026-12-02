@@ -2,6 +2,7 @@ package miniprogram
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -345,8 +346,7 @@ func (m *mounter) hitView(v *view, p driver.Point) *view {
 			childPoint.X += v.offset.X
 			childPoint.Y += v.offset.Y
 		}
-		for i := len(v.children) - 1; i >= 0; i-- {
-			c := v.children[i]
+		for _, c := range slices.Backward(v.children) {
 			if c.kind == driver.KindModal {
 				continue
 			}
@@ -362,8 +362,8 @@ func (m *mounter) hitView(v *view, p driver.Point) *view {
 }
 
 func (m *mounter) hitAt(p driver.Point) *view {
-	for i := len(m.modals) - 1; i >= 0; i-- {
-		if h := m.hitView(m.modals[i], p); h != nil {
+	for _, v := range slices.Backward(m.modals) {
+		if h := m.hitView(v, p); h != nil {
 			return h
 		}
 	}

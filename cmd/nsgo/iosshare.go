@@ -5,6 +5,7 @@ import (
 	"debug/macho"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -73,9 +74,7 @@ func shareInfo(p *project, platform map[string]any) map[string]any {
 	if link := p.shareOpenLink(); link != "" {
 		out[shareOpenURLKey] = link
 	}
-	for k, v := range platform {
-		out[k] = v
-	}
+	maps.Copy(out, platform)
 	return out
 }
 
@@ -224,8 +223,8 @@ func iosSigningExtensions(p *project, sys *appleOS) []iosSigningExtension {
 
 // envValue returns the fields of the last name=value entry in env, as a compiler variable's command and flags.
 func envValue(env []string, name string) []string {
-	for i := len(env) - 1; i >= 0; i-- {
-		if value, ok := strings.CutPrefix(env[i], name+"="); ok {
+	for _, e := range slices.Backward(env) {
+		if value, ok := strings.CutPrefix(e, name+"="); ok {
 			return strings.Fields(value)
 		}
 	}

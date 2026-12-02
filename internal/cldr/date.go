@@ -1,6 +1,7 @@
 package cldr
 
 import (
+	"maps"
 	"strconv"
 	"strings"
 	"sync"
@@ -137,9 +138,7 @@ func withHour(d localeData, locale string) localeData {
 		return d
 	}
 	out := make(localeData, len(d))
-	for k, v := range d {
-		out[k] = v
-	}
+	maps.Copy(out, d)
 	// hourLetter reads the short time's.
 	out["T.short"] = cycled(d["T.short"], locale)
 	return out
@@ -472,7 +471,7 @@ func periodRulesOf(lang string) []periodRule {
 		return hh*60 + mm
 	}
 	var rules []periodRule
-	for _, line := range strings.Split(periodRules[lang], "\n") {
+	for line := range strings.SplitSeq(periodRules[lang], "\n") {
 		switch parts := strings.Fields(line); len(parts) {
 		case 2:
 			at := clock(parts[1])

@@ -198,8 +198,8 @@ func TestSoftwareNearPlaneClippingMatchesPreClippedReference(t *testing.T) {
 
 	drawn := 0
 	bg := color.RGBA{0, 0, 0, 255}
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
+	for y := range 32 {
+		for x := range 32 {
 			g, r := got.RGBAAt(x, y), ref.RGBAAt(x, y)
 			if r != bg {
 				drawn++
@@ -283,8 +283,8 @@ func TestSoftwareViewportDepthRangeClipsFarPlaneAndClamps(t *testing.T) {
 	dev.Submit(enc.Finish())
 
 	img := sr.Image()
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			got := img.RGBAAt(x, y)
 			if x < w/2-1 {
 				// Visible left half wrote depth < 0.5, so blue probeQuad with depth=0.5 & CompareGreater overwrote it!

@@ -198,8 +198,8 @@ func (b *ScrollBehavior) SnapTarget(offset, projected Points, velocity float32, 
 			target, found = limit, true
 		}
 	case velocity < -slow:
-		for i := len(points) - 1; i >= 0; i-- {
-			if p := points[i]; step && p < from-0.5 || !step && p <= from+0.5 {
+		for _, p := range slices.Backward(points) {
+			if step && p < from-0.5 || !step && p <= from+0.5 {
 				target, found = p, true
 				break
 			}
@@ -448,8 +448,7 @@ func SoftEdgeLevels() []BlurLevel {
 	}
 	var levels []BlurLevel
 	var lo Points
-	for i := len(his) - 1; i >= 0; i-- {
-		hi := his[i]
+	for _, hi := range slices.Backward(his) {
 		// The blur wanted falls from most at the side to 0 at the band's
 		// end: it is hi at 1-hi/most of the way, and lo at 1-lo/most.
 		levels = append(levels, BlurLevel{

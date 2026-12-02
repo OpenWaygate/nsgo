@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/shaderir"
@@ -347,10 +348,7 @@ func GPUMipLevels3D(width, height, depth uint32) uint32 {
 // GPUMipSize3D returns the dimensions of mipLevel for a 3D base texture of width x height x depth (clamped to a minimum of 1x1x1).
 func GPUMipSize3D(width, height, depth, mipLevel uint32) (uint32, uint32, uint32) {
 	w, h := GPUMipSize(width, height, mipLevel)
-	d := depth >> mipLevel
-	if d < 1 {
-		d = 1
-	}
+	d := max(depth>>mipLevel, 1)
 	return w, h, d
 }
 
@@ -826,12 +824,7 @@ func (f GPUFeatures) SupportsCompressedFormat(fm GPUTextureFormat) bool {
 		return false
 	}
 	if len(f.CompressedFormats) > 0 {
-		for _, candidate := range f.CompressedFormats {
-			if candidate == fm {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(f.CompressedFormats, fm)
 	}
 	switch fm {
 	case GPUFormatBC1RGBAUnorm, GPUFormatBC1RGBAUnormSRGB,

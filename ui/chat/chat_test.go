@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/base/textview"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
@@ -365,7 +364,7 @@ func startSuggest(t *testing.T, e core.Environment, files ...Suggestion) (*nsgot
 
 // file is a row of a file inserted by its name.
 func file(id, name string) Suggestion {
-	return Suggestion{SuggestItem: base.SuggestItem{ID: id, Label: name, Insert: name}}
+	return Suggestion{ID: id, Label: name, Insert: name}
 }
 
 // TestComposerSuggestionsSkipDisabledRows highlights and accepts the enabled rows only, and shows a row's detail.

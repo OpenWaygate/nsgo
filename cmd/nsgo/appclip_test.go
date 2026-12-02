@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/internal/appstartup"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestAppClipStorageProfileSigning(t *testing.T) {
@@ -23,7 +22,7 @@ func TestAppClipStorageProfileSigning(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
-			p := &project{Config: projectcfg.Config{Name: "Cafe", ID: "dev.example.cafe", AppClip: &appClip{Name: "Cafe Clip", ID: "dev.example.cafe.Clip"}}}
+			p := &project{Name: "Cafe", ID: "dev.example.cafe", AppClip: &appClip{Name: "Cafe Clip", ID: "dev.example.cafe.Clip"}}
 			p.Apple.AppGroup = "group.dev.example.cafe"
 			p.Sign = signing{Identity: "test identity", Profile: filepath.Join(dir, "app.profile"), ClipProfile: filepath.Join(dir, "clip.profile")}
 			parent := map[string]any{

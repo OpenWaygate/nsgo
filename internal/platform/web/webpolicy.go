@@ -136,13 +136,7 @@ func webRestrictedCSP(c *driver.WebConfig) string {
 		}
 	}
 	hosts := strings.Fields(c.Hosts)
-	anyHost := false
-	for _, h := range hosts {
-		if h == "*" {
-			anyHost = true
-			break
-		}
-	}
+	anyHost := slices.Contains(hosts, "*")
 	if anyHost {
 		add("http:")
 		add("https:")
@@ -155,7 +149,7 @@ func webRestrictedCSP(c *driver.WebConfig) string {
 			}
 		}
 	}
-	for _, scheme := range strings.Fields(c.Schemes) {
+	for scheme := range strings.FieldsSeq(c.Schemes) {
 		switch s := strings.ToLower(scheme); s {
 		case "about", "blob", "data":
 			add(s + ":")
@@ -235,11 +229,11 @@ type webMetaRefresh struct {
 // optionally exposes window.nsgo.postMessage when exposeBridge is true.
 func webRestrictedBridge(token string, exposeBridge bool, c *driver.WebConfig, refreshes []webMetaRefresh) string {
 	hosts := make([]string, 0)
-	for _, h := range strings.Fields(c.Hosts) {
+	for h := range strings.FieldsSeq(c.Hosts) {
 		hosts = append(hosts, strings.ToLower(strings.TrimSuffix(h, ".")))
 	}
 	schemes := make([]string, 0)
-	for _, s := range strings.Fields(c.Schemes) {
+	for s := range strings.FieldsSeq(c.Schemes) {
 		schemes = append(schemes, strings.ToLower(s))
 	}
 	customSchemes := sortedSchemeNames(c.SchemeHandlers)

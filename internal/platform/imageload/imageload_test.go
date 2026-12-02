@@ -32,13 +32,11 @@ func TestConcurrentLoadsShareOneFetch(t *testing.T) {
 	src := core.Src(srv.URL + "/a.png")
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if data, err := Load(context.Background(), src, nil); err != nil || string(data) != "png-bytes" {
 				t.Errorf("Load = %q, %v", data, err)
 			}
-		}()
+		})
 	}
 	time.Sleep(50 * time.Millisecond)
 	close(release)

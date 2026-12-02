@@ -91,7 +91,7 @@ func (s *state) units(cur span) []span {
 func (s *state) enclosing(from, to pos) (pos, pos, bool) {
 	depth := map[string]int{}
 	p := from
-	for steps := 0; steps < 100_000; steps++ {
+	for range 100_000 {
 		if p == (pos{}) {
 			return pos{}, pos{}, false
 		}

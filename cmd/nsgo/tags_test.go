@@ -2,7 +2,6 @@ package main
 
 import (
 	"flag"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,7 +50,7 @@ func TestGoFlagTagsMatchTheGoCommand(t *testing.T) {
 
 func TestGoTagsMergeEnvironmentAndProject(t *testing.T) {
 	t.Setenv("GOFLAGS", "-mod=mod -tags=demo_lite,netgo")
-	p := &project{Config: projectcfg.Config{Dir: t.TempDir()}}
+	p := &project{Dir: t.TempDir()}
 	p.Build.Tags = []string{"demo_lite", "timetzdata"}
 	tags, err := goTags(t.Context(), p, nil, "nsgodev", "timetzdata")
 	if err != nil {
@@ -74,7 +73,7 @@ func TestGoTagsMergeEnvironmentAndProject(t *testing.T) {
 	if err := os.WriteFile(env, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if tags, err := goTags(t.Context(), &project{Config: projectcfg.Config{Dir: t.TempDir()}}, nil); err != nil || tagsArgs(tags) != nil {
+	if tags, err := goTags(t.Context(), &project{Dir: t.TempDir()}, nil); err != nil || tagsArgs(tags) != nil {
 		t.Fatalf("without tags, goTags = %v, %v", tags, err)
 	}
 }
@@ -149,7 +148,7 @@ func tagsApp(t *testing.T) *project {
 			t.Fatal(err)
 		}
 	}
-	p := &project{Config: projectcfg.Config{Dir: dir, Name: "Tags", ID: "com.example.tags", Version: "1.0.0"}}
+	p := &project{Dir: dir, Name: "Tags", ID: "com.example.tags", Version: "1.0.0"}
 	p.Build.Tags = []string{"demo_lite"}
 	return p
 }
@@ -314,7 +313,7 @@ func TestReleaseTagsSelectTSXEntries(t *testing.T) {
 		"release.go":  "//go:build release\n\npackage main\nimport \"" + compilerPath + "\"\nvar _ = compiler.App(src, \"Release.tsx\")\n",
 		"Release.tsx": "import { mount, Text } from 'nsgo'; mount(() => <Text>Release</Text>);\n",
 	})
-	p := &project{Config: projectcfg.Config{Dir: dir}, buildReleaseTags: true, buildEmbed: true}
+	p := &project{Dir: dir, buildReleaseTags: true, buildEmbed: true}
 	p.Build.ReleaseTags = []string{"release"}
 	tags, err := goTags(t.Context(), p, nil)
 	if err != nil {

@@ -151,8 +151,8 @@ func TestServicesGoThroughTheGate(t *testing.T) {
 	// The compiler's method set, not the parsed one, says what is exported, so a method declared on an alias of Scope or on its value is listed too.
 	scope := reflect.TypeFor[*Scope]()
 	exported := map[string]bool{}
-	for i := range scope.NumMethod() {
-		name := scope.Method(i).Name
+	for method := range scope.Methods() {
+		name := method.Name
 		exported[name] = true
 		kinds := gatesReached(name, funcs, methods, consts)
 		kind, isGated := gated[name]

@@ -426,8 +426,7 @@ func (cx *Scope) disposeOwned() {
 	cx.first, cx.last = nil, nil
 	// Cleanups registered while these run join cx.cleanups past the end and are dropped with it, as they always were; a removal compacts into a new array, so this one stays as it is.
 	cs := cx.cleanups
-	for i := len(cs) - 1; i >= 0; i-- {
-		c := cs[i]
+	for _, c := range slices.Backward(cs) {
 		if c == nil || c.fn == nil {
 			continue
 		}
@@ -1054,8 +1053,7 @@ func (c *computation) runTop() {
 			path = append(path, s)
 		}
 	}
-	for i := len(path) - 1; i >= 0; i-- {
-		s := path[i]
+	for _, s := range slices.Backward(path) {
 		if p := s.park; p != nil {
 			if p.guard != nil && p.guard.state != clean {
 				p.guard.update()

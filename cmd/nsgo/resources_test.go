@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestWalkMobileResourcesLeavesOutExcludedPaths(t *testing.T) {
@@ -23,7 +21,7 @@ func TestWalkMobileResourcesLeavesOutExcludedPaths(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p := &project{Config: projectcfg.Config{Dir: dir}}
+	p := &project{Dir: dir}
 	p.Mobile.ExcludeResources = []string{"servers/", ".campaign"}
 	p.Build.AllowResources = []string{"resources/servers/example.key", "resources/.campaign"}
 	var got []string

@@ -789,7 +789,7 @@ func TestHiddenSpansSkipped(t *testing.T) {
 	inkIn := func(x0, x1 int) int {
 		n := 0
 		for x := max(0, x0); x < min(width, x1); x++ {
-			for y := 0; y < height; y++ {
+			for y := range height {
 				if pixelAt(data, stride, x, y)[3] > 0x20 {
 					n++
 				}

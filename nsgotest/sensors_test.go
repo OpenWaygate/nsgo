@@ -66,7 +66,7 @@ func TestSensorModelPermissionsCachingAndDisposal(t *testing.T) {
 		_, _ = child.WatchMotion(core.MotionOptions{Interval: time.Nanosecond}, func(m core.MotionSample) { samples = append(samples, m) }, nil)
 	})
 	app.Settle()
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		app.FeedMotion(core.MotionSample{Sensor: core.SensorAccelerometer, Vector: core.SensorVector{Z: float64(i)}})
 	}
 	app.Settle()

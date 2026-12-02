@@ -20,6 +20,7 @@ import (
 	"go/format"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -112,13 +113,9 @@ func main() {
 		}
 		r := map[string]string{}
 		if p := parentOf(loc); p != "" {
-			for k, v := range resolve(p) {
-				r[k] = v
-			}
+			maps.Copy(r, resolve(p))
 		}
-		for k, v := range entries(files, loc, digits.Supplemental.NumberingSystems) {
-			r[k] = v
-		}
+		maps.Copy(r, entries(files, loc, digits.Supplemental.NumberingSystems))
 		resolved[loc] = r
 		return r
 	}

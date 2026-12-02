@@ -1168,8 +1168,8 @@ func (a *App) setHovered(next []*View, at driver.Point) {
 			a.send(h, ev)
 		}
 	}
-	for i := len(next) - 1; i >= 0; i-- {
-		if h := next[i]; !containsView(a.hovered, h) {
+	for _, h := range slices.Backward(next) {
+		if !containsView(a.hovered, h) {
 			h.Hovered = true
 			ev := a.pressEvent(h, at)
 			ev.Kind, ev.Count = driver.EventMouseEnter, 0

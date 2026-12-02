@@ -652,10 +652,7 @@ func (e *Engine) run(p Platform, app App, opts Options, tokens Tokens) {
 			return
 		}
 		if b != nil {
-			app := time.Since(start) - core
-			if app < 0 {
-				app = 0
-			}
+			app := max(time.Since(start)-core, 0)
 			b.Sent = time.Now()
 			perf.RecordCommit(CommitTiming{App: app, Core: core, Items: len(b.Items)})
 			mount(s, b)

@@ -1031,10 +1031,8 @@ func (w *window) canvasFrame(src driver.ImageSource) *imageSlot {
 }
 
 func appendView(vs []*view, v *view) []*view {
-	for _, o := range vs {
-		if o == v {
-			return vs
-		}
+	if slices.Contains(vs, v) {
+		return vs
 	}
 	return append(vs, v)
 }

@@ -67,15 +67,15 @@ func (c *rc2) Decrypt(dst, src []byte) {
 			r[i] -= c.k[r[(i+3)%4]&63]
 		}
 	}
-	for round := 0; round < 5; round++ {
+	for range 5 {
 		unmix()
 	}
 	unmash()
-	for round := 0; round < 6; round++ {
+	for range 6 {
 		unmix()
 	}
 	unmash()
-	for round := 0; round < 5; round++ {
+	for range 5 {
 		unmix()
 	}
 	binary.LittleEndian.PutUint16(dst, r[0])

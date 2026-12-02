@@ -99,7 +99,7 @@ func TestGameServicesJava(t *testing.T) {
 	parseReports := func(raw []byte) []report {
 		t.Helper()
 		var list []report
-		for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		for line := range strings.SplitSeq(strings.TrimSpace(string(raw)), "\n") {
 			line = strings.TrimSpace(line)
 			if line == "" {
 				continue

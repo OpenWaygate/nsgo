@@ -46,7 +46,7 @@ func TestWriteDeterministicCompleteIndex(t *testing.T) {
 		t.Fatalf("sections=%d, want self-contained decisions/descriptor/schema/map", count)
 	}
 	seen := map[string]bool{}
-	for i := 0; i < count; i++ {
+	for i := range count {
 		entry := b[toc+32*i : toc+32*(i+1)]
 		offset := int(binary.LittleEndian.Uint32(entry[24:]))
 		size := int(binary.LittleEndian.Uint32(entry[28:]))

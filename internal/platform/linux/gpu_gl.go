@@ -711,12 +711,12 @@ func (c *glGPUContext) createTexture(id driver.GPUID, desc *driver.GPUTextureDes
 	if desc.Dimension == driver.GPUDimCube || desc.Dimension == driver.GPUDim3D {
 		c.gl.TexParameteri(target, gpuGLTextureWrapR, gpuGLClampToEdge)
 	}
-	for level := uint32(0); level < mipLevels; level++ {
+	for level := range mipLevels {
 		w := max(desc.Width>>level, 1)
 		h := max(desc.Height>>level, 1)
 		switch desc.Dimension {
 		case driver.GPUDimCube:
-			for face := uint32(0); face < 6; face++ {
+			for face := range uint32(6) {
 				c.gl.TexImage2D(gpuGLTextureCubeMapPosX+face, int32(level), internalFmt, int32(w), int32(h), 0, pixelFmt, pixelType, nil)
 			}
 		case driver.GPUDim2DArray:
@@ -760,7 +760,7 @@ func prepareTextureUpload(data []byte, format driver.GPUTextureFormat, width, he
 	needsSwizzle := format == driver.GPUFormatBGRA8Unorm
 	if needsSwizzle || (rowStride != tightRow && rowStride%bpp != 0) {
 		out := make([]byte, int(tightRow*height))
-		for y := uint32(0); y < height; y++ {
+		for y := range height {
 			sOff := int(y * rowStride)
 			if sOff >= len(src) {
 				break
@@ -793,10 +793,10 @@ func prepareTextureUpload3D(src []byte, format driver.GPUTextureFormat, width, h
 		sliceStride := int(rowStride * sliceRows)
 		tightSlice := int(tightRow * height)
 		out := make([]byte, tightSlice*int(depth))
-		for z := uint32(0); z < depth; z++ {
+		for z := range depth {
 			zSrc := int(z) * sliceStride
 			zDst := int(z) * tightSlice
-			for y := uint32(0); y < height; y++ {
+			for y := range height {
 				sOff := zSrc + int(y*rowStride)
 				if sOff >= len(src) {
 					break
@@ -1234,7 +1234,7 @@ func (c *glGPUContext) execCopy(op driver.GPUCopyOp, defaultFBO uint32) *glGPUEr
 		c.gl.BindFramebuffer(gpuGLReadFramebuffer, rFBO)
 		c.gl.BindFramebuffer(gpuGLDrawFramebuffer, dFBO)
 		layers := max(op.Layers, 1)
-		for l := uint32(0); l < layers; l++ {
+		for l := range layers {
 			srcLayer := op.SrcTex.ArrayLayer + l
 			if src.dim == driver.GPUDim3D {
 				srcLayer = op.SrcTex.OriginZ + l

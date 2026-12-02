@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -336,10 +337,8 @@ func (t *Tree) runTransition(cx *Scope, n *node, d time.Duration, backward bool)
 		t.updateFx(n)
 	})
 	t.updateFx(n)
-	for _, id := range t.shaderStarts {
-		if id == n.id {
-			return
-		}
+	if slices.Contains(t.shaderStarts, n.id) {
+		return
 	}
 	t.shaderStarts = append(t.shaderStarts, n.id)
 }

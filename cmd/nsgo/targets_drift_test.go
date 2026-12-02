@@ -19,7 +19,7 @@ func TestEveryTargetHasABuildCase(t *testing.T) {
 			continue
 		}
 		label := strings.TrimSuffix(strings.TrimSpace(line), ":")
-		for _, part := range strings.Split(label[len("case "):], ",") {
+		for part := range strings.SplitSeq(label[len("case "):], ",") {
 			handled[strings.Trim(strings.TrimSpace(part), `"`)] = true
 		}
 	}

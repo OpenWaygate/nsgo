@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/base/toast"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -320,7 +319,7 @@ func TestToastSwipesInSeveralDirectionsWithItsHooks(t *testing.T) {
 			toast.Toast{TestID: "toast", Ref: ref, Label: "Saved", NoAnnounce: true,
 				SwipeDirections:  []toast.SwipeDirection{toast.SwipeLeft, toast.SwipeUp},
 				SwipeValues:      core.AnimatedXY{X: x},
-				Hooks:            base.Hooks{ClassFunc: func() string { return "data-swiping:opacity-50" }},
+				ClassFunc:        func() string { return "data-swiping:opacity-50" },
 				Style:            core.Style{Width: core.Pt(200), Height: core.Pt(60)},
 				OnDismissRequest: func() { dismissed++ }},
 		}}

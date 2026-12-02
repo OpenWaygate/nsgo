@@ -111,9 +111,7 @@ func TestWindowlessConcurrentImageRenders(t *testing.T) {
 	var jobs sync.WaitGroup
 	errors := make(chan error, 4)
 	for i := range 4 {
-		jobs.Add(1)
-		go func() {
-			defer jobs.Done()
+		jobs.Go(func() {
 			want := color.RGBA{R: uint8(40 + i*30), G: 90, B: 120, A: 255}
 			pixels := image.NewRGBA(image.Rect(0, 0, 1, 1))
 			pixels.SetRGBA(0, 0, want)
@@ -135,7 +133,7 @@ func TestWindowlessConcurrentImageRenders(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 	jobs.Wait()
 	close(errors)

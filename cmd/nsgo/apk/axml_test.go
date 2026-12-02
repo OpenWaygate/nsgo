@@ -399,7 +399,7 @@ func decodeXML(t *testing.T, data []byte) xmlDocument {
 			}
 			count := int(u32(off + 8))
 			start := off + int(u32(off+20))
-			for i := 0; i < count; i++ {
+			for i := range count {
 				p := start + int(u32(off+28+4*i))
 				n := int(u16(p))
 				p += 2
@@ -420,7 +420,7 @@ func decodeXML(t *testing.T, data []byte) xmlDocument {
 		case xmlStartElement:
 			n := &xmlNode{name: doc.strings[u32(off+20)], doc: &doc}
 			count := int(u16(off + 28))
-			for i := 0; i < count; i++ {
+			for i := range count {
 				a := off + 36 + 20*i
 				attr := xmlAttribute{
 					ns:   int32(u32(a)),

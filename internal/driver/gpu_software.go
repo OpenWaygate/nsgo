@@ -645,7 +645,7 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 				if rowStart >= len(src) {
 					break
 				}
-				for x := 0; x < copyW; x++ {
+				for x := range copyW {
 					si := rowStart + x*bpp
 					if si+bpp > len(src) {
 						break
@@ -906,7 +906,7 @@ func decodeCompressedIntoTexture(tex *softTexture, originX, originY, regionW, re
 // storeTexel writes linear color c to every sample of pixel pixIdx.
 func (t *softTexture) storeTexel(pixIdx int, c [4]float32) {
 	n := max(t.samples, 1)
-	for k := 0; k < n; k++ {
+	for k := range n {
 		copy(t.color[(pixIdx*n+k)*4:], c[:])
 	}
 }
@@ -1046,9 +1046,9 @@ func copySoftTextureRegion3D(s, t *softTexture, cp GPUCopyOp) error {
 	ch := min(int(cp.Height), sh-min(int(cp.SrcTex.OriginY), sh), dh-min(int(cp.DstTex.OriginY), dh))
 	cd := min(int(max(cp.Layers, 1)), sd-min(int(cp.SrcTex.OriginZ), sd), dd-min(int(cp.DstTex.OriginZ), dd))
 	sn := max(s.samples, 1)
-	for z := 0; z < cd; z++ {
-		for y := 0; y < ch; y++ {
-			for x := 0; x < cw; x++ {
+	for z := range cd {
+		for y := range ch {
+			for x := range cw {
 				sp := ((int(cp.SrcTex.OriginZ)+z)*sh+int(cp.SrcTex.OriginY)+y)*sw + int(cp.SrcTex.OriginX) + x
 				dp := ((int(cp.DstTex.OriginZ)+z)*dh+int(cp.DstTex.OriginY)+y)*dw + int(cp.DstTex.OriginX) + x
 				si := sp * sn * 4
@@ -1094,7 +1094,7 @@ func copySoftTextureRegion(s, t *softTexture, cp GPUCopyOp) error {
 			for x := 0; x < int(cp.Width); x++ {
 				v := s.depth[((int(cp.SrcTex.OriginY)+y)*sw+int(cp.SrcTex.OriginX)+x)*sn]
 				dp := (int(cp.DstTex.OriginY)+y)*dw + int(cp.DstTex.OriginX) + x
-				for k := 0; k < tn; k++ {
+				for k := range tn {
 					t.depth[dp*tn+k] = v
 				}
 			}
@@ -1459,7 +1459,7 @@ func (d *GPUSoftwareDevice) execPass(pass GPUPass) error {
 			return scratchAttrs
 		}
 
-		for inst := uint32(0); inst < instances; inst++ {
+		for inst := range instances {
 			instID := firstInst + inst
 			switch pipe.desc.Primitive.Topology {
 			case GPUTopologyTriangleStrip:
@@ -1593,9 +1593,9 @@ func (d *GPUSoftwareDevice) flushSwapchain() {
 	if fmtVal == GPUFormatUndefined {
 		fmtVal = GPUFormatRGBA8Unorm
 	}
-	for p := 0; p < n; p++ {
+	for p := range n {
 		var avg [4]float32
-		for s := 0; s < samples; s++ {
+		for s := range samples {
 			si := (p*samples + s) * 4
 			avg[0] += d.swapColor[si+0]
 			avg[1] += d.swapColor[si+1]
@@ -1626,11 +1626,11 @@ func resolveColorBuffers(src []float32, srcSamples, srcW, srcH int, dst []float3
 	h := min(srcH, dstH)
 	samples := max(srcSamples, 1)
 	invSamp := float32(1.0) / float32(samples)
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			sp := y*srcW + x
 			var avg [4]float32
-			for s := 0; s < samples; s++ {
+			for s := range samples {
 				si := (sp*samples + s) * 4
 				avg[0] += src[si+0]
 				avg[1] += src[si+1]
@@ -1718,9 +1718,9 @@ func (d *GPUSoftwareDevice) execComputePass(pass GPUPass) error {
 			bindGroups: bindGroups,
 		}
 		block := prog.ComputeFunc.Block
-		for wgZ := uint32(0); wgZ < numZ; wgZ++ {
-			for wgY := uint32(0); wgY < numY; wgY++ {
-				for wgX := uint32(0); wgX < numX; wgX++ {
+		for wgZ := range numZ {
+			for wgY := range numY {
+				for wgX := range numX {
 					for lz := uint32(0); lz < ws[2]; lz++ {
 						for ly := uint32(0); ly < ws[1]; ly++ {
 							for lx := uint32(0); lx < ws[0]; lx++ {
@@ -1889,7 +1889,7 @@ func (c *softDrawCtx) runFragment(fragCoord [4]float32, varyings []irVal, frontF
 		outs[0] = [4]float32{vm.retVal.f[0], vm.retVal.f[1], vm.retVal.f[2], vm.retVal.f[3]}
 		return outs, false
 	}
-	for i := 0; i < no; i++ {
+	for i := range no {
 		loc := uint32(i)
 		if i < len(p.FragmentOutputMeta) {
 			loc = p.FragmentOutputMeta[i].Location
@@ -2033,13 +2033,13 @@ func copyShadedVertex(dst *shadedVertex, src shadedVertex) {
 }
 
 func (c *softDrawCtx) lerpClipVertex(dst *shadedVertex, inV, outV shadedVertex, t float32) {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		dst.pos[i] = inV.pos[i] + t*(outV.pos[i]-inV.pos[i])
 	}
 	// A linear (noperspective) varying is linear in screen space, so it is the ratio of two clip-space-linear quantities, w*value and w; lerp both and divide.
 	wIn, wOut, wNew := inV.pos[3], outV.pos[3], dst.pos[3]
 	nv := len(c.prog.Varyings)
-	for vi := 0; vi < nv; vi++ {
+	for vi := range nv {
 		interp := shaderir.InterpPerspective
 		if vi < len(c.prog.VaryingMeta) {
 			interp = c.prog.VaryingMeta[vi].Interpolation
@@ -2051,11 +2051,11 @@ func (c *softDrawCtx) lerpClipVertex(dst *shadedVertex, inV, outV shadedVertex, 
 		a, b := inV.varyings[vi], outV.varyings[vi]
 		out := irVal{typ: a.typ}
 		if interp == shaderir.InterpLinear && wNew > 0 {
-			for i := 0; i < 4; i++ {
+			for i := range 4 {
 				out.f[i] = ((1-t)*wIn*a.f[i] + t*wOut*b.f[i]) / wNew
 			}
 		} else {
-			for i := 0; i < 4; i++ {
+			for i := range 4 {
 				out.f[i] = a.f[i] + t*(b.f[i]-a.f[i])
 			}
 		}
@@ -2070,7 +2070,7 @@ func (c *softDrawCtx) clipAgainstPlane(in, out []shadedVertex, inN int, kind cli
 	outN := 0
 	prev := in[inN-1]
 	dPrev := clipPlaneDist(kind, prev.pos)
-	for i := 0; i < inN; i++ {
+	for i := range inN {
 		cur := in[i]
 		dCur := clipPlaneDist(kind, cur.pos)
 		if dCur >= 0 {
@@ -2140,7 +2140,7 @@ func (c *softDrawCtx) rasterTriangle(v0, v1, v2 shadedVertex) {
 	}
 
 	// Preserve the original triangle's provoking vertex for flat varyings even if v0 was clipped out.
-	for vi := 0; vi < nv; vi++ {
+	for vi := range nv {
 		if vi < len(c.prog.VaryingMeta) && c.prog.VaryingMeta[vi].Interpolation == shaderir.InterpFlat {
 			curBuf[0].varyings[vi] = v0.varyings[vi]
 		}
@@ -3005,7 +3005,7 @@ func cloneIRVal(v irVal) irVal {
 
 func lerpIRVal(a, b, c irVal, wa, wb, wc float32) irVal {
 	out := irVal{typ: a.typ}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		out.f[i] = a.f[i]*wa + b.f[i]*wb + c.f[i]*wc
 	}
 	return out
@@ -3081,13 +3081,13 @@ func decodeBytes(t shaderir.Type, data []byte, offset int) irVal {
 		v.f[0], v.f[1], v.f[2], v.f[3] = readF32(offset), readF32(offset+4), readF32(offset+8), readF32(offset+12)
 	case shaderir.IVec2, shaderir.IVec3, shaderir.IVec4:
 		n := t.VectorElementCount()
-		for k := 0; k < n; k++ {
+		for k := range n {
 			v.i[k] = int32(readU32(offset + k*4))
 			v.f[k] = float32(v.i[k])
 		}
 	case shaderir.UVec2, shaderir.UVec3, shaderir.UVec4:
 		n := t.VectorElementCount()
-		for k := 0; k < n; k++ {
+		for k := range n {
 			v.u[k] = readU32(offset + k*4)
 			v.f[k] = float32(v.u[k])
 		}
@@ -3098,8 +3098,8 @@ func decodeBytes(t shaderir.Type, data []byte, offset int) irVal {
 		if rows == 3 {
 			colStride = 16 // WGSL's vec3 columns have 16-byte alignment.
 		}
-		for c := 0; c < cols; c++ {
-			for r := 0; r < rows; r++ {
+		for c := range cols {
+			for r := range rows {
 				v.f[c*rows+r] = readF32(offset + c*colStride + r*4)
 			}
 		}
@@ -3159,12 +3159,12 @@ func encodeBytes(t shaderir.Type, data []byte, offset int, v irVal) {
 		writeF32(offset+12, v.f[3])
 	case shaderir.IVec2, shaderir.IVec3, shaderir.IVec4:
 		n := t.VectorElementCount()
-		for k := 0; k < n; k++ {
+		for k := range n {
 			writeU32(offset+k*4, uint32(v.i[k]))
 		}
 	case shaderir.UVec2, shaderir.UVec3, shaderir.UVec4:
 		n := t.VectorElementCount()
-		for k := 0; k < n; k++ {
+		for k := range n {
 			writeU32(offset+k*4, v.u[k])
 		}
 	case shaderir.Mat2, shaderir.Mat3, shaderir.Mat4,
@@ -3174,8 +3174,8 @@ func encodeBytes(t shaderir.Type, data []byte, offset int, v irVal) {
 		if rows == 3 {
 			colStride = 16
 		}
-		for c := 0; c < cols; c++ {
-			for r := 0; r < rows; r++ {
+		for c := range cols {
+			for r := range rows {
 				writeF32(offset+c*colStride+r*4, v.f[c*rows+r])
 			}
 		}
@@ -3281,7 +3281,7 @@ func (vm *irVM) execFor(s shaderir.Stmt) {
 	if delta == 0 {
 		return
 	}
-	for iter := 0; iter < 4096; iter++ {
+	for range 4096 {
 		var ok bool
 		switch s.ForOp {
 		case shaderir.LessThanOp:
@@ -3588,7 +3588,7 @@ func (vm *irVM) evalExpr(e shaderir.Expr) irVal {
 		switch e.Op {
 		case shaderir.Sub:
 			out := x
-			for i := 0; i < 4; i++ {
+			for i := range 4 {
 				out.f[i] = -x.f[i]
 				out.i[i] = -x.i[i]
 			}
@@ -3638,7 +3638,7 @@ func (vm *irVM) evalExpr(e shaderir.Expr) irVal {
 		case base.typ.IsMatrix():
 			rows := base.typ.MatrixRows()
 			out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, rows)}}
-			for r := 0; r < rows; r++ {
+			for r := range rows {
 				out.f[r] = base.f[idx*rows+r]
 			}
 			return out
@@ -3729,17 +3729,14 @@ func (vm *irVM) evalBinary(op shaderir.Op, a, b irVal) irVal {
 	}
 	// Component-wise float/int/uint arithmetic with scalar broadcast.
 	resT := a.typ
-	n := max(a.typ.VectorElementCount(), b.typ.VectorElementCount())
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), b.typ.VectorElementCount()), 1)
 	if b.typ.VectorElementCount() > a.typ.VectorElementCount() {
 		resT = b.typ
 	}
 	out := irVal{typ: resT}
 	aScalar := a.typ.VectorElementCount() < 2
 	bScalar := b.typ.VectorElementCount() < 2
-	for k := 0; k < n; k++ {
+	for k := range n {
 		ai, bi := k, k
 		if aScalar {
 			ai = 0
@@ -3828,11 +3825,8 @@ func (vm *irVM) evalBinary(op shaderir.Op, a, b irVal) irVal {
 
 // vectorsEqual reports whether every lane of a equals the same lane of b, which VectorEqualOp means for the whole vector.
 func vectorsEqual(a, b irVal) bool {
-	n := max(a.typ.VectorElementCount(), b.typ.VectorElementCount())
-	if n < 1 {
-		n = 1
-	}
-	for i := 0; i < n; i++ {
+	n := max(max(a.typ.VectorElementCount(), b.typ.VectorElementCount()), 1)
+	for i := range n {
 		switch a.typ.Scalar() {
 		case shaderir.Int:
 			if a.i[i] != b.i[i] {
@@ -3925,9 +3919,9 @@ func evalMatMul(a, b irVal) irVal {
 	case a.typ.IsMatrix() && b.typ.IsFloatVector():
 		cols, rows := a.typ.MatrixCols(), a.typ.MatrixRows()
 		out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, rows)}}
-		for r := 0; r < rows; r++ {
+		for r := range rows {
 			var sum float32
-			for c := 0; c < cols; c++ {
+			for c := range cols {
 				sum += a.f[c*rows+r] * b.f[c]
 			}
 			out.f[r] = sum
@@ -3936,9 +3930,9 @@ func evalMatMul(a, b irVal) irVal {
 	case a.typ.IsFloatVector() && b.typ.IsMatrix():
 		cols, rows := b.typ.MatrixCols(), b.typ.MatrixRows()
 		out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, cols)}}
-		for c := 0; c < cols; c++ {
+		for c := range cols {
 			var sum float32
-			for r := 0; r < rows; r++ {
+			for r := range rows {
 				sum += a.f[r] * b.f[c*rows+r]
 			}
 			out.f[c] = sum
@@ -3948,8 +3942,8 @@ func evalMatMul(a, b irVal) irVal {
 		ac, ar := a.typ.MatrixCols(), a.typ.MatrixRows()
 		bc, br := b.typ.MatrixCols(), b.typ.MatrixRows()
 		out := irVal{typ: shaderir.Type{Main: shaderir.MatrixOf(bc, ar)}}
-		for c := 0; c < bc; c++ {
-			for r := 0; r < ar; r++ {
+		for c := range bc {
+			for r := range ar {
 				var sum float32
 				for k := 0; k < ac && k < br; k++ {
 					sum += a.f[k*ar+r] * b.f[c*br+k]
@@ -3961,14 +3955,14 @@ func evalMatMul(a, b irVal) irVal {
 	case a.typ.IsMatrix():
 		out := a
 		n := a.typ.MatrixCols() * a.typ.MatrixRows()
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] *= b.f[0]
 		}
 		return out
 	case b.typ.IsMatrix():
 		out := b
 		n := b.typ.MatrixCols() * b.typ.MatrixRows()
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] *= a.f[0]
 		}
 		return out
@@ -4236,8 +4230,8 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 		src := args[0]
 		cols, rows := src.typ.MatrixCols(), src.typ.MatrixRows()
 		out := irVal{typ: shaderir.Type{Main: shaderir.MatrixOf(rows, cols)}}
-		for c := 0; c < cols; c++ {
-			for r := 0; r < rows; r++ {
+		for c := range cols {
+			for r := range rows {
 				out.f[r*cols+c] = src.f[c*rows+r]
 			}
 		}
@@ -4256,7 +4250,7 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 	case shaderir.Dot:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var sum float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			sum += args[0].f[i] * args[1].f[i]
 		}
 		return irVal{typ: shaderir.Type{Main: shaderir.Float}, f: [16]float32{sum}}
@@ -4270,14 +4264,14 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 	case shaderir.Length:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var sum float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			sum += args[0].f[i] * args[0].f[i]
 		}
 		return irVal{typ: shaderir.Type{Main: shaderir.Float}, f: [16]float32{float32(math.Sqrt(float64(sum)))}}
 	case shaderir.Normalize:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var sum float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			sum += args[0].f[i] * args[0].f[i]
 		}
 		inv := float32(0)
@@ -4285,25 +4279,25 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 			inv = float32(1.0 / math.Sqrt(float64(sum)))
 		}
 		out := irVal{typ: args[0].typ}
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] = args[0].f[i] * inv
 		}
 		return out
 	case shaderir.Reflect:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var d float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			d += args[0].f[i] * args[1].f[i]
 		}
 		out := irVal{typ: args[0].typ}
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] = args[0].f[i] - 2*d*args[1].f[i]
 		}
 		return out
 	case shaderir.Distance:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var sum float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			d := args[0].f[i] - args[1].f[i]
 			sum += d * d
 		}
@@ -4311,7 +4305,7 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 	case shaderir.Faceforward:
 		n := max(args[0].typ.VectorElementCount(), 1)
 		var d float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			d += args[2].f[i] * args[1].f[i]
 		}
 		if d < 0 {
@@ -4322,7 +4316,7 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 		n := max(args[0].typ.VectorElementCount(), 1)
 		eta := args[2].f[0]
 		var d float32
-		for i := 0; i < n; i++ {
+		for i := range n {
 			d += args[1].f[i] * args[0].f[i]
 		}
 		k := 1 - eta*eta*(1-d*d)
@@ -4331,7 +4325,7 @@ func (vm *irVM) evalCall(e shaderir.Expr) irVal {
 			return out
 		}
 		scale := eta*d + float32(math.Sqrt(float64(k)))
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] = eta*args[0].f[i] - scale*args[1].f[i]
 		}
 		return out
@@ -4720,7 +4714,7 @@ func sampleSoftLevel(tex *softTexture, desc GPUSamplerDesc, uu, vv float32, offX
 		c01 := readPx(x0, y0+1)
 		c11 := readPx(x0+1, y0+1)
 		out := irVal{typ: shaderir.Type{Main: shaderir.Vec4}}
-		for ch := 0; ch < 4; ch++ {
+		for ch := range 4 {
 			top := c00[ch]*(1-tx) + c10[ch]*tx
 			bot := c01[ch]*(1-tx) + c11[ch]*tx
 			out.f[ch] = top*(1-ty) + bot*ty
@@ -4807,7 +4801,7 @@ func sampleSoftLevel3D(tex *softTexture, desc GPUSamplerDesc, uu, vv, ww float32
 		c011 := readPx(x0, y0+1, z0+1)
 		c111 := readPx(x0+1, y0+1, z0+1)
 		out := irVal{typ: shaderir.Type{Main: shaderir.Vec4}}
-		for ch := 0; ch < 4; ch++ {
+		for ch := range 4 {
 			c00 := c000[ch]*(1-tx) + c100[ch]*tx
 			c10 := c010[ch]*(1-tx) + c110[ch]*tx
 			c01 := c001[ch]*(1-tx) + c101[ch]*tx
@@ -4967,17 +4961,14 @@ func packFloatVec(bt shaderir.BasicType, n int, args []irVal) irVal {
 		return out
 	}
 	if len(args) == 1 && args[0].typ.VectorElementCount() < 2 {
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.f[i] = args[0].f[0]
 		}
 		return out
 	}
 	k := 0
 	for _, a := range args {
-		cnt := a.typ.VectorElementCount()
-		if cnt < 1 {
-			cnt = 1
-		}
+		cnt := max(a.typ.VectorElementCount(), 1)
 		for i := 0; i < cnt && k < n; i++ {
 			out.f[k] = a.f[i]
 			k++
@@ -5015,7 +5006,7 @@ func packIntVec(bt shaderir.BasicType, n int, args []irVal) irVal {
 	}
 	if len(args) == 1 && args[0].typ.VectorElementCount() < 2 {
 		v := irValIntAt(args[0], 0)
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.i[i] = v
 			out.f[i] = float32(v)
 		}
@@ -5040,7 +5031,7 @@ func packUintVec(bt shaderir.BasicType, n int, args []irVal) irVal {
 	}
 	if len(args) == 1 && args[0].typ.VectorElementCount() < 2 {
 		v := irValUintAt(args[0], 0)
-		for i := 0; i < n; i++ {
+		for i := range n {
 			out.u[i] = v
 			out.f[i] = float32(v)
 		}
@@ -5072,10 +5063,7 @@ func packMat(bt shaderir.BasicType, dim int, args []irVal) irVal {
 	}
 	k := 0
 	for _, a := range args {
-		cnt := a.typ.VectorElementCount()
-		if cnt < 1 {
-			cnt = 1
-		}
+		cnt := max(a.typ.VectorElementCount(), 1)
 		for i := 0; i < cnt && k < dim*dim; i++ {
 			out.f[k] = a.f[i]
 			k++
@@ -5146,7 +5134,7 @@ func packMatrix(bt shaderir.BasicType, cols, rows int, args []irVal) irVal {
 func floatBits(a irVal, main shaderir.BasicType) irVal {
 	n := max(a.typ.VectorElementCount(), 1)
 	out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(main, n)}}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		bits := math.Float32bits(a.f[i])
 		if main == shaderir.Int {
 			out.i[i] = int32(bits)
@@ -5163,7 +5151,7 @@ func floatBits(a irVal, main shaderir.BasicType) irVal {
 func intBits(a irVal) irVal {
 	n := max(a.typ.VectorElementCount(), 1)
 	out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, n)}}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		out.f[i] = math.Float32frombits(uint32(a.i[i]))
 	}
 	return out
@@ -5173,7 +5161,7 @@ func intBits(a irVal) irVal {
 func uintBits(a irVal) irVal {
 	n := max(a.typ.VectorElementCount(), 1)
 	out := irVal{typ: shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, n)}}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		out.f[i] = math.Float32frombits(a.u[i])
 	}
 	return out
@@ -5187,10 +5175,10 @@ func determinant3(f []float32) float32 {
 // determinant4 is the determinant of a 4x4 matrix stored by column, by cofactor expansion along its first column.
 func determinant4(f []float32) float32 {
 	var det float32
-	for r := 0; r < 4; r++ {
+	for r := range 4 {
 		sub := make([]float32, 0, 9)
 		for c := 1; c < 4; c++ {
-			for rr := 0; rr < 4; rr++ {
+			for rr := range 4 {
 				if rr == r {
 					continue
 				}
@@ -5210,7 +5198,7 @@ func determinant4(f []float32) float32 {
 func mapVec1(a irVal, fn func(float32) float32) irVal {
 	n := max(a.typ.VectorElementCount(), 1)
 	out := irVal{typ: a.typ}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		out.f[i] = fn(a.f[i])
 	}
 	return out
@@ -5218,16 +5206,13 @@ func mapVec1(a irVal, fn func(float32) float32) irVal {
 
 func mapVec2(a, b irVal, fn func(float32, float32) float32) irVal {
 	resT := a.typ
-	n := max(a.typ.VectorElementCount(), b.typ.VectorElementCount())
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), b.typ.VectorElementCount()), 1)
 	if b.typ.VectorElementCount() > a.typ.VectorElementCount() {
 		resT = b.typ
 	}
 	out := irVal{typ: resT}
 	aS, bS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi := i, i
 		if aS {
 			ai = 0
@@ -5241,16 +5226,13 @@ func mapVec2(a, b irVal, fn func(float32, float32) float32) irVal {
 }
 
 func mapVec3(a, b, c irVal, fn func(float32, float32, float32) float32) irVal {
-	n := max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount()))
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount())), 1)
 	out := irVal{typ: a.typ}
 	if n > 1 && a.typ.VectorElementCount() < 2 {
 		out.typ = shaderir.Type{Main: shaderir.VectorOf(shaderir.Float, n)}
 	}
 	aS, bS, cS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2, c.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi, ci := i, i, i
 		if aS {
 			ai = 0
@@ -5267,17 +5249,14 @@ func mapVec3(a, b, c irVal, fn func(float32, float32, float32) float32) irVal {
 }
 
 func mapInt2(a, b irVal, fn func(int32, int32) int32) irVal {
-	n := max(a.typ.VectorElementCount(), b.typ.VectorElementCount())
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), b.typ.VectorElementCount()), 1)
 	resT := a.typ
 	if b.typ.VectorElementCount() > a.typ.VectorElementCount() {
 		resT = b.typ
 	}
 	out := irVal{typ: resT}
 	aS, bS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi := i, i
 		if aS {
 			ai = 0
@@ -5292,17 +5271,14 @@ func mapInt2(a, b irVal, fn func(int32, int32) int32) irVal {
 }
 
 func mapUint2(a, b irVal, fn func(uint32, uint32) uint32) irVal {
-	n := max(a.typ.VectorElementCount(), b.typ.VectorElementCount())
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), b.typ.VectorElementCount()), 1)
 	resT := a.typ
 	if b.typ.VectorElementCount() > a.typ.VectorElementCount() {
 		resT = b.typ
 	}
 	out := irVal{typ: resT}
 	aS, bS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi := i, i
 		if aS {
 			ai = 0
@@ -5317,13 +5293,10 @@ func mapUint2(a, b irVal, fn func(uint32, uint32) uint32) irVal {
 }
 
 func mapInt3(a, b, c irVal, fn func(int32, int32, int32) int32) irVal {
-	n := max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount()))
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount())), 1)
 	out := irVal{typ: a.typ}
 	aS, bS, cS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2, c.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi, ci := i, i, i
 		if aS {
 			ai = 0
@@ -5341,13 +5314,10 @@ func mapInt3(a, b, c irVal, fn func(int32, int32, int32) int32) irVal {
 }
 
 func mapUint3(a, b, c irVal, fn func(uint32, uint32, uint32) uint32) irVal {
-	n := max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount()))
-	if n < 1 {
-		n = 1
-	}
+	n := max(max(a.typ.VectorElementCount(), max(b.typ.VectorElementCount(), c.typ.VectorElementCount())), 1)
 	out := irVal{typ: a.typ}
 	aS, bS, cS := a.typ.VectorElementCount() < 2, b.typ.VectorElementCount() < 2, c.typ.VectorElementCount() < 2
-	for i := 0; i < n; i++ {
+	for i := range n {
 		ai, bi, ci := i, i, i
 		if aS {
 			ai = 0

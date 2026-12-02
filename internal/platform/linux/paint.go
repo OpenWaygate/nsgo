@@ -4,6 +4,7 @@ package linux
 
 import (
 	"math"
+	"slices"
 	"time"
 	"unsafe"
 
@@ -86,8 +87,8 @@ func (w *window) snapshotView(v *view, snap uintptr) {
 				0, float32(s.ShadowRadius)*shadowBlurPerUnit)
 		}
 		// The first shadow is on top.
-		for i := len(e.Shadows) - 1; i >= 0; i-- {
-			if b := e.Shadows[i]; !b.Inset {
+		for _, b := range slices.Backward(e.Shadows) {
+			if !b.Inset {
 				c := rgba(b.Color)
 				gtkSnapshotAppendOutset(cur, &sh.rect, &c, float32(b.Offset.X), float32(b.Offset.Y), float32(b.Spread), float32(b.Blur))
 			}
@@ -307,8 +308,8 @@ func (w *window) snapshotInsets(snap uintptr, s *driver.ViewStyle, sh *shape, sh
 	for i, r := range inner {
 		padding.corner[i] = grapheneSize{float32(r[0]), float32(r[1])}
 	}
-	for i := len(shadows) - 1; i >= 0; i-- {
-		if b := shadows[i]; b.Inset {
+	for _, b := range slices.Backward(shadows) {
+		if b.Inset {
 			c := rgba(b.Color)
 			gtkSnapshotAppendInset(snap, &padding, &c, float32(b.Offset.X), float32(b.Offset.Y), float32(b.Spread), float32(b.Blur))
 		}

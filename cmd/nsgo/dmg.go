@@ -183,7 +183,7 @@ func hdiutilAttach(ctx context.Context, args ...string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("hdiutil attach: %w\n%s", err, out)
 	}
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		if f := strings.Fields(line); len(f) > 0 && strings.HasPrefix(f[0], "/dev/disk") {
 			return f[0], nil
 		}

@@ -37,14 +37,14 @@ func adbDeviceDisconnected(err error) bool {
 func readAndroidTestScreen(power, policy, trust string) (androidTestScreen, error) {
 	var s androidTestScreen
 	var wakeKnown, lockKnown, secureKnown bool
-	for _, field := range strings.Fields(power) {
+	for field := range strings.FieldsSeq(power) {
 		if value, ok := strings.CutPrefix(field, "mWakefulness="); ok {
 			s.awake = value == "Awake"
 			wakeKnown = value == "Awake" || value == "Asleep" || value == "Dozing" || value == "Dreaming"
 			break // The first is the global state, before individual display groups.
 		}
 	}
-	for _, line := range strings.Split(policy, "\n") {
+	for line := range strings.SplitSeq(policy, "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok || value != "true" && value != "false" {
 			continue
@@ -55,13 +55,13 @@ func readAndroidTestScreen(power, policy, trust string) (androidTestScreen, erro
 			s.locked = s.locked || value == "true"
 		}
 	}
-	for _, line := range strings.Split(trust, "\n") {
+	for line := range strings.SplitSeq(trust, "\n") {
 		// The current user's line: ` User "Owner" (id=0, flags=0x13) (current): trusted=0, trustManaged=0, deviceLocked=1, ...`.
 		_, state, ok := strings.Cut(line, "(current):")
 		if !ok {
 			continue
 		}
-		for _, field := range strings.Split(state, ",") {
+		for field := range strings.SplitSeq(state, ",") {
 			value, ok := strings.CutPrefix(strings.TrimSpace(field), "deviceLocked=")
 			if ok && (value == "1" || value == "0") {
 				secureKnown = true
@@ -166,8 +166,7 @@ func (d device) prepareTestScreen(ctx context.Context) error {
 	defer cancel()
 	if err := prepareAndroidTestScreen(ctx, d.output); err != nil {
 		// Only adb failing to answer after its retries means the device is gone; a screen that does not wake or unlock in time still fails just this test, with the unlock hint.
-		var readErr *androidTestScreenReadError
-		if errors.As(err, &readErr) {
+		if _, ok := errors.AsType[*androidTestScreenReadError](err); ok {
 			return &targetDeviceLostError{err: fmt.Errorf("Android test device %s lost: %w", d.serial, err)}
 		}
 		return fmt.Errorf("Android test device %s: %w", d.serial, err)

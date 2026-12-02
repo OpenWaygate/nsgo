@@ -40,8 +40,7 @@ func RegisterMessages[M any](module string, in func(locale string) M, params map
 	}
 	object := func(r *runtime, locale func() string) js.Value {
 		o := r.vm.NewObject()
-		for i := range t.NumMethod() {
-			m := t.Method(i)
+		for m := range t.Methods() {
 			name := messageName(m.Name)
 			_ = o.Set(name, r.function(func(call js.FunctionCall) js.Value {
 				recv := reflect.ValueOf(in(locale()))
@@ -107,8 +106,7 @@ func messagesDecl(c registeredMessages) string {
 	var b strings.Builder
 	b.WriteString("\n// Messages, declared from the package of catalogs.\n")
 	b.WriteString("/** The messages of a package's catalogs, each in a language. */\nexport interface Messages {\n")
-	for i := range c.t.NumMethod() {
-		m := c.t.Method(i)
+	for m := range c.t.Methods() {
 		names := c.params[m.Name]
 		var params []string
 		for j := 1; j < m.Type.NumIn(); j++ {

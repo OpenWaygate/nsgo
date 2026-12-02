@@ -154,7 +154,7 @@ func validName(s string) bool {
 	if !validText(s) || s == "" || strings.ContainsAny(s, "\\:") {
 		return false
 	}
-	for _, p := range strings.Split(s, "/") {
+	for p := range strings.SplitSeq(s, "/") {
 		if p == "" || p == "." || p == ".." || len(utf16.Encode([]rune(p))) > 255 {
 			return false
 		}

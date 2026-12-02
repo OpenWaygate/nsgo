@@ -81,19 +81,19 @@ func decodeCompressedToRGBA(format GPUTextureFormat, dstRGBA []byte, texW, texH,
 	data := src[layout.Offset:]
 
 	var blockRGBA [16 * 4]byte
-	for by := uint32(0); by < blocksY; by++ {
+	for by := range blocksY {
 		rowOff := by * rowBytes
-		for bx := uint32(0); bx < blocksX; bx++ {
+		for bx := range blocksX {
 			off := rowOff + bx*bpb
 			block := data[off : off+bpb]
 			decodeCompressedBlock(format, block, &blockRGBA)
 
-			for py := uint32(0); py < bh; py++ {
+			for py := range bh {
 				dy := originY + by*bh + py
 				if dy >= originY+regionH || dy >= texH {
 					continue
 				}
-				for px := uint32(0); px < bw; px++ {
+				for px := range bw {
 					dx := originX + bx*bw + px
 					if dx >= originX+regionW || dx >= texW {
 						continue

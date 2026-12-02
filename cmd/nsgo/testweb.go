@@ -783,16 +783,16 @@ func (p *webPage) sendKeyDown(k cdpKey, location int, name string, mods int, rep
 		down["autoRepeat"] = true
 	}
 	if runtime.GOOS == "darwin" {
-		var prefix string
+		var prefix strings.Builder
 		for _, m := range []struct {
 			bit  int
 			name string
 		}{{2, "ctrl+"}, {1, "alt+"}, {8, "shift+"}, {4, "meta+"}} {
 			if mods&^modifierBit(k.key)&m.bit != 0 {
-				prefix += m.name
+				prefix.WriteString(m.name)
 			}
 		}
-		if c := macCommands[prefix+name]; c != "" {
+		if c := macCommands[prefix.String()+name]; c != "" {
 			down["commands"] = []string{c}
 		}
 	}

@@ -132,7 +132,7 @@ func TestStorageFailedWritesKeepEntriesAndWatchers(t *testing.T) {
 	writeErr := errors.New("refused")
 	refuse := true
 	b := &checkedRecorder{
-		recorder: recorder{kept: map[string]string{"a": "old"}},
+		kept: map[string]string{"a": "old"},
 		refuse: func(StorageChange) error {
 			if refuse {
 				return writeErr

@@ -70,18 +70,18 @@ func parseText(s string, whole bool, source string) (textMatch, error) {
 	if rest, ok := strings.CutPrefix(s, "/"); ok {
 		if end := strings.LastIndex(rest, "/"); end >= 0 {
 			pattern, flags := rest[:end], rest[end+1:]
-			var inline string
+			var inline strings.Builder
 			for _, f := range flags {
 				switch f {
 				case 'i', 'm', 's':
-					inline += string(f)
+					inline.WriteString(string(f))
 				case 'u', 'g', 'y', 'd':
 				default:
 					return textMatch{}, fmt.Errorf("%q: %q is not a regular expression flag", source, f)
 				}
 			}
-			if inline != "" {
-				pattern = "(?" + inline + ")" + pattern
+			if inline.String() != "" {
+				pattern = "(?" + inline.String() + ")" + pattern
 			}
 			re, err := regexp.Compile(pattern)
 			if err != nil {
@@ -98,7 +98,7 @@ func parseText(s string, whole bool, source string) (textMatch, error) {
 
 func parseSelector(s string) (*selector, error) {
 	sel := &selector{source: s}
-	for _, piece := range strings.Split(s, " >> ") {
+	for piece := range strings.SplitSeq(s, " >> ") {
 		piece = strings.TrimSpace(piece)
 		if n, ok := strings.CutPrefix(piece, "nth="); ok {
 			at, err := strconv.Atoi(n)
@@ -628,10 +628,5 @@ func (a *App) pick(selector, what string, target func(*View) (*View, bool)) *Vie
 }
 
 func containsView(vs []*View, v *View) bool {
-	for _, o := range vs {
-		if o == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(vs, v)
 }

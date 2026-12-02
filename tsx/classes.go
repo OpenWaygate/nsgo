@@ -68,8 +68,7 @@ func RegisterClass[T any](module, name string, c Class[T], opts ...Option) {
 			def.setters[g] = s
 		}
 	}
-	for i := range t.NumMethod() {
-		m := t.Method(i)
+	for m := range t.Methods() {
 		if _, ok := def.getters[m.Name]; ok || m.Name == "Close" {
 			continue
 		}
@@ -316,8 +315,7 @@ func isAsync(t reflect.Type, first int) bool { return t.NumIn() > first && t.In(
 // goError is err as JS's Error, of its message.
 func (r *runtime) goError(err error) *js.Object {
 	ctor := "Error"
-	var named *JSError
-	if errors.As(err, &named) {
+	if named, ok := errors.AsType[*JSError](err); ok {
 		switch named.Name {
 		case "TypeError", "RangeError", "SyntaxError", "ReferenceError":
 			ctor = named.Name

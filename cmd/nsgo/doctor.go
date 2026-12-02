@@ -265,9 +265,9 @@ func (m *machine) build(target string) verdict {
 
 // run says whether this machine runs target's apps, with what is missing.
 func (m *machine) run(target string) verdict {
-	if strings.HasPrefix(target, "tui_") {
+	if after, ok := strings.CutPrefix(target, "tui_"); ok {
 		if target != tuiTarget(m.goos, m.goarch) {
-			return elsewhere("runs on " + strings.TrimPrefix(target, "tui_"))
+			return elsewhere("runs on " + after)
 		}
 		return yes().with("interactive terminal")
 	}
@@ -417,7 +417,7 @@ func (m *machine) probeAndroid(ctx context.Context) {
 // ready, leaving out unauthorized and offline ones.
 func parseAdbDevices(out string) []string {
 	var serials []string
-	for _, l := range strings.Split(out, "\n") {
+	for l := range strings.SplitSeq(out, "\n") {
 		if f := strings.Fields(l); len(f) == 2 && f[1] == "device" {
 			serials = append(serials, f[0])
 		}
@@ -449,7 +449,7 @@ func systemName(ctx context.Context) string {
 
 // osRelease is os-release's PRETTY_NAME.
 func osRelease(data string) string {
-	for _, l := range strings.Split(data, "\n") {
+	for l := range strings.SplitSeq(data, "\n") {
 		if v, ok := strings.CutPrefix(l, "PRETTY_NAME="); ok {
 			if u, err := strconv.Unquote(v); err == nil {
 				return u

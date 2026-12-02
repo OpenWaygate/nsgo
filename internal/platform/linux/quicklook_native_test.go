@@ -28,8 +28,8 @@ func TestQuickLookWithSushi(t *testing.T) {
 		if i == 1 {
 			colors = [2]color.RGBA{{G: 255, A: 255}, {R: 255, G: 255, A: 255}}
 		}
-		for y := 0; y < 96; y++ {
-			for x := 0; x < 96; x++ {
+		for y := range 96 {
+			for x := range 96 {
 				im.SetRGBA(x, y, colors[x/48])
 			}
 		}

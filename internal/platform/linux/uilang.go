@@ -1,5 +1,7 @@
 package linux
 
+import "slices"
+
 import "strings"
 
 // gnuLanguageList converts a BCP 47 tag into a colon-separated GNU gettext
@@ -12,10 +14,8 @@ func gnuLanguageList(lang string) string {
 	}
 	var out []string
 	add := func(s string) {
-		for _, prev := range out {
-			if prev == s {
-				return
-			}
+		if slices.Contains(out, s) {
+			return
 		}
 		out = append(out, s)
 	}
@@ -110,10 +110,8 @@ func lcMessagesCandidates(lang string) []string {
 	gnu := gnuLanguageList(lang)
 	var out []string
 	add := func(s string) {
-		for _, prev := range out {
-			if prev == s {
-				return
-			}
+		if slices.Contains(out, s) {
+			return
 		}
 		out = append(out, s)
 	}

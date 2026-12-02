@@ -128,7 +128,7 @@ func skillFrontMatter(src string) (name, description string) {
 		return "", ""
 	}
 	head, _, _ := strings.Cut(rest, "\n---\n")
-	for _, line := range strings.Split(head, "\n") {
+	for line := range strings.SplitSeq(head, "\n") {
 		if v, ok := strings.CutPrefix(line, "name: "); ok {
 			name = strings.TrimSpace(v)
 		} else if v, ok := strings.CutPrefix(line, "description: "); ok {

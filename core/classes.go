@@ -464,7 +464,7 @@ func (rt *runtime) reportClassesWithoutPeers(l *classList, where string) {
 	if !l.peerDependent {
 		return
 	}
-	for _, token := range strings.Fields(l.class) {
+	for token := range strings.FieldsSeq(l.class) {
 		if slices.Contains(l.unknown, token) {
 			continue
 		}

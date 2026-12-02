@@ -92,7 +92,7 @@ func TestAudioPackageKeepsTheDefaultQuotas(t *testing.T) {
 	headlessAudio(t)
 	p := verified(t, loadsAll(65), pkg.Capabilities{Audio: true})
 	app := nsgotest.Start(t, raised(func(*core.Scope) core.Node {
-		return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}
+		return tsx.View{Package: p, WebUnisolated: true}
 	}), playsAudio, soundDurations)
 	app.WaitFor("text:64|rejected:ERR_NSH_QUOTA_EXCEEDED:quota-exceeded", 5*time.Second)
 	if got := app.Find("id:long").Text; got != "rejected:ERR_NSH_QUOTA_EXCEEDED:quota-exceeded" {
@@ -119,7 +119,7 @@ const result = signal("loading");
 mount(() => <Text testID="result">{result}</Text>);
 `, pkg.Capabilities{Audio: true})
 	app := nsgotest.Start(t, raised(func(*core.Scope) core.Node {
-		return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}
+		return tsx.View{Package: p, WebUnisolated: true}
 	}), playsAudio, func(a *nsgotest.App) {
 		a.AudioDurations = map[string]time.Duration{}
 		for i := range 9 {
@@ -142,7 +142,7 @@ loadSound("asset:s0.wav").then((s) => { s.play(); result.set("played"); });
 mount(() => <Text testID="result">{result}</Text>);
 `, pkg.Capabilities{Audio: true})
 	app := nsgotest.Start(t, raised(func(*core.Scope) core.Node {
-		return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}
+		return tsx.View{Package: p, WebUnisolated: true}
 	}), playsAudio, soundDurations)
 	app.WaitFor("text:played", 5*time.Second)
 	if pb := app.Sounds[0].Playbacks; len(pb) != 1 || !pb[0].Restricted {
@@ -176,7 +176,7 @@ mount(() => <Text testID="result">{result}</Text>);
 	limits := tsx.DefaultLimits
 	limits.Sounds = 3
 	app := nsgotest.Start(t, func(*core.Scope) core.Node {
-		return tsx.View{Package: p, Sandbox: tsx.Sandbox{Limits: &limits, WebUnisolated: true}}
+		return tsx.View{Package: p, Limits: &limits, WebUnisolated: true}
 	}, playsAudio, soundDurations)
 	app.WaitFor("text:ok,ok,ok,ERR_NSH_QUOTA_EXCEEDED:quota-exceeded,ok,ERR_NSH_QUOTA_EXCEEDED", 5*time.Second)
 }
@@ -203,7 +203,7 @@ mount(() => <Text testID="result">{() => "supported:" + supported() + " " + resu
 			headlessAudio(t)
 			p := verified(t, src, c.declared)
 			app := nsgotest.Start(t, func(*core.Scope) core.Node {
-				return tsx.View{Package: p, Sandbox: tsx.Sandbox{Grant: c.grant, WebUnisolated: true}}
+				return tsx.View{Package: p, Grant: c.grant, WebUnisolated: true}
 			}, playsAudio, soundDurations)
 			app.WaitFor("text:supported:false ERR_ACCESS_DENIED:audio:not-allowed", 5*time.Second)
 			if len(app.Sounds) != 0 {

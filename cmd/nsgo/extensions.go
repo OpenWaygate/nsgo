@@ -91,8 +91,7 @@ func runChild(cmd *exec.Cmd) (int, error) {
 		}
 	}()
 	err := cmd.Wait()
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 		// A program a signal ended has no exit code.
 		return max(exit.ExitCode(), 1), nil
 	}
@@ -237,8 +236,7 @@ func moduleFile(ctx context.Context, dir string) (*goModFile, error) {
 func readGoMod(ctx context.Context, gomod string) (*goModFile, error) {
 	out, err := execute(ctx, processCommand{name: "go", args: []string{"mod", "edit", "-json", gomod}})
 	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 			err = fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(exit.Stderr)))
 		}
 		return nil, fmt.Errorf("reading %s: %w", rel(gomod), err)

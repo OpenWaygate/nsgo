@@ -493,8 +493,7 @@ func (w *Window) OnClosing(cx *Scope, fn func(*WindowClosing)) {
 // this user close would end a desktop app. A refusal keeps the window open.
 func (w *Window) requestClose() {
 	c := &WindowClosing{}
-	for i := len(w.closing) - 1; i >= 0; i-- {
-		h := w.closing[i]
+	for _, h := range slices.Backward(w.closing) {
 		w.t.within(h.owner, func() { h.fn(c) })
 	}
 	if c.canceled || w.closed {
@@ -839,7 +838,7 @@ func (cx *Scope) RegisterHotKey(key string, fn func()) *HotKey {
 		return &HotKey{state: NewSignal(cx, HotKeyUnsupported)}
 	}
 	rt.hotKeyID++
-	h := &hotKey{KeyBinding: driver.KeyBinding{Key: driver.NormalizeKey(key), ID: rt.hotKeyID}, owner: cx.current(), fn: fn,
+	h := &hotKey{Key: driver.NormalizeKey(key), ID: rt.hotKeyID, owner: cx.current(), fn: fn,
 		state: NewSignal(cx, HotKeyPending)}
 	rt.hotKeys = append(rt.hotKeys, h)
 	rt.sendHotKeys()

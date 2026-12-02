@@ -339,7 +339,7 @@ func (e *TextEngine) Prepare(t *driver.AttributedText) driver.PreparedText {
 		attachmentAt[a.Offset] = k
 	}
 	start := 0
-	for _, para := range strings.Split(t.Text, "\n") {
+	for para := range strings.SplitSeq(t.Text, "\n") {
 		p.starts = append(p.starts, start)
 		var pieces []piece
 		keepAll := func(i int) bool { return p.styles[styleAt(start+i)].keepAll }

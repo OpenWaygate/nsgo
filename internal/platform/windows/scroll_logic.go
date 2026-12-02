@@ -2,6 +2,7 @@ package windows
 
 import (
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
 	"github.com/nsgo-dev/nsgo/internal/platform/scrollbar"
@@ -141,8 +142,7 @@ func pickScrollCandidate(under []scrollCandidate, delta driver.Point) (index int
 			break
 		}
 	}
-	for i := len(under) - 1; i >= 0; i-- {
-		c := under[i]
+	for i, c := range slices.Backward(under) {
 		if c.scroll.Behavior.NoScroll || !c.scroll.Zooms() && along && c.scroll.Horizontal != horizontal {
 			continue
 		}

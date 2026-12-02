@@ -116,7 +116,7 @@ func make100x100InstanceData() []byte {
 	const stride = 6 * 4      // vec2 offset + vec4 color = 24 bytes
 	buf := make([]byte, count*stride)
 	cell := float32(2.0 / float64(grid))
-	for i := 0; i < count; i++ {
+	for i := range count {
 		col := i % grid
 		row := i / grid
 		// NDC center of pixel (col, row) where screen y=0 is top (NDC y=+1).
@@ -251,8 +251,8 @@ func TestInstancedDrawing10000Instances(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GPUReadPixels: %v", err)
 		}
-		for row := 0; row < 100; row++ {
-			for col := 0; col < 100; col++ {
+		for row := range 100 {
+			for col := range 100 {
 				got := img.RGBAAt(col, row)
 				want := expected100x100Color(col, row)
 				if !closeByte(got.R, want.R) || !closeByte(got.G, want.G) || !closeByte(got.B, want.B) || got.A != 255 {
@@ -317,8 +317,8 @@ func TestInstancedDrawing10000Instances(t *testing.T) {
 			t.Fatalf("LastError: %v", err)
 		}
 		img := sr.Image()
-		for row := 0; row < 100; row++ {
-			for col := 0; col < 100; col++ {
+		for row := range 100 {
+			for col := range 100 {
 				got := img.RGBAAt(col, row)
 				want := expected100x100Color(col, row)
 				if !closeByte(got.R, want.R) || !closeByte(got.G, want.G) || !closeByte(got.B, want.B) || got.A != 255 {
@@ -350,7 +350,7 @@ func TestInstancedDrawing10000Instances(t *testing.T) {
 			t.Errorf("untouched pixel (50,85) = %+v, want clear bg %+v", got, bg)
 		}
 		for row := 50; row < 75; row++ {
-			for col := 0; col < 100; col++ {
+			for col := range 100 {
 				got := img2.RGBAAt(col, row)
 				want := expected100x100Color(col, row)
 				if !closeByte(got.R, want.R) || !closeByte(got.G, want.G) || !closeByte(got.B, want.B) || got.A != 255 {
@@ -427,7 +427,7 @@ func TestInstancedDrawing10000Instances(t *testing.T) {
 		f.Submit()
 
 		img := sr.Image()
-		for col := 0; col < 16; col++ {
+		for col := range 16 {
 			c := palette[col/2]
 			want := color.RGBA{
 				R: byte(math.Round(float64(c[0] * 255))),
@@ -562,7 +562,7 @@ func TestRingBuffer10000ObjectsAndDynamicOffsets(t *testing.T) {
 
 			totalFrames := framesInFlight + 2
 			offsets := make([]uint32, objCount)
-			for frameNum := 0; frameNum < totalFrames; frameNum++ {
+			for frameNum := range totalFrames {
 				wantSlot := frameNum % framesInFlight
 				f := dev.BeginFrame(time.Unix(0, int64(frameNum+1)*16_000_000))
 				if f.FrameIndex() != uint64(frameNum) || f.FrameSlot() != wantSlot {
@@ -582,7 +582,7 @@ func TestRingBuffer10000ObjectsAndDynamicOffsets(t *testing.T) {
 
 				// Update ALL 10,000 objects in this frame's ring slot.
 				slotBase := uint64(wantSlot) * slotSize
-				for i := 0; i < objCount; i++ {
+				for i := range objCount {
 					sl, off, err := uRing.Alloc(32)
 					if err != nil {
 						t.Fatalf("frame %d obj %d Alloc: %v", frameNum, i, err)
@@ -743,7 +743,7 @@ func TestPipelinedRingBufferZeroCorruption(t *testing.T) {
 				sig := frameColors[frameNum]
 				rf, gf, bf := float32(sig[0])/255.0, float32(sig[1])/255.0, float32(sig[2])/255.0
 				var sampleOffs [4]uint32
-				for i := 0; i < objCount; i++ {
+				for i := range objCount {
 					sl, off, err := uRing.Alloc(32)
 					if err != nil {
 						t.Fatalf("frame %d obj %d Alloc: %v", frameNum, i, err)

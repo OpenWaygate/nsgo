@@ -240,7 +240,6 @@ func (a *App) submitGPU(frame driver.GPUFrame) {
 		})
 	}
 	for _, rb := range readbacks {
-		rb := rb
 		model.postTo(model.tree, driver.Event{
 			Kind: driver.EventGPU,
 			ID:   frame.ViewID,

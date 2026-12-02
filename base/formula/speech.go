@@ -1,6 +1,7 @@
 package formula
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -353,12 +354,7 @@ func numberAt(parts []display.AltPart, i int) string {
 }
 
 func hasFlag(n display.AltNode, f display.AltFlag) bool {
-	for _, g := range n.Flags {
-		if g == f {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(n.Flags, f)
 }
 
 // underMark reports whether mark is one that is under what it marks by name, as an underbrace.

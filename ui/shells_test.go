@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -240,9 +241,9 @@ func TestSidebarShellInset(t *testing.T) {
 			Content: []core.Node{core.Text{Content: "Body"}}}
 	})
 	offset := func() core.Point {
-		for i := len(app.Window) - 1; i >= 0; i-- {
-			if app.Window[i].Action == nsgotest.WindowSetControls {
-				return app.Window[i].Controls.Offset
+		for _, v := range slices.Backward(app.Window) {
+			if v.Action == nsgotest.WindowSetControls {
+				return v.Controls.Offset
 			}
 		}
 		return core.Point{}
@@ -326,9 +327,9 @@ func TestSidebarShellTitleSlides(t *testing.T) {
 				Content: []core.Node{core.Text{Content: "Body"}}}
 		})
 		offset := func() core.Point {
-			for i := len(app.Window) - 1; i >= 0; i-- {
-				if app.Window[i].Action == nsgotest.WindowSetControls {
-					return app.Window[i].Controls.Offset
+			for _, v := range slices.Backward(app.Window) {
+				if v.Action == nsgotest.WindowSetControls {
+					return v.Controls.Offset
 				}
 			}
 			return core.Point{}

@@ -10,6 +10,7 @@
 package richeditor
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base/richeditor"
@@ -113,8 +114,6 @@ func init() {
 		"createRichEditor": createRichEditor, "defineExtension": defineExtension,
 		"StarterKit": StarterKit, "TableKit": TableKit, "Mention": Mention, "CharacterCount": CharacterCount,
 	}
-	for k, f := range kernelCommands {
-		funcs[k] = f
-	}
+	maps.Copy(funcs, kernelCommands)
 	tsx.RegisterFunctions(module, funcs)
 }

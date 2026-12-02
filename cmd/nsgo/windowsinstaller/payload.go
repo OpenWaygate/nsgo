@@ -72,10 +72,7 @@ func payloadReader(file *os.File) (*zip.Reader, error) {
 	if end < 32 || end > info.Size() {
 		return nil, errors.New("invalid installer payload boundary")
 	}
-	size := int64(64)
-	if end < size {
-		size = end
-	}
+	size := min(end, int64(64))
 	tail := make([]byte, size)
 	if _, err := file.ReadAt(tail, end-size); err != nil {
 		return nil, err

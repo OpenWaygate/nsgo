@@ -4,6 +4,7 @@ package ios
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -301,8 +302,7 @@ func TestDataTableHeaderHitTestOnPhone(t *testing.T) {
 			return nil
 		}
 		if kids {
-			for i := len(n.children) - 1; i >= 0; i-- {
-				c := n.children[i]
+			for _, c := range slices.Backward(n.children) {
 				local := driver.Point{X: p.X - c.frame.Origin.X, Y: p.Y - c.frame.Origin.Y}
 				if chain := hitTest(c, local); chain != nil {
 					return append(chain, n)

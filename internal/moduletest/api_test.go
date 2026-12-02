@@ -162,16 +162,16 @@ func TestPublicAPINamesNoInternalType(t *testing.T) {
 					missing[obj.Pkg().Name()+"."+obj.Name()] = append(missing[obj.Pkg().Name()+"."+obj.Name()], from)
 				}
 				if st, ok := typ.Underlying().(*types.Struct); ok {
-					for i := range st.NumFields() {
-						if f := st.Field(i); f.Exported() {
+					for f := range st.Fields() {
+						if f.Exported() {
 							walk(f.Type(), obj.Name()+"."+f.Name())
 						}
 					}
 				} else {
 					walk(typ.Underlying(), obj.Name())
 				}
-				for i := range typ.NumMethods() {
-					if m := typ.Method(i); m.Exported() {
+				for m := range typ.Methods() {
+					if m.Exported() {
 						walk(m.Type(), obj.Name()+"."+m.Name())
 					}
 				}
@@ -187,19 +187,19 @@ func TestPublicAPINamesNoInternalType(t *testing.T) {
 			case *types.Chan:
 				walk(typ.Elem(), from)
 			case *types.Signature:
-				for i := range typ.Params().Len() {
-					walk(typ.Params().At(i).Type(), from)
+				for v := range typ.Params().Variables() {
+					walk(v.Type(), from)
 				}
-				for i := range typ.Results().Len() {
-					walk(typ.Results().At(i).Type(), from)
+				for v := range typ.Results().Variables() {
+					walk(v.Type(), from)
 				}
 			case *types.Interface:
-				for i := range typ.NumMethods() {
-					walk(typ.Method(i).Type(), from)
+				for method := range typ.Methods() {
+					walk(method.Type(), from)
 				}
 			case *types.Struct:
-				for i := range typ.NumFields() {
-					if f := typ.Field(i); f.Exported() {
+				for f := range typ.Fields() {
+					if f.Exported() {
 						walk(f.Type(), from)
 					}
 				}
@@ -329,8 +329,8 @@ func TestFuncFieldsBindTheirValue(t *testing.T) {
 				continue
 			}
 			fields := map[string]types.Type{}
-			for i := range st.NumFields() {
-				fields[st.Field(i).Name()] = st.Field(i).Type()
+			for field := range st.Fields() {
+				fields[field.Name()] = field.Type()
 			}
 			if checkText {
 				for text := range fields {
@@ -346,8 +346,7 @@ func TestFuncFieldsBindTheirValue(t *testing.T) {
 					}
 				}
 			}
-			for i := range st.NumFields() {
-				f := st.Field(i)
+			for f := range st.Fields() {
 				base, ok := strings.CutSuffix(f.Name(), "Func")
 				if !f.Exported() || !ok || base == "" {
 					continue

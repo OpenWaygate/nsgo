@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestEmbedOnly(t *testing.T) {
@@ -108,7 +106,7 @@ func TestWriteTVOSFrameworkBundle(t *testing.T) {
 }
 
 func TestEmbedTVOSMinimumValidation(t *testing.T) {
-	p := &project{Config: projectcfg.Config{Name: "SampleTV", ID: "dev.nsgo.sampletv", Version: "1.0.0"}}
+	p := &project{Name: "SampleTV", ID: "dev.nsgo.sampletv", Version: "1.0.0"}
 	p.buildEmbed = true
 	p.Apple.Info = map[string]any{"MinimumOSVersion": "16.0"}
 	if err := buildTarget(t.Context(), p, "tvos", t.TempDir()); err == nil || !strings.Contains(err.Error(), "17.0") {

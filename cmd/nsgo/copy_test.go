@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,9 +39,7 @@ func addCopyZipProxyModule(t *testing.T, proxyDir, modPath, ver, goMod string, f
 	t.Helper()
 	srcDir := t.TempDir()
 	allFiles := map[string][]byte{"go.mod": []byte(goMod)}
-	for k, v := range files {
-		allFiles[k] = v
-	}
+	maps.Copy(allFiles, files)
 	for relPath, data := range allFiles {
 		dst := filepath.Join(srcDir, filepath.FromSlash(relPath))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
@@ -311,9 +310,7 @@ build:
 `,
 		"main.go": "package main\n\nimport (\n\t_ \"github.com/nsgo-dev/nsgo/core\"\n\t_ \"github.com/nsgo-dev/nsgo/i18n\"\n)\n\nfunc main() {}\n",
 	}
-	for k, v := range extraFiles {
-		files[k] = v
-	}
+	maps.Copy(files, extraFiles)
 	writeFiles(t, dir, files)
 	goIn(t, dir, "mod", "tidy")
 	return dir

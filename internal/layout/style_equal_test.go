@@ -35,8 +35,8 @@ func setLeaf(v reflect.Value) bool {
 	case reflect.String:
 		v.SetString("a")
 	case reflect.Struct:
-		for i := range v.NumField() {
-			if setLeaf(v.Field(i)) {
+		for _, field := range v.Fields() {
+			if setLeaf(field) {
 				return true
 			}
 		}

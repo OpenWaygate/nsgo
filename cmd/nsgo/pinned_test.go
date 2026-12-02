@@ -16,8 +16,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestPinnedDownload(t *testing.T) {
@@ -165,7 +163,7 @@ func TestAppImageUsesSeededPinnedRuntime(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	p := &project{Config: projectcfg.Config{Name: "Hello", ID: "dev.example.hello", Version: "1.0.0", Dir: dir}}
+	p := &project{Name: "Hello", ID: "dev.example.hello", Version: "1.0.0", Dir: dir}
 	p.Releases.GitHub = "example/hello"
 	update := ""
 	p.Linux.AppImageUpdate = &update

@@ -48,7 +48,7 @@ func goFlags(ctx context.Context, dir string, env []string) (string, error) {
 // goFlagTags returns the tags of GOFLAGS's -tags settings. The go command takes each GOFLAGS entry as -flag=value, with one dash or two, and a later -tags replaces an earlier one, as on a command line.
 func goFlagTags(flags string) []string {
 	var tags []string
-	for _, field := range strings.Fields(flags) {
+	for field := range strings.FieldsSeq(flags) {
 		if strings.HasPrefix(field, "--") {
 			field = field[1:]
 		}
@@ -57,7 +57,7 @@ func goFlagTags(flags string) []string {
 			continue
 		}
 		tags = tags[:0]
-		for _, tag := range strings.Split(value, ",") {
+		for tag := range strings.SplitSeq(value, ",") {
 			if tag = strings.TrimSpace(tag); tag != "" {
 				tags = append(tags, tag)
 			}

@@ -291,10 +291,7 @@ func (r *RingBuffer) Alloc(size uint64) (BufferSlice, uint32, error) {
 		}
 	}
 	absOff := uint64(slot)*r.slotSize + localOff
-	nextUsed := alignUp64(end, r.alignment)
-	if nextUsed > r.slotSize {
-		nextUsed = r.slotSize
-	}
+	nextUsed := min(alignUp64(end, r.alignment), r.slotSize)
 	r.slotUsed[slot] = nextUsed
 	r.slotDirty[slot] = true
 	slice := BufferSlice{

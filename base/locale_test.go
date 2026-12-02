@@ -41,7 +41,7 @@ func TestCalendarsAndTimesFollowTheUser(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		return core.View{Children: []core.Node{
 			base.Calendar{TestID: "user", DefaultValue: base.DateValue{Start: base.NewDate(2026, 11, 12, base.TimeOfDay{})}},
-			base.Calendar{TestID: "sunday", CalendarConfig: base.CalendarConfig{FirstDayOfWeek: 7},
+			base.Calendar{TestID: "sunday", FirstDayOfWeek: 7,
 				DefaultValue: base.DateValue{Start: base.NewDate(2026, 11, 12, base.TimeOfDay{})}},
 			base.TimeField{Label: "Time", DefaultValue: &base.TimeOfDay{Hour: 13, Minute: 5}},
 		}}

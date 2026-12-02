@@ -815,8 +815,7 @@ func checkComponentGoFile(relPath string, data []byte, gctx goFileCheckContext) 
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, relPath, data, parser.ParseComments)
 	if err != nil {
-		var list scanner.ErrorList
-		if errors.As(err, &list) {
+		if list, ok := errors.AsType[scanner.ErrorList](err); ok {
 			for _, e := range list {
 				errs = append(errs, componentFinding{
 					File:    relPath,

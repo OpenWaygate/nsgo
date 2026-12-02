@@ -393,7 +393,7 @@ func configureGradient(g *Gradient, w []string) bool {
 		return ok
 	case GradientRadial:
 		any := false
-		for i := 0; i < len(w); i++ {
+		for i := range w {
 			switch w[i] {
 			case "circle":
 				g.Circle = true

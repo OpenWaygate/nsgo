@@ -94,7 +94,7 @@ func Decode(lum []byte, width, height int, r driver.ScanRequest) *driver.Scanned
 	if width <= 0 || height <= 0 || len(lum) < width*height {
 		return nil
 	}
-	hints := map[gozxing.DecodeHintType]interface{}{gozxing.DecodeHintType_TRY_HARDER: true}
+	hints := map[gozxing.DecodeHintType]any{gozxing.DecodeHintType_TRY_HARDER: true}
 	var turned []byte
 	for k := driver.CodeQR; k <= driver.CodeITF; k++ {
 		if !r.Wants(k) || readers[k] == nil {
@@ -116,7 +116,7 @@ func Decode(lum []byte, width, height int, r driver.ScanRequest) *driver.Scanned
 }
 
 // read reads one code with reader from a frame of luminance lum.
-func read(reader gozxing.Reader, lum []byte, width, height int, hints map[gozxing.DecodeHintType]interface{}) (string, bool) {
+func read(reader gozxing.Reader, lum []byte, width, height int, hints map[gozxing.DecodeHintType]any) (string, bool) {
 	source, err := gozxing.NewPlanarYUVLuminanceSource(lum, width, height, 0, 0, width, height, false)
 	if err != nil {
 		return "", false

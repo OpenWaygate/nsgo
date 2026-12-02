@@ -24,7 +24,6 @@ import (
 
 	"github.com/google/licenseclassifier/v2/assets"
 	"github.com/nsgo-dev/nsgo/cmd/nsgo/authenticode"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func nativeELF(arm bool) []byte {
@@ -78,7 +77,7 @@ func nativeFixture(t *testing.T, target, name string, data []byte) *project {
 		"dep/lib/" + name:           string(data),
 		"dep/" + nativeManifestName: fmt.Sprintf("version: 1\nlibraries:\n  %s:\n    - name: %s\n      path: lib/%s\n      sha256: %s\n      licenses: [legal/native.txt]\n", target, name, name, nativeDigest(data)),
 	})
-	return &project{Config: projectcfg.Config{Dir: app, Name: "Fixture", ID: "dev.example.fixture", Version: "1.0.0"}, packageLicenses: true}
+	return &project{Dir: app, Name: "Fixture", ID: "dev.example.fixture", Version: "1.0.0", packageLicenses: true}
 }
 
 func TestPackageNativesFollowBuildTagsAndLicenses(t *testing.T) {
@@ -187,7 +186,7 @@ func TestPackageNativesLinuxPackageDependencies(t *testing.T) {
 		files[name+"/LICENSE"] = string(license)
 	}
 	writeFiles(t, dir, files)
-	p := &project{Config: projectcfg.Config{Dir: filepath.Join(dir, "app"), Name: "Fixture", ID: "dev.example.fixture", Version: "1.0.0"}, packageLicenses: true}
+	p := &project{Dir: filepath.Join(dir, "app"), Name: "Fixture", ID: "dev.example.fixture", Version: "1.0.0", packageLicenses: true}
 	p.Linux.Depends = linuxDeps{Deb: []string{"gstreamer1.0-plugins-good", "libva2"}, Arch: []string{"gst-plugins-good"}}
 	p.Linux.Recommends = linuxDeps{Deb: []string{"gstreamer1.0-libav"}, Arch: []string{"gst-libav: H.264 and AAC video"}}
 	arm := [4]string{
@@ -260,7 +259,7 @@ func linuxPackageDependencies(t *testing.T, deb, pkg string) [4]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, line := range strings.Split(tarFiles(t, arMembers(t, data)["control.tar.gz"])["./control"], "\n") {
+	for line := range strings.SplitSeq(tarFiles(t, arMembers(t, data)["control.tar.gz"])["./control"], "\n") {
 		if value, ok := strings.CutPrefix(line, "Depends: "); ok {
 			fields[0] = value
 		} else if value, ok := strings.CutPrefix(line, "Recommends: "); ok {
@@ -271,7 +270,7 @@ func linuxPackageDependencies(t *testing.T, deb, pkg string) [4]string {
 		t.Fatal(err)
 	}
 	var depend, optdepend []string
-	for _, line := range strings.Split(tarFiles(t, data)[".PKGINFO"], "\n") {
+	for line := range strings.SplitSeq(tarFiles(t, data)[".PKGINFO"], "\n") {
 		if value, ok := strings.CutPrefix(line, "depend = "); ok {
 			depend = append(depend, value)
 		} else if value, ok := strings.CutPrefix(line, "optdepend = "); ok {
@@ -333,13 +332,11 @@ func TestPackageNativesCacheAndCorruption(t *testing.T) {
 	cache := t.TempDir()
 	var group sync.WaitGroup
 	for range 6 {
-		group.Add(1)
-		go func() {
-			defer group.Done()
+		group.Go(func() {
 			if _, err := library.fetch(t.Context(), cache); err != nil {
 				t.Error(err)
 			}
-		}()
+		})
 	}
 	group.Wait()
 	if requests.Load() != 1 {

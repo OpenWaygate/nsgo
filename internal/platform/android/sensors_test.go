@@ -26,7 +26,7 @@ func TestSensorPipeKeepsNewestPerSensor(t *testing.T) {
 	var receiver sensorReports
 	var events []driver.Event
 	dispatch := func(ev driver.Event) { events = append(events, ev) }
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		for _, sensor := range []driver.MotionSensors{driver.SensorAccelerometer, driver.SensorGyroscope} {
 			payload, _ := json.Marshal(struct {
 				ID uint32 `json:"id"`

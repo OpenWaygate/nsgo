@@ -4,6 +4,7 @@ package pcmoutput
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -66,10 +67,8 @@ const (
 func LatencyCandidates(hint time.Duration) []uint32 {
 	out := make([]uint32, 0, 3)
 	add := func(us uint32) {
-		for _, prev := range out {
-			if prev == us {
-				return
-			}
+		if slices.Contains(out, us) {
+			return
 		}
 		out = append(out, us)
 	}

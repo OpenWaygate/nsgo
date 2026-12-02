@@ -61,10 +61,9 @@ mount(() => <Text testID="runtime" onPress={() => n.set(n() + 1)}>{String(n())}<
 	var stops []error
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		shown = core.NewSignal(cx, true)
-		return core.Show{When: shown.Get, Then: tsx.View{Package: p, Sandbox: tsx.Sandbox{
+		return core.Show{When: shown.Get, Then: tsx.View{Package: p,
 			WebUnisolated: true, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-			OnStop: func(err error) { stops = append(stops, err) },
-		}}.Render}
+			OnStop: func(err error) { stops = append(stops, err) }}.Render}
 	})
 	if view == nil {
 		t.Fatal("view runtime was not published")
@@ -108,9 +107,8 @@ const ticks = signal(0);
 mount(() => <Text testID="ticks" onPress={() => setInterval(() => ticks.set(ticks() + 1), 2)}>{String(ticks())}</Text>);`, pkg.Capabilities{})
 	limits := tsx.Limits{Load: time.Second, Call: time.Second, CallTotal: 350 * time.Millisecond}
 	var view *tsx.ViewRuntime
-	app := nsgotest.Start(t, tsx.View{Package: p, Sandbox: tsx.Sandbox{
-		Limits: &limits, WebUnisolated: true, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-	}}.Render)
+	app := nsgotest.Start(t, tsx.View{Package: p,
+		Limits: &limits, WebUnisolated: true, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v }}.Render)
 	app.Press("id:ticks")
 	runUntil(app, time.Now(), limits.CallTotal+50*time.Millisecond)
 	before := app.Find("id:ticks").Text
@@ -154,10 +152,10 @@ func TestViewRuntimeCanInterruptItsLoadingEntry(t *testing.T) {
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		return core.View{Children: []core.Node{
 			core.Text{TestID: "host", Content: "host"},
-			tsx.View{Package: p, Sandbox: tsx.Sandbox{Limits: &limits, OnViewRuntime: func(v *tsx.ViewRuntime) {
+			tsx.View{Package: p, Limits: &limits, OnViewRuntime: func(v *tsx.ViewRuntime) {
 				view = v
 				handles <- v
-			}}},
+			}},
 		}}
 	})
 	if took := <-elapsed; took <= 0 || view == nil || !errors.Is(view.Err(), why) || app.Find("id:host").Text != "host" {
@@ -177,10 +175,9 @@ func TestRuntimeReportsNormalOwnerDisposal(t *testing.T) {
 		shown = core.NewSignal(cx, true)
 		owner = cx.Child()
 		owner.Run(func() { plugin, loadErr = tsx.Load(owner, p, tsx.Sandbox{WebUnisolated: true}) })
-		return core.Show{When: shown.Get, Then: tsx.View{Package: p, Sandbox: tsx.Sandbox{
+		return core.Show{When: shown.Get, Then: tsx.View{Package: p,
 			WebUnisolated: true, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-			OnStop: func(err error) { stopErr = err },
-		}}.Render}
+			OnStop: func(err error) { stopErr = err }}.Render}
 	})
 	if loadErr != nil {
 		t.Fatal(loadErr)

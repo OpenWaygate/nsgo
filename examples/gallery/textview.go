@@ -217,7 +217,7 @@ func chartBlock(cx *core.Scope, source string) core.Node {
 	}
 	var bars []bar
 	most := 1.0
-	for _, line := range strings.Split(source, "\n") {
+	for line := range strings.SplitSeq(source, "\n") {
 		f := strings.Fields(line)
 		if len(f) != 2 {
 			continue

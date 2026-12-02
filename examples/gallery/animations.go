@@ -455,7 +455,7 @@ func springs(cx *core.Scope) core.Node {
 			limit := int(springTime.Seconds()*60) + 1
 			c := s.tone.Color(cx)
 			d.SetStrokeColor(c).SetLineWidth(1.75).BeginPath()
-			for k := 0; k < limit; k++ {
+			for k := range limit {
 				v := pts[min(k, len(pts)-1)]
 				if fromEnd {
 					v = 1 - v

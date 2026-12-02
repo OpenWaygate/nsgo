@@ -471,7 +471,7 @@ func blockSelfOr(a, def Align) Align {
 func blockGenerateItems(n Node, innerSize Size[Opt]) []blockItem {
 	count := n.ChildCount()
 	items := make([]blockItem, 0, count)
-	for i := 0; i < count; i++ {
+	for i := range count {
 		child := n.Child(i)
 		cs := child.Style()
 		if cs.Display == DisplayNone {

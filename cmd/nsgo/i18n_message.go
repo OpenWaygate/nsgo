@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -215,7 +216,7 @@ func checkNumberStyle(style string) error {
 		}
 		return nil
 	}
-	for _, stem := range strings.Fields(skel) {
+	for stem := range strings.FieldsSeq(skel) {
 		switch {
 		case stem == "integer", stem == "precision-integer", stem == "percent", stem == "group-off":
 		case len(stem) > 1 && stem[0] == '.' && strings.Trim(stem[1:], "0#") == "":
@@ -312,10 +313,8 @@ func checkCase(kind, key string) error {
 		}
 		return nil
 	}
-	for _, k := range pluralKeys {
-		if key == k {
-			return nil
-		}
+	if slices.Contains(pluralKeys, key) {
+		return nil
 	}
 	return fmt.Errorf("case %q is not a plural category (%s) or =N", key, strings.Join(pluralKeys, ", "))
 }

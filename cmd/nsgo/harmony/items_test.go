@@ -160,7 +160,7 @@ func checkCoverage(t *testing.T, label string, all, handled map[string]bool, gro
 	}
 	registered := map[string]string{}
 	for group, list := range groups {
-		for _, n := range strings.Fields(list) {
+		for n := range strings.FieldsSeq(list) {
 			if !all[n] {
 				t.Errorf("%s: %s in group %q is not a driver name", label, n, group)
 			}

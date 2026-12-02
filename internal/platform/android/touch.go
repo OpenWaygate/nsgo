@@ -11,7 +11,7 @@ import (
 func readTouches(s string) []driver.Touch {
 	s, _, _ = strings.Cut(s, "\n")
 	var out []driver.Touch
-	for _, f := range strings.Split(s, ";") {
+	for f := range strings.SplitSeq(s, ";") {
 		p := strings.Fields(f)
 		if len(p) != 4 {
 			continue
@@ -32,7 +32,7 @@ func readTouchEvent(s string) ([]driver.Touch, *driver.TouchGeometry) {
 		return touches, nil
 	}
 	g := &driver.TouchGeometry{Targets: map[int]driver.NodeID{}, Positions: map[driver.NodeID][]driver.Point{}}
-	for _, line := range strings.Split(lines, "\n") {
+	for line := range strings.SplitSeq(lines, "\n") {
 		p := strings.Fields(line)
 		if len(p) < 2 {
 			continue

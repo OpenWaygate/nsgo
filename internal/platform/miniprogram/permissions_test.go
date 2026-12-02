@@ -62,7 +62,8 @@ func (f *fakePermissionHost) openSetting(done func(ok bool)) {
 	done(f.openOK)
 }
 
-func boolPtr(v bool) *bool { return &v }
+//go:fix inline
+func boolPtr(v bool) *bool { return new(v) }
 
 func TestMiniProgramPermissionScopeMapping(t *testing.T) {
 	want := map[string]string{
@@ -179,7 +180,7 @@ func TestMiniProgramPermissionAsk(t *testing.T) {
 				errMsg string
 				mutate *bool
 			}{
-				"scope.record": {ok: true, mutate: boolPtr(true)},
+				"scope.record": {ok: true, mutate: new(true)},
 			},
 		}
 		var got driver.Event
@@ -244,7 +245,7 @@ func TestMiniProgramPermissionAsk(t *testing.T) {
 				errMsg string
 				mutate *bool
 			}{
-				"scope.record": {ok: false, errMsg: "authorize:fail", mutate: boolPtr(false)},
+				"scope.record": {ok: false, errMsg: "authorize:fail", mutate: new(false)},
 			},
 		}
 		var got driver.Event

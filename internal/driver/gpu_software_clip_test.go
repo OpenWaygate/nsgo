@@ -202,8 +202,8 @@ func TestGPUSoftwareNearPlaneClippingAndVaryings(t *testing.T) {
 	refImg := refDev.SurfaceImage()
 
 	drawn := 0
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			g := gotImg.RGBAAt(x, y)
 			r := refImg.RGBAAt(x, y)
 			if r != clearCol {
@@ -226,8 +226,8 @@ func TestGPUSoftwareNearPlaneClippingAndVaryings(t *testing.T) {
 	flatImg := flatDev.SurfaceImage()
 	flatCol := color.RGBA{255, 0, 0, 255}
 	flatDrawn := 0
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			if refImg.RGBAAt(x, y) != clearCol {
 				if g := flatImg.RGBAAt(x, y); g != flatCol {
 					t.Fatalf("flat varying pixel(%d,%d) = %+v, want provoking v0 color %+v", x, y, g, flatCol)
@@ -249,8 +249,8 @@ func TestGPUSoftwareNearPlaneClippingAndVaryings(t *testing.T) {
 	originDev, _ := runClipColorDraw(t, w, h, edgeOriginVerts, shaderir.InterpPerspective, ds, nil)
 	originImg := originDev.SurfaceImage()
 	originDrawn := 0
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			if originImg.RGBAAt(x, y) != clearCol {
 				originDrawn++
 			}
@@ -285,8 +285,8 @@ func TestGPUSoftwareViewportDepthRangeAndClamping(t *testing.T) {
 	img := dev.SurfaceImage()
 	green := color.RGBA{0, 255, 0, 255}
 
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			d := dev.depthBuf[y*w+x]
 			got := img.RGBAAt(x, y)
 			if x < w/2-1 {
@@ -448,8 +448,8 @@ func TestGPUSoftwareLinearVaryingIsScreenSpace(t *testing.T) {
 	for _, tc := range cases {
 		dev, _ := runClipColorDraw(t, w, h, tc.verts, shaderir.InterpLinear, nil, nil)
 		img := dev.SurfaceImage()
-		for y := 0; y < h; y++ {
-			for x := 0; x < w; x++ {
+		for y := range h {
+			for x := range w {
 				got := img.RGBAAt(x, y)
 				wantR := (float64(x) + 0.5) / w * 255
 				wantG := (1 - (float64(y)+0.5)/h) * 255

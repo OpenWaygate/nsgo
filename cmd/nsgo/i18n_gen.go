@@ -248,7 +248,7 @@ func (c *catalog) generate() ([]byte, error) {
 		g.p("// in the language the app shows under cx.")
 		if m.desc != "" {
 			g.p("//")
-			for _, line := range strings.Split(strings.TrimSpace(m.desc), "\n") {
+			for line := range strings.SplitSeq(strings.TrimSpace(m.desc), "\n") {
 				g.p("// %s", line)
 			}
 		}
@@ -606,7 +606,7 @@ func dateOptions(a msgArg) string {
 func textsName(lang string) string {
 	var b strings.Builder
 	b.WriteString("texts")
-	for _, part := range strings.Split(lang, "-") {
+	for part := range strings.SplitSeq(lang, "-") {
 		b.WriteString(strings.ToUpper(part[:1]) + part[1:])
 	}
 	return b.String()

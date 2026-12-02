@@ -220,7 +220,7 @@ func TestPluginErrorHandlerDoesNotReplaceAViewsBoundary(t *testing.T) {
 mount(() => <Text testID="fail" onPress={() => { throw new Error("view failed"); }}>Fail</Text>);`, pkg.Capabilities{})
 	var attributed, caught, appErrors []error
 	app := nsgotest.Start(t, func(*core.Scope) core.Node {
-		return core.Catch{Try: tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true, OnError: func(err error) { attributed = append(attributed, err) }}}.Render,
+		return core.Catch{Try: tsx.View{Package: p, WebUnisolated: true, OnError: func(err error) { attributed = append(attributed, err) }}.Render,
 			Fallback: func(_ *core.Scope, err error, _ func()) core.Node {
 				caught = append(caught, err)
 				return core.Text{Content: "View failed", TestID: "fallback"}

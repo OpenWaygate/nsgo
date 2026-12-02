@@ -208,7 +208,7 @@ export function Panel(props) {
 }`, pkg.Capabilities{Clipboard: true, Host: []string{"greet"}})
 	props := map[string]any{"title": "panel"}
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		return tsx.View{Package: p, Export: "Panel", Props: props, Sandbox: tsx.Sandbox{Host: greeter(), Grant: &pkg.Capabilities{Host: []string{"greet"}}}}
+		return tsx.View{Package: p, Export: "Panel", Props: props, Host: greeter(), Grant: &pkg.Capabilities{Host: []string{"greet"}}}
 	})
 	app.WaitUntil(10*time.Second, func() bool { return strings.Contains(app.Find("id:log").Text, "done") })
 	if got := app.Find("id:log").Text; got != "changed: clipboard ERR_ACCESS_DENIED, host ok, done" {

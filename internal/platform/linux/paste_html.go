@@ -3,6 +3,7 @@ package linux
 import (
 	"bytes"
 	"encoding/binary"
+	"slices"
 	"unicode/utf16"
 )
 
@@ -18,12 +19,7 @@ var pasteHTMLMIMETypes = []string{"text/html", "text/html;charset=utf-8"}
 
 // hasPasteHTMLFormat reports whether the clipboard offers any HTML MIME type.
 func hasPasteHTMLFormat(contains func(mime string) bool) bool {
-	for _, mime := range pasteHTMLMIMETypes {
-		if contains(mime) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(pasteHTMLMIMETypes, contains)
 }
 
 // appendPasteHTML appends chunk to dst up to pasteHTMLMax bytes and reports whether the cap has been reached.

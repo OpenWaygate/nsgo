@@ -112,10 +112,10 @@ func translateMat4(tx, ty, tz float32) [16]float32 {
 
 func mulMat4(a, b [16]float32) [16]float32 {
 	var out [16]float32
-	for c := 0; c < 4; c++ {
-		for r := 0; r < 4; r++ {
+	for c := range 4 {
+		for r := range 4 {
 			var sum float32
-			for k := 0; k < 4; k++ {
+			for k := range 4 {
 				sum += a[k*4+r] * b[c*4+k]
 			}
 			out[c*4+r] = sum
@@ -1141,8 +1141,8 @@ func TestShadowMapDepthTextureComparisonSampler(t *testing.T) {
 	img := sr.Image()
 	shadowCol := color.RGBA{51, 51, 51, 255}
 	litCol := color.RGBA{255, 255, 255, 255}
-	for y := 0; y < 64; y++ {
-		for x := 0; x < 64; x++ {
+	for y := range 64 {
+		for x := range 64 {
 			inShadow := x >= 16 && x < 48 && y >= 16 && y < 48
 			want := litCol
 			if inShadow {
@@ -3139,8 +3139,8 @@ func TestNativeLikeDeviceRejectsUngatedFeatures(t *testing.T) {
 
 func solidRGBA(w, h int, c color.RGBA) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			img.SetRGBA(x, y, c)
 		}
 	}
@@ -3463,7 +3463,7 @@ func TestTexture2DArraySampling(t *testing.T) {
 		{0, 0, 128, 255},
 		{128, 128, 0, 255},
 	}
-	for l := uint32(0); l < 4; l++ {
+	for l := range uint32(4) {
 		dev.WriteTextureRGBA(arrTex, 0, l, solidRGBA(4, 4, layerMip0[l]))
 		dev.WriteTextureMip(arrTex, 1, l, solidRGBA(2, 2, layerMip1[l]).Pix, 0)
 	}
@@ -3517,7 +3517,7 @@ func TestTexture2DArraySampling(t *testing.T) {
 		return b
 	}
 	var vbytes []byte
-	for l := int32(0); l < 4; l++ {
+	for l := range int32(4) {
 		x0 := -1.0 + float32(l)*0.5
 		x1 := -1.0 + float32(l+1)*0.5
 		vbytes = append(vbytes, packVert(x0, -1, 0.5, 0.5, 0.5, l)...)
@@ -3666,7 +3666,7 @@ func TestMipmapsExplicitAndGeneratedAndLODClamping(t *testing.T) {
 		{0, 0, 255, 255},     // mip 2 (2x2): Blue
 		{255, 255, 255, 255}, // mip 3 (1x1): White
 	}
-	for lvl := uint32(0); lvl < 4; lvl++ {
+	for lvl := range uint32(4) {
 		mw, mh := gpu.MipSize(8, 8, lvl)
 		dev.WriteTextureMip(mipTex, lvl, 0, solidRGBA(int(mw), int(mh), mipColors[lvl]).Pix, 0)
 	}
@@ -3759,8 +3759,8 @@ func TestMipmapsExplicitAndGeneratedAndLODClamping(t *testing.T) {
 
 	// 2. GenerateMipmaps (box filter) on a 4x4 4-quadrant texture + CPU GenerateMipChainRGBA parity.
 	baseImg := image.NewRGBA(image.Rect(0, 0, 4, 4))
-	for y := 0; y < 4; y++ {
-		for x := 0; x < 4; x++ {
+	for y := range 4 {
+		for x := range 4 {
 			var c color.RGBA
 			switch {
 			case x < 2 && y < 2:
@@ -3834,8 +3834,8 @@ func TestWriteTextureRegionRepacksPaddedRows(t *testing.T) {
 	}
 	// A 2x2 red region whose source rows are 16 bytes apart (8 bytes of padding per row filled with green), written at (1, 1).
 	src := make([]byte, 16*2)
-	for y := 0; y < 2; y++ {
-		for x := 0; x < 4; x++ {
+	for y := range 2 {
+		for x := range 4 {
 			p := src[y*16+x*4:]
 			if x < 2 {
 				p[0], p[3] = 255, 255
@@ -3855,8 +3855,8 @@ func TestWriteTextureRegionRepacksPaddedRows(t *testing.T) {
 	if len(got) != 4*4*4 {
 		t.Fatalf("readback len = %d", len(got))
 	}
-	for y := 0; y < 4; y++ {
-		for x := 0; x < 4; x++ {
+	for y := range 4 {
+		for x := range 4 {
 			p := got[(y*4+x)*4:]
 			inside := x >= 1 && x <= 2 && y >= 1 && y <= 2
 			if inside && (p[0] != 255 || p[1] != 0) {
@@ -4078,7 +4078,7 @@ func TestTexture3DLUTTrilinearSampling(t *testing.T) {
 	for i, w := range wantStrips {
 		x := i*8 + 4
 		off := (4*32 + x) * 4
-		for ch := 0; ch < 4; ch++ {
+		for ch := range 4 {
 			if !nearByte(pix[off+ch], w[ch]) {
 				t.Errorf("strip %d pixel = %v, want ~%v", i, pix[off:off+4], w)
 				break
@@ -4089,7 +4089,7 @@ func TestTexture3DLUTTrilinearSampling(t *testing.T) {
 	// Pass 2: textureSampleLevel at mip 1 (1x1x1 average of all 8 corners = ~128, 128, 128, 255).
 	mipPix := render(1, 1.0)
 	off := (4*32 + 4) * 4
-	for ch := 0; ch < 3; ch++ {
+	for ch := range 3 {
 		if !nearByte(mipPix[off+ch], 128) {
 			t.Errorf("mip 1 pixel = %v, want ~[128 128 128 255]", mipPix[off:off+4])
 			break

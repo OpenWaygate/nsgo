@@ -31,7 +31,6 @@ func (r *runtime) authSession() js.Value {
 				return r.call(build, r.vm.ToValue(redirect)).String()
 			}, opts, func(callback string, err error) {
 				r.inJS(func() {
-					var code core.AuthError
 					switch {
 					case err == nil:
 						_ = resolve(callback)
@@ -39,7 +38,7 @@ func (r *runtime) authSession() js.Value {
 						_ = resolve(js.Null())
 					default:
 						e := r.goError(err)
-						if errors.As(err, &code) {
+						if code, ok := errors.AsType[core.AuthError](err); ok {
 							_ = e.Set("code", string(code))
 						}
 						_ = reject(e)

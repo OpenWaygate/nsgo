@@ -133,7 +133,7 @@ func javaProtocolKindErrors(source string, pkg *types.Package) []string {
 	}
 	for _, m := range declarations {
 		var name string
-		for _, word := range strings.Split(m[1], "_") {
+		for word := range strings.SplitSeq(m[1], "_") {
 			if word == "URL" || word == "GPU" {
 				name += word
 				continue

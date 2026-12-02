@@ -2,6 +2,7 @@ package richeditor
 
 import (
 	"regexp"
+	"slices"
 )
 
 const inputRulesKey = "inputRules"
@@ -81,8 +82,8 @@ func UndoInputRule(s *State, dispatch func(*Transaction)) bool {
 		}
 		if dispatch != nil {
 			tr := s.Tr()
-			for j := len(undoable.tr.Steps) - 1; j >= 0; j-- {
-				tr.Transform.Step(undoable.tr.Steps[j].Invert(undoable.tr.Docs[j]))
+			for j, v := range slices.Backward(undoable.tr.Steps) {
+				tr.Transform.Step(v.Invert(undoable.tr.Docs[j]))
 			}
 			if undoable.text != "" {
 				marks := tr.Doc.Resolve(undoable.from).MarksHere()

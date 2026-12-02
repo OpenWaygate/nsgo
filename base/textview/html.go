@@ -806,7 +806,7 @@ func attrIs(n *html.Node, name, value string) bool {
 
 func hasClass(n *html.Node, class string) bool {
 	v, _ := attr(n, "class")
-	for _, c := range strings.Fields(v) {
+	for c := range strings.FieldsSeq(v) {
 		if c == class {
 			return true
 		}
@@ -924,7 +924,7 @@ func codeBlock(n *html.Node) CodeBlock {
 
 func language(n *html.Node) string {
 	v, _ := attr(n, "class")
-	for _, class := range strings.Fields(v) {
+	for class := range strings.FieldsSeq(v) {
 		for _, prefix := range []string{"language-", "lang-"} {
 			if l, ok := strings.CutPrefix(class, prefix); ok {
 				return l
@@ -1073,7 +1073,7 @@ func taskCheckbox(li *html.Node) *html.Node {
 // class="markdown-alert markdown-alert-note">.
 func alertOf(n *html.Node) Alert {
 	v, _ := attr(n, "class")
-	for _, class := range strings.Fields(v) {
+	for class := range strings.FieldsSeq(v) {
 		if kind, ok := strings.CutPrefix(class, "markdown-alert-"); ok {
 			if a := alertKind("[!" + kind + "]"); a != AlertNone {
 				return a

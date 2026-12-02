@@ -484,15 +484,13 @@ func TestTargetObserveRetainsPooledCanvasDrawingsUnderConcurrentDrain(t *testing
 
 	var done atomic.Bool
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		for !done.Load() {
 			tg.drain()
 			runtime.Gosched()
 		}
 		tg.drain()
-	}()
+	})
 
 	var seen []*driver.Drawing
 	for i := 1; i <= 250; i++ {

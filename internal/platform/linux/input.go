@@ -4,6 +4,7 @@ package linux
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -1457,12 +1458,7 @@ func (w *window) shortcut(keyval, state uint32, repeat bool) bool {
 	if editing && state&(gdkControl|gdkAlt|gdkSuper|gdkMeta) == 0 {
 		return false // a field's or a page's own keys
 	}
-	for _, key := range names {
-		if w.menuShortcut(key) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(names, w.menuShortcut)
 }
 
 func keyReleasedCallback(controller uintptr, keyval, keycode, state uint32, data uintptr) {

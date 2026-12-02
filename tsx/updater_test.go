@@ -328,7 +328,7 @@ mount(App);
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 			return core.Catch{
 				Try: func(cx *core.Scope) core.Node {
-					return tsx.View{Package: p, Sandbox: tsx.Sandbox{WebUnisolated: true}}.Render(cx)
+					return tsx.View{Package: p, WebUnisolated: true}.Render(cx)
 				},
 				Fallback: func(_ *core.Scope, err error, _ func()) core.Node {
 					caught = strings.TrimSpace(err.Error())
@@ -348,10 +348,9 @@ mount(App);
 		}
 		p := verified(t, src, pkg.Capabilities{})
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-			return tsx.View{Package: p, Sandbox: tsx.Sandbox{
+			return tsx.View{Package: p,
 				Modules:       []string{"nsgo/updater"},
-				WebUnisolated: true,
-			}}
+				WebUnisolated: true}
 		}, nsgotest.UpdaterState(core.UpdaterState{Managed: core.UpdaterSelf}))
 		app.Update = func(bool) core.UpdateCheck { return core.UpdateCheck{Shown: true} }
 		app.Find("text:managed:self")

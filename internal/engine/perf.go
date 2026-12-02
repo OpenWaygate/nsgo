@@ -79,10 +79,7 @@ func statOf(samples []time.Duration) Stat {
 		sum += d
 	}
 	at := func(q float64) int {
-		i := int(math.Ceil(float64(len(sorted))*q)) - 1
-		if i < 0 {
-			i = 0
-		}
+		i := max(int(math.Ceil(float64(len(sorted))*q))-1, 0)
 		if i >= len(sorted) {
 			i = len(sorted) - 1
 		}

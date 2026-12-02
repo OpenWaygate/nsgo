@@ -597,8 +597,7 @@ func writeDiffUnavailableWarning(errOut io.Writer, c moduleCopy, reason string) 
 func reconstructRecordedBase(ctx context.Context, m *diffModuleContext, c moduleCopy, copies []moduleCopy) (map[string][]byte, string, error) {
 	dm, err := m.loadModule(ctx, c.record.Module, c.record.ModuleVersion, "")
 	if err != nil {
-		var unavail *diffUnavailableError
-		if errors.As(err, &unavail) {
+		if unavail, ok := errors.AsType[*diffUnavailableError](err); ok {
 			return map[string][]byte{}, unavail.reason, nil
 		}
 		return nil, "", err
@@ -644,8 +643,7 @@ func (m *diffModuleContext) loadModule(ctx context.Context, modPath, query, minU
 
 	dm, err := m.downloadVerifiedZip(ctx, modPath, dlQuery)
 	if err != nil {
-		var unavail *diffUnavailableError
-		if errors.As(err, &unavail) {
+		if _, ok := errors.AsType[*diffUnavailableError](err); ok {
 			m.unavailErr[cacheKey] = err
 		}
 		return nil, err

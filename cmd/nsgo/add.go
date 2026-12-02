@@ -712,7 +712,7 @@ func (e *addGoError) Error() string {
 // goMessages is what a go command printed on standard error, without its progress lines and its go: prefixes.
 func goMessages(stderr string) string {
 	var lines []string
-	for _, l := range strings.Split(strings.TrimSpace(stderr), "\n") {
+	for l := range strings.SplitSeq(strings.TrimSpace(stderr), "\n") {
 		if strings.HasPrefix(l, "go: downloading ") || strings.HasPrefix(l, "go: finding ") {
 			continue
 		}
@@ -1351,7 +1351,7 @@ func lineCount(n int) string {
 func goSumDiff(old, new []byte) (added, removed []string) {
 	lines := func(data []byte) map[string]bool {
 		set := map[string]bool{}
-		for _, l := range strings.Split(string(data), "\n") {
+		for l := range strings.SplitSeq(string(data), "\n") {
 			if l = strings.TrimSpace(l); l != "" {
 				set[l] = true
 			}
@@ -1503,8 +1503,7 @@ func applyModFiles(ctx context.Context, cmdName, dir string, oldMod, newMod, old
 		if err == nil {
 			return
 		}
-		for i := len(written) - 1; i >= 0; i-- {
-			f := written[i]
+		for _, f := range slices.Backward(written) {
 			path := filepath.Join(dir, f.name)
 			if f.existed {
 				err = errors.Join(err, replaceFile(path, f.old))

@@ -3,6 +3,7 @@ package richeditor
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -91,9 +92,7 @@ func Build(exts ...Extension) (*Built, error) {
 			plugins = append(plugins, e.Plugins(schema)...)
 		}
 		if e.Commands != nil {
-			for name, f := range e.Commands(schema) {
-				built.Commands[name] = f
-			}
+			maps.Copy(built.Commands, e.Commands(schema))
 		}
 	}
 	keymaps = append(keymaps, BaseKeymap())

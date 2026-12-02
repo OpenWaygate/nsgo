@@ -296,7 +296,7 @@ func TestStaticStyleSharingAndIsolation(t *testing.T) {
 
 func TestSameStyleAndHashCoverEveryField(t *testing.T) {
 	rt := &runtime{}
-	rtType := reflect.TypeOf(Style{})
+	rtType := reflect.TypeFor[Style]()
 	for i := range rtType.NumField() {
 		f := rtType.Field(i)
 		if !f.IsExported() {
@@ -355,9 +355,9 @@ func setNonZero(t *testing.T, v reflect.Value) {
 		setNonZero(t, elem)
 		m.SetMapIndex(k, elem)
 		v.Set(m)
-	case reflect.Ptr:
+	case reflect.Pointer:
 		elem := reflect.New(v.Type().Elem())
-		if v.Type().Elem() != reflect.TypeOf(AnimatedStyle{}) && elem.Elem().Kind() == reflect.Struct && elem.Elem().NumField() > 0 {
+		if v.Type().Elem() != reflect.TypeFor[AnimatedStyle]() && elem.Elem().Kind() == reflect.Struct && elem.Elem().NumField() > 0 {
 			for j := range elem.Elem().NumField() {
 				if elem.Elem().Type().Field(j).IsExported() {
 					setNonZero(t, elem.Elem().Field(j))
@@ -368,17 +368,17 @@ func setNonZero(t *testing.T, v reflect.Value) {
 		v.Set(elem)
 	case reflect.Struct:
 		switch v.Type() {
-		case reflect.TypeOf(Length{}):
+		case reflect.TypeFor[Length]():
 			v.Set(reflect.ValueOf(Pt(1)))
-		case reflect.TypeOf(Opacity{}):
+		case reflect.TypeFor[Opacity]():
 			v.Set(reflect.ValueOf(Alpha(0.5)))
-		case reflect.TypeOf(FlexShrink{}):
+		case reflect.TypeFor[FlexShrink]():
 			v.Set(reflect.ValueOf(NoShrink))
-		case reflect.TypeOf(GridPlacement{}):
+		case reflect.TypeFor[GridPlacement]():
 			v.Set(reflect.ValueOf(GridLine(1)))
-		case reflect.TypeOf(Paint{}):
+		case reflect.TypeFor[Paint]():
 			v.Set(reflect.ValueOf(PaintColor(RGB(0x112233))))
-		case reflect.TypeOf(CustomCursor{}):
+		case reflect.TypeFor[CustomCursor]():
 			v.Set(reflect.ValueOf(CustomCursor{Fallback: CursorPointer}))
 		default:
 			for j := range v.NumField() {

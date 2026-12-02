@@ -26,7 +26,7 @@ func TestFormatDate(t *testing.T) {
 	failed := 0
 	for _, c := range cases {
 		var o DateOptions
-		for _, kv := range strings.Split(c.Options, ",") {
+		for kv := range strings.SplitSeq(c.Options, ",") {
 			k, v, _ := strings.Cut(kv, "=")
 			switch k {
 			case "date":

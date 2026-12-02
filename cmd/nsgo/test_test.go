@@ -6,7 +6,6 @@ import (
 	"encoding/xml"
 	"flag"
 	"fmt"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 	"hash/crc32"
 	"os"
 	"os/exec"
@@ -829,7 +828,7 @@ func TestTSXTestsSkipOwnTrees(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p := &project{Config: projectcfg.Config{Dir: dir}, bare: true}
+	p := &project{Dir: dir, bare: true}
 	if file, err := p.tsxTestFile(); err != nil || file != "" {
 		t.Fatalf("tsxTestFile = %q, %v, want none", file, err)
 	}
@@ -1278,7 +1277,7 @@ func TestToolFailureIsTheMessage(t *testing.T) {
 		var console bytes.Buffer
 		r := &testRun{out: &console}
 		r.print(c.res)
-		for _, line := range strings.Split(console.String(), "\n") {
+		for line := range strings.SplitSeq(console.String(), "\n") {
 			if strings.TrimSpace(line) == "PASS" {
 				t.Errorf("%s: console prints go test's PASS line:\n%s", c.res.Name, console.String())
 			}

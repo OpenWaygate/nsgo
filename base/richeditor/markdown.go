@@ -382,12 +382,12 @@ func writeBlock(b *strings.Builder, n *Node, indent string) {
 	case "blockquote":
 		var inner strings.Builder
 		writeBlocks(&inner, n.Content, "")
-		for _, line := range strings.Split(strings.TrimRight(inner.String(), "\n"), "\n") {
+		for line := range strings.SplitSeq(strings.TrimRight(inner.String(), "\n"), "\n") {
 			b.WriteString(strings.TrimRight(indent+"> "+line, " ") + "\n")
 		}
 	case "codeBlock":
 		b.WriteString(indent + "```" + n.AttrStr("language") + "\n")
-		for _, line := range strings.Split(n.TextContent(), "\n") {
+		for line := range strings.SplitSeq(n.TextContent(), "\n") {
 			b.WriteString(indent + line + "\n")
 		}
 		b.WriteString(indent + "```\n")

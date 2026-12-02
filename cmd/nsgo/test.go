@@ -944,7 +944,7 @@ func (r *testRun) print(t *testResult) {
 	fmt.Fprintf(r.out, "%s%s %s (%s)\n", margin, mark, t.Name, t.Elapsed.Round(time.Millisecond))
 	if t.Status == "fail" {
 		var lines []string
-		for _, line := range strings.Split(strings.TrimRight(t.Output, "\n"), "\n") {
+		for line := range strings.SplitSeq(strings.TrimRight(t.Output, "\n"), "\n") {
 			if goTestLine(line) {
 				continue
 			}
@@ -1043,7 +1043,7 @@ func (r *testRun) anyFailed(pkg string) bool {
 
 func indent(s string) string {
 	var b strings.Builder
-	for _, line := range strings.Split(strings.TrimRight(s, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(s, "\n"), "\n") {
 		b.WriteString(margin + "    " + line + "\n")
 	}
 	return b.String()
@@ -1157,7 +1157,7 @@ func seconds(d time.Duration) string { return fmt.Sprintf("%.3f", d.Seconds()) }
 
 // firstLine is a failure's message: the first line it printed that is not go test's own.
 func firstLine(output string) string {
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if line = strings.TrimSpace(line); line != "" && !goTestLine(line) {
 			return line
 		}
@@ -1168,7 +1168,7 @@ func firstLine(output string) string {
 // skipMessage keeps the test's diagnostics, including multiline Skip reasons, without Go's progress and result lines.
 func skipMessage(output string) string {
 	var lines []string
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if line = strings.TrimSpace(line); line != "" && !goTestLine(line) {
 			lines = append(lines, line)
 		}

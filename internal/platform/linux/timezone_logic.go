@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -63,10 +64,8 @@ func parseInotifyEvents(buf []byte, names ...string) bool {
 		entry, _, _ := bytes.Cut(raw, []byte{0})
 		if len(entry) > 0 {
 			s := string(entry)
-			for _, want := range names {
-				if s == want {
-					return true
-				}
+			if slices.Contains(names, s) {
+				return true
 			}
 		}
 		buf = buf[inotifyEventHeaderSize+nameLen:]

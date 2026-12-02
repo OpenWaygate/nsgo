@@ -20,7 +20,7 @@ func TestGTKInitFailureDoesNotPoisonLaterStarts(t *testing.T) {
 		os.Unsetenv("DISPLAY")
 		os.Unsetenv("WAYLAND_DISPLAY")
 		os.Setenv("GDK_BACKEND", "x11")
-		for _, kind := range strings.Split(scenario, ",") {
+		for kind := range strings.SplitSeq(scenario, ",") {
 			var err error
 			app := func(*core.Scope) core.Node { return core.View{} }
 			switch kind {

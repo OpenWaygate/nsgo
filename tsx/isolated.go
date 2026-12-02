@@ -2008,8 +2008,7 @@ func encodeGoError(err error) map[string]any {
 	if code := core.ErrorCode(err); code != "" {
 		out["code"] = code
 	}
-	var coded *core.Error
-	if errors.As(err, &coded) {
+	if coded, ok := errors.AsType[*core.Error](err); ok {
 		if coded.Permission != "" {
 			out["permission"] = coded.Permission
 		}

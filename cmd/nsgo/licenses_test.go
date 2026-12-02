@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/google/licenseclassifier/v2/assets"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 func TestLicenseNoticesFollowBuildTags(t *testing.T) {
@@ -34,7 +33,7 @@ func TestLicenseNoticesFollowBuildTags(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p := &project{Config: projectcfg.Config{Dir: app}}
+	p := &project{Dir: app}
 	if _, err := p.collectLicenseNotices(t.Context(), "", nil, nil, nil, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +85,7 @@ func TestLicenseNoticesCopyleftPolicy(t *testing.T) {
 	sources := map[string]*licenseSource{
 		name: {name: name, label: name, root: dir, dirs: map[string]bool{dir: true}},
 	}
-	p := &project{Config: projectcfg.Config{Licenses: licensePolicy{Copyleft: "error"}}}
+	p := &project{Licenses: licensePolicy{Copyleft: "error"}}
 	if _, err := p.renderLicenseNotices(t.Context(), sources, nil); err == nil || !strings.Contains(err.Error(), "copyleft license text (MPL-2.0)") {
 		t.Fatalf("copyleft license = %v", err)
 	}
@@ -131,7 +130,7 @@ func TestLicenseNoticesWorkspaceModules(t *testing.T) {
 
 	// A sibling workspace module without a license file is first-party:
 	// no error, and omitted from the notices when it has no license documents.
-	p := &project{Config: projectcfg.Config{Dir: app, Licenses: licensePolicy{Unknown: "error", Copyleft: "error"}}}
+	p := &project{Dir: app, Licenses: licensePolicy{Unknown: "error", Copyleft: "error"}}
 	if _, err := p.collectLicenseNotices(t.Context(), "", nil, nil, nil, ""); err != nil {
 		t.Fatalf("workspace sibling without license failed: %v", err)
 	}
@@ -228,7 +227,7 @@ func TestLicenseNoticesGoLayouts(t *testing.T) {
 	for _, root := range []string{plain, libexec} {
 		writeFiles(t, root, map[string]string{"NOTICE": "Go distribution notice.\n"})
 	}
-	p := &project{Config: projectcfg.Config{Licenses: licensePolicy{Unknown: "error"}}}
+	p := &project{Licenses: licensePolicy{Unknown: "error"}}
 	render := func(root string) string {
 		t.Helper()
 		sources := map[string]*licenseSource{}
@@ -297,7 +296,7 @@ func ThirdPartyNotices() string { return notices }
 			"core/core.go": coreFixture,
 			"NOTICE":       notice,
 		})
-		p := &project{Config: projectcfg.Config{Dir: app, Name: "Fixture", Version: "1.0.0"}, Release: true, packageLicenses: true}
+		p := &project{Dir: app, Name: "Fixture", Version: "1.0.0", Release: true, packageLicenses: true}
 		path := filepath.Join(app, "app.wasm")
 		if err := goBuild(t.Context(), p, path, env); err != nil {
 			t.Fatal(err)

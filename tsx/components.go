@@ -121,12 +121,10 @@ func (r *runtime) errorBoundary(call js.FunctionCall) js.Value {
 // thrown is what JS threw that err carries, else err's message as an
 // Error.
 func (r *runtime) thrown(err error) js.Value {
-	var ex *js.Exception
-	if errors.As(err, &ex) {
+	if ex, ok := errors.AsType[*js.Exception](err); ok {
 		return ex.Value()
 	}
-	var p *core.PanicError
-	if errors.As(err, &p) {
+	if p, ok := errors.AsType[*core.PanicError](err); ok {
 		if v, ok := p.Value.(js.Value); ok {
 			return v
 		}

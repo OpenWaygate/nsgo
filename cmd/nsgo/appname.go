@@ -230,8 +230,6 @@ func (n *appNames) android() map[string]string {
 		return nil
 	}
 	out := map[string]string{"": n.names[n.source]}
-	for lang, name := range n.names {
-		out[lang] = name
-	}
+	maps.Copy(out, n.names)
 	return out
 }

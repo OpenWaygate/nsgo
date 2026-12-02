@@ -59,7 +59,7 @@ func FormatNumberSkeleton(lang string, n float64, skeleton string) string {
 	group := true
 	minFrac, maxFrac := 0, 3
 	setFrac := false
-	for _, stem := range strings.Fields(skeleton) {
+	for stem := range strings.FieldsSeq(skeleton) {
 		switch {
 		case stem == "percent":
 			percent = true

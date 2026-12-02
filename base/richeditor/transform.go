@@ -218,12 +218,11 @@ func (t *Transform) ReplaceRange(from, to int, slice *Slice) *Transform {
 		}
 	}
 	startSteps := len(t.Steps)
-	for i := len(targetDepths) - 1; i >= 0; i-- {
+	for _, depth := range slices.Backward(targetDepths) {
 		t.Replace(from, to, slice)
 		if len(t.Steps) > startSteps {
 			break
 		}
-		depth := targetDepths[i]
 		if depth < 0 {
 			continue
 		}
@@ -392,8 +391,8 @@ func (t *Transform) ClearIncompatible(pos int, typ *NodeType, match *ContentMatc
 		fill := match.FillBefore(emptyFragment, true, 0)
 		t.Replace(cur, cur, NewSlice(fill, 0, 0))
 	}
-	for i := len(repl) - 1; i >= 0; i-- {
-		t.Step(repl[i])
+	for _, r := range slices.Backward(repl) {
+		t.Step(r)
 	}
 	return t
 }
@@ -521,15 +520,15 @@ func findWrappingInside(r *NodeRange, typ *NodeType) []*NodeType {
 // Wrap wraps range in wrappers.
 func (t *Transform) Wrap(r *NodeRange, wrappers []NodeTypeAttrs) *Transform {
 	content := emptyFragment
-	for i := len(wrappers) - 1; i >= 0; i-- {
+	for _, wrapper := range slices.Backward(wrappers) {
 		if content.Size > 0 {
-			match := wrappers[i].Type.ContentMatch.MatchFragment(content, 0, -1)
+			match := wrapper.Type.ContentMatch.MatchFragment(content, 0, -1)
 			if match == nil || !match.ValidEnd {
 				t.Err = errors.New("wrapper type given to Transform.Wrap does not form valid content of its parent wrapper")
 				return t
 			}
 		}
-		content = FragmentFrom(wrappers[i].Type.Create(wrappers[i].Attrs, content, nil))
+		content = FragmentFrom(wrapper.Type.Create(wrapper.Attrs, content, nil))
 	}
 	start, end := r.Start(), r.End()
 	return t.Step(&ReplaceAroundStep{From: start, To: end, GapFrom: start, GapTo: end, Slice: NewSlice(content, 0, 0), Insert: len(wrappers), Structure: true})

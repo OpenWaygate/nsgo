@@ -1,5 +1,7 @@
 package harmonyos
 
+import "slices"
+
 import "github.com/nsgo-dev/nsgo/internal/driver"
 
 // touchNode tracks the geometry, transforms, scroll state, pointer events and touch listeners of one HarmonyOS view in Go so EventTouch snapshots follow bound and animated presentation transforms without changing Index.ets.
@@ -324,8 +326,8 @@ func (s *touchScene) hit(n *touchNode, p driver.Point) *touchNode {
 				childPoint.Y /= driver.Points(n.zoom)
 			}
 		}
-		for i := len(n.children) - 1; i >= 0; i-- {
-			if h := s.hit(n.children[i], childPoint); h != nil {
+		for _, v := range slices.Backward(n.children) {
+			if h := s.hit(v, childPoint); h != nil {
 				return h
 			}
 		}

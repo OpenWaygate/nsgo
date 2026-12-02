@@ -102,9 +102,8 @@ mount(() => <Text testID="work" onPress={() => work()}>Go work</Text>);`, pkg.Ca
 	engineProbe.run = func() { spans = sampleEngineSpans(view) }
 	engineProbe.Unlock()
 	t.Cleanup(func() { engineProbe.Lock(); engineProbe.run = nil; engineProbe.Unlock() })
-	app := nsgotest.Start(t, tsx.View{Package: p, Sandbox: tsx.Sandbox{
-		Modules: []string{"app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-	}}.Render)
+	app := nsgotest.Start(t, tsx.View{Package: p,
+		Modules: []string{"app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v }}.Render)
 	app.Press("work")
 	if len(spans) != 1 {
 		t.Fatal("the registered Go function did not run")
@@ -157,9 +156,8 @@ mount(() => <Text testID="owned">owned engine work</Text>);`, pkg.Capabilities{}
 					once.Do(func() { spans = sampleEngineSpans(view) })
 				}
 			}}
-			app := nsgotest.Start(t, tsx.View{Package: p, Sandbox: tsx.Sandbox{
-				OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-			}}.Render, nsgotest.TextEngine(engine))
+			app := nsgotest.Start(t, tsx.View{Package: p,
+				OnViewRuntime: func(v *tsx.ViewRuntime) { view = v }}.Render, nsgotest.TextEngine(engine))
 			app.Find("owned")
 			if len(spans) != 1 {
 				t.Fatalf("no owned %s work was observed", phase)
@@ -184,8 +182,8 @@ mount(() => <Text>second view</Text>);`, pkg.Capabilities{})
 	app := nsgotest.Start(t, func(*core.Scope) core.Node {
 		return core.View{Children: []core.Node{
 			core.Text{Content: "host work"},
-			tsx.View{Package: p, Sandbox: tsx.Sandbox{OnViewRuntime: func(v *tsx.ViewRuntime) { first = v }}},
-			tsx.View{Package: q, Sandbox: tsx.Sandbox{OnViewRuntime: func(v *tsx.ViewRuntime) { second = v }}},
+			tsx.View{Package: p, OnViewRuntime: func(v *tsx.ViewRuntime) { first = v }},
+			tsx.View{Package: q, OnViewRuntime: func(v *tsx.ViewRuntime) { second = v }},
 		}}
 	}, nsgotest.TextEngine(engine))
 	app.Find("text:host work")
@@ -205,9 +203,8 @@ import { Owner } from "app/engine-owner";
 const n = signal(0);
 mount(() => <><Owner tick={n()}/><Text testID="tick" onPress={() => n.set(n() + 1)}>tick</Text></>);`, pkg.Capabilities{})
 	var view *tsx.ViewRuntime
-	app := nsgotest.Start(t, tsx.View{Package: p, Sandbox: tsx.Sandbox{
-		Modules: []string{"app/engine-owner"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-	}}.Render)
+	app := nsgotest.Start(t, tsx.View{Package: p,
+		Modules: []string{"app/engine-owner"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v }}.Render)
 	var spans []engineSpan
 	engineProbe.Lock()
 	engineProbe.run = func() { spans = sampleEngineSpans(view) }
@@ -242,8 +239,8 @@ mount(() => <Owner name="second"/>);`, pkg.Capabilities{})
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		host = cx
 		return core.Group{
-			tsx.View{Package: p, Sandbox: tsx.Sandbox{Host: channel, Modules: []string{"app/engine-owner", "app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { first = v }}},
-			tsx.View{Package: q, Sandbox: tsx.Sandbox{Modules: []string{"app/engine-owner"}, OnViewRuntime: func(v *tsx.ViewRuntime) { second = v }}},
+			tsx.View{Package: p, Host: channel, Modules: []string{"app/engine-owner", "app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { first = v }},
+			tsx.View{Package: q, Modules: []string{"app/engine-owner"}, OnViewRuntime: func(v *tsx.ViewRuntime) { second = v }},
 		}
 	})
 	engineProbe.Lock()
@@ -297,9 +294,8 @@ mount(() => <Text testID="work" onPress={() => work()}>work</Text>);`, pkg.Capab
 				spans = sampleEngineSpans(view)
 			}
 		})
-		return core.Show{When: shown.Get, Then: tsx.View{Package: p, Sandbox: tsx.Sandbox{
-			Modules: []string{"app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v },
-		}}.Render}
+		return core.Show{When: shown.Get, Then: tsx.View{Package: p,
+			Modules: []string{"app/engine-cost"}, OnViewRuntime: func(v *tsx.ViewRuntime) { view = v }}.Render}
 	})
 	engineProbe.Lock()
 	engineProbe.run = func() { tick.Set(1) }

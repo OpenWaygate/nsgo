@@ -5,6 +5,8 @@ package richeditor
 // table that starts the document or between two images, which typing fills
 // with the default textblock.
 
+import "slices"
+
 // GapCursor is a cursor at a position no text selection can hold.
 type GapCursor struct{ selBase }
 
@@ -215,8 +217,8 @@ func (v *Session) OpenGap() bool {
 		return false
 	}
 	frag := EmptyFragment()
-	for i := len(wrap) - 1; i >= 0; i-- {
-		frag = FragmentFrom(wrap[i].CreateAndFill(nil, frag, nil))
+	for _, w := range slices.Backward(wrap) {
+		frag = FragmentFrom(w.CreateAndFill(nil, frag, nil))
 	}
 	tr := v.state.Tr().Replace(from.Pos, from.Pos, NewSlice(frag, 0, 0))
 	tr.SetSelection(SelectionNear(tr.Doc.Resolve(from.Pos+1), 1))

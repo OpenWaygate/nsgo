@@ -108,9 +108,7 @@ func (nn *nativeNode) changes() map[string]any {
 	}
 	if out != nil || !maps.EqualFunc(nn.props, nn.sent, func(a, b any) bool { return reflect.DeepEqual(a, b) }) {
 		nn.sent = make(map[string]any, len(nn.props))
-		for k, v := range nn.props {
-			nn.sent[k] = v
-		}
+		maps.Copy(nn.sent, nn.props)
 	}
 	return out
 }

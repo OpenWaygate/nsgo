@@ -105,7 +105,7 @@ func linuxPackageFiles(p *project, dir string) ([]linuxPackageEntry, error) {
 	dirs := map[string]bool{}
 	mkdir := func(name string) {
 		var parts []string
-		for _, part := range strings.Split(name, "/") {
+		for part := range strings.SplitSeq(name, "/") {
 			parts = append(parts, part)
 			if d := strings.Join(parts, "/"); !dirs[d] {
 				dirs[d] = true

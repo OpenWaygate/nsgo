@@ -167,7 +167,7 @@ func SliceFromText(s *Schema, text string, r *ResolvedPos) *Slice {
 	}
 	block := s.DefaultBlock()
 	var nodes []*Node
-	for _, line := range strings.Split(strings.TrimRight(text, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(text, "\n"), "\n") {
 		var content *Fragment
 		if line != "" {
 			content = FragmentFrom(s.Text(line, marks...))

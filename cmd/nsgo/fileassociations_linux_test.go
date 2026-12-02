@@ -1,7 +1,6 @@
 package main
 
 import (
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,7 +20,7 @@ func TestLinuxFileAssociationsNative(t *testing.T) {
 		}
 	}
 	dir := t.TempDir()
-	p := &project{Config: projectcfg.Config{Dir: dir, Name: "NSGo $100% Documents", ID: "dev.nsgo.associations", Version: "1.0.0"}}
+	p := &project{Dir: dir, Name: "NSGo $100% Documents", ID: "dev.nsgo.associations", Version: "1.0.0"}
 	p.FileTypes = []fileType{{Name: "NSGo Test Document", ID: p.ID + ".document", Extensions: []string{"nsgotestdoc"}}}
 	writeFiles(t, dir, map[string]string{p.Name: "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$NSGO_ASSOC_OUTPUT\"\n"})
 	if err := os.Chmod(filepath.Join(dir, p.Name), 0o755); err != nil {

@@ -1207,8 +1207,7 @@ func (m *addModule) suggestVersionWithComponent(ctx context.Context, r addReques
 			}
 		}
 		semver.Sort(newer)
-		for i := len(newer) - 1; i >= 0; i-- {
-			v := newer[i]
+		for _, v := range slices.Backward(newer) {
 			dm, err := m.downloadVerifiedModule(ctx, r.path, v, appGoSum)
 			if err != nil {
 				continue
@@ -2785,8 +2784,7 @@ func (p *copyPlan) apply(ctx context.Context) (retErr error) {
 		if retErr == nil {
 			return
 		}
-		for i := len(updateRollbacks) - 1; i >= 0; i-- {
-			rb := updateRollbacks[i]
+		for _, rb := range slices.Backward(updateRollbacks) {
 			if rb.existed {
 				if dir := path.Dir(rb.relPath); dir != "." {
 					_ = rb.root.MkdirAll(filepath.FromSlash(dir), 0o755)
@@ -2799,21 +2797,20 @@ func (p *copyPlan) apply(ctx context.Context) (retErr error) {
 				}
 			}
 		}
-		for i := len(createdRootDirs) - 1; i >= 0; i-- {
-			_ = createdRootDirs[i].root.Remove(filepath.FromSlash(createdRootDirs[i].relDir))
+		for _, createdRootDir := range slices.Backward(createdRootDirs) {
+			_ = createdRootDir.root.Remove(filepath.FromSlash(createdRootDir.relDir))
 		}
-		for i := len(staged) - 1; i >= 0; i-- {
-			if staged[i].moved {
-				retErr = errors.Join(retErr, os.RemoveAll(staged[i].destAbs))
+		for _, s := range slices.Backward(staged) {
+			if s.moved {
+				retErr = errors.Join(retErr, os.RemoveAll(s.destAbs))
 			} else {
-				retErr = errors.Join(retErr, os.RemoveAll(staged[i].stageDir))
+				retErr = errors.Join(retErr, os.RemoveAll(s.stageDir))
 			}
 		}
-		for i := len(createdParents) - 1; i >= 0; i-- {
-			_ = os.Remove(createdParents[i]) // remove only if empty
+		for _, createdParent := range slices.Backward(createdParents) {
+			_ = os.Remove(createdParent) // remove only if empty
 		}
-		for i := len(writtenMod) - 1; i >= 0; i-- {
-			f := writtenMod[i]
+		for _, f := range slices.Backward(writtenMod) {
 			path := filepath.Join(p.m.dir, f.name)
 			if f.existed {
 				retErr = errors.Join(retErr, replaceFile(path, f.old))

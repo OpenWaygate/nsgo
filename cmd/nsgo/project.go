@@ -169,7 +169,7 @@ func loadOrDir(dir string) (*project, error) {
 	}
 	name := filepath.Base(abs)
 	return &project{
-		Config:    projectcfg.Config{Dir: abs, Name: name, ID: generatedID(name)},
+		Dir: abs, Name: name, ID: generatedID(name),
 		idDefault: true,
 		bare:      true,
 	}, nil

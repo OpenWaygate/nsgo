@@ -1185,12 +1185,7 @@ func (t *target) screenshotPNG() ([]byte, bool, error) {
 }
 
 func pathHasParent(name string) bool {
-	for _, part := range strings.FieldsFunc(filepath.ToSlash(name), func(r rune) bool { return r == '/' }) {
-		if part == ".." {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.FieldsFunc(filepath.ToSlash(name), func(r rune) bool { return r == '/' }), "..")
 }
 
 // targetUserDirs are the folders a target test pins, nil for the target to make its own.

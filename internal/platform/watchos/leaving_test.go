@@ -111,9 +111,9 @@ func hasOp(ops []decodedOp, op byte, id driver.NodeID) bool {
 }
 
 func lastLookOp(ops []decodedOp, id driver.NodeID) (decodedOp, bool) {
-	for i := len(ops) - 1; i >= 0; i-- {
-		if ops[i].op == opLook && ops[i].id == id {
-			return ops[i], true
+	for _, op := range slices.Backward(ops) {
+		if op.op == opLook && op.id == id {
+			return op, true
 		}
 	}
 	return decodedOp{}, false

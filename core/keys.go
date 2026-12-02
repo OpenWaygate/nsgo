@@ -93,7 +93,7 @@ func KeyHeld(cx *Scope, key string) bool {
 		return false
 	}
 	held := t.keysHeld().Get()
-	for _, name := range strings.Split(driver.NormalizeKey(key), "+") {
+	for name := range strings.SplitSeq(driver.NormalizeKey(key), "+") {
 		switch name {
 		case "mod":
 			name = "ctrl"
@@ -384,8 +384,8 @@ func (t *Tree) addKeyBinding(owner *Scope, key string, inText bool, yields drive
 		t.keyID++
 	}
 	b := &keyBinding{
-		KeyBinding: driver.KeyBinding{Key: key, InText: inText, Repeat: opts.Repeat, Yields: yields, ID: t.keyID, Priority: !driver.IsMultiStrokeKey(key) && opts.Title != nil && opts.When != KeyAuto},
-		owner:      owner, within: confinement(owner), overModals: opts.OverModals, yieldsToMenu: opts.YieldsToMenu, home: home, fn: fn,
+		Key: key, InText: inText, Repeat: opts.Repeat, Yields: yields, ID: t.keyID, Priority: !driver.IsMultiStrokeKey(key) && opts.Title != nil && opts.When != KeyAuto,
+		owner: owner, within: confinement(owner), overModals: opts.OverModals, yieldsToMenu: opts.YieldsToMenu, home: home, fn: fn,
 	}
 	if home != nil {
 		t.keys = slices.Insert(t.keys, 0, b)

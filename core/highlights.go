@@ -285,7 +285,6 @@ func (t *Tree) noteChanges(items []driver.MountItem) {
 		h.owner.Post(func() { h.showIn(h.owner, h.boxes, rootBoxes) })
 	}
 	for sh, bs := range sheetBoxes {
-		sh, bs := sh, bs
 		sh.owner.Post(func() { h.showIn(sh.owner, sh.boxes, bs) })
 	}
 }

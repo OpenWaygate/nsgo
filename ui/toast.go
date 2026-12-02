@@ -351,9 +351,9 @@ func (ts Toasts) Render(cx *core.Scope) core.Node {
 			OnExpandedChange: t.expanded.Set,
 			OnCancel: func() {
 				shown := t.shown.GetUntracked()
-				for i := len(shown) - 1; i >= 0; i-- {
-					if shown[i].Status != toast.Ending {
-						t.Dismiss(shown[i].ID)
+				for _, s := range slices.Backward(shown) {
+					if s.Status != toast.Ending {
+						t.Dismiss(s.ID)
 						return
 					}
 				}

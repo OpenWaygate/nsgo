@@ -27,7 +27,7 @@ func TestCommittedHostMatchesTemplates(t *testing.T) {
 		// build.sh hashes the snapshot with find's exclusions: no file under a
 		// hidden or underscore directory, which go:embed also leaves out.
 		excluded := false
-		for _, part := range strings.Split(name, "/") {
+		for part := range strings.SplitSeq(name, "/") {
 			if strings.HasPrefix(part, ".") || strings.HasPrefix(part, "_") {
 				excluded = true
 				break

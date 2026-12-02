@@ -398,7 +398,7 @@ func stripELF(path string) string {
 
 func selectTargets(names string) ([]libraryTarget, error) {
 	var selected []libraryTarget
-	for _, name := range strings.Split(names, ",") {
+	for name := range strings.SplitSeq(names, ",") {
 		name = strings.TrimSpace(name)
 		if name == "all" {
 			selected = append([]libraryTarget(nil), targets...)

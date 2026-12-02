@@ -222,7 +222,7 @@ func displays() []driver.DisplayInfo {
 	watchDisplays(model)
 	count := gListModelGetNItems(model)
 	out := make([]driver.DisplayInfo, 0, count)
-	for i := uint32(0); i < count; i++ {
+	for i := range count {
 		monitor := gListModelGetItem(model, i)
 		if monitor == 0 {
 			continue

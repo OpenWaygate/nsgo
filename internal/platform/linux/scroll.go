@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -125,8 +126,7 @@ func (w *window) wheelZoom(p driver.Point, delta float64) bool {
 		return false
 	}
 	under := scrollsAt(root, p, nil)
-	for i := len(under) - 1; i >= 0; i-- {
-		v := under[i]
+	for _, v := range slices.Backward(under) {
 		if !v.scroll.Zooms() || v.scroll.NoPinchZoom {
 			continue
 		}

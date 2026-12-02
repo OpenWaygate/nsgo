@@ -1,7 +1,6 @@
 package main
 
 import (
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 	"net/url"
 	"os"
 	"os/exec"
@@ -16,7 +15,7 @@ func TestInstallScriptsEscapeTagPrefix(t *testing.T) {
 		t.Skip("install.sh runs on macOS and Linux")
 	}
 	dir := t.TempDir()
-	p := &project{Config: projectcfg.Config{Dir: dir, Name: "Fixture", ID: "dev.nsgo.install1411", Version: "1.2.3"}}
+	p := &project{Dir: dir, Name: "Fixture", ID: "dev.nsgo.install1411", Version: "1.2.3"}
 	p.Build.Output = filepath.Join(dir, "dist")
 	p.Releases.GitHub = "fixture/example"
 	prefix := "releases/#v"
@@ -55,7 +54,7 @@ func TestInstallScriptsEscapeTagPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, raw := range strings.Fields(string(requests)) {
+	for raw := range strings.FieldsSeq(string(requests)) {
 		u, err := url.Parse(raw)
 		if err != nil || u.Fragment != "" || !strings.HasPrefix(u.EscapedPath(), "/fixture/example/releases/download/releases%2F%23v1.2.3/") {
 			t.Errorf("download URL lost part of its release tag: %q (%v)", raw, err)

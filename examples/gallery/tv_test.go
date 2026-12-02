@@ -35,12 +35,7 @@ func focusWithin(v *nsgotest.View) bool {
 	if v.Focused {
 		return true
 	}
-	for _, c := range v.Children {
-		if focusWithin(c) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(v.Children, focusWithin)
 }
 
 // TestTVRemote moves the focus between buttons with the remote's arrows

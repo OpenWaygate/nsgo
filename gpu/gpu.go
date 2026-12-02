@@ -137,10 +137,10 @@ func DownsampleRGBA2x(src *image.RGBA) *image.RGBA {
 	dw := max(sw/2, 1)
 	dh := max(sh/2, 1)
 	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-	for dy := 0; dy < dh; dy++ {
+	for dy := range dh {
 		sy0 := min(dy*2, sh-1)
 		sy1 := min(sy0+1, sh-1)
-		for dx := 0; dx < dw; dx++ {
+		for dx := range dw {
 			sx0 := min(dx*2, sw-1)
 			sx1 := min(sx0+1, sw-1)
 			i00 := src.PixOffset(b.Min.X+sx0, b.Min.Y+sy0)
@@ -148,7 +148,7 @@ func DownsampleRGBA2x(src *image.RGBA) *image.RGBA {
 			i01 := src.PixOffset(b.Min.X+sx0, b.Min.Y+sy1)
 			i11 := src.PixOffset(b.Min.X+sx1, b.Min.Y+sy1)
 			di := dst.PixOffset(dx, dy)
-			for ch := 0; ch < 4; ch++ {
+			for ch := range 4 {
 				sum := int(src.Pix[i00+ch]) + int(src.Pix[i10+ch]) + int(src.Pix[i01+ch]) + int(src.Pix[i11+ch])
 				dst.Pix[di+ch] = byte((sum + 2) / 4)
 			}
@@ -1076,8 +1076,7 @@ func (e Error) Is(target error) bool {
 	if tc, ok := target.(ErrorCode); ok {
 		return e.Code == tc
 	}
-	var te Error
-	if errors.As(target, &te) {
+	if te, ok := errors.AsType[Error](target); ok {
 		return e.Code == te.Code
 	}
 	return false

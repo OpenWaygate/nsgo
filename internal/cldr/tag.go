@@ -310,10 +310,8 @@ func shareNonRootParent(a, b []string) bool {
 		if !strings.Contains(x, "-") {
 			continue
 		}
-		for _, y := range b {
-			if x == y {
-				return true
-			}
+		if slices.Contains(b, x) {
+			return true
 		}
 	}
 	return false

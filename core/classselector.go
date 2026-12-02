@@ -525,12 +525,7 @@ func (s *classSelector) has(t *Tree, anchor *node) bool {
 		if n.kind != 0 && s.matches(t, n, anchor) {
 			return true
 		}
-		for _, k := range n.flatChildren() {
-			if walk(k) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(n.flatChildren(), walk)
 	}
 	return walk(root)
 }

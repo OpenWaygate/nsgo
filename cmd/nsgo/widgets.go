@@ -566,9 +566,7 @@ func widgetsInfo(p *project, platform map[string]any) ([]byte, error) {
 		// Without it a language the catalogs lack falls back to English's .lproj, which an app written in another language does not have, and the widget shows its keys.
 		d["CFBundleDevelopmentRegion"] = l.source
 	}
-	for k, v := range platform {
-		d[k] = v
-	}
+	maps.Copy(d, platform)
 	return encodePlist(d), nil
 }
 
@@ -694,9 +692,7 @@ func addIOSWidgets(ctx context.Context, p *project, app string, simulator bool) 
 		if err != nil {
 			return err
 		}
-		for key, value := range buildInfo {
-			platformInfo[key] = value
-		}
+		maps.Copy(platformInfo, buildInfo)
 	}
 	info, err := widgetsInfo(p, platformInfo)
 	if err != nil {

@@ -180,8 +180,7 @@ func placedDots(plot *plotState, p dotPose, scale ValueScale) []dotPlaced {
 // drawn last.
 func dotAt(dots []dotPlaced, at core.Point, reach float32) (int, bool) {
 	found, best := -1, float32(math.Inf(1))
-	for i := len(dots) - 1; i >= 0; i-- {
-		d := dots[i]
+	for _, d := range slices.Backward(dots) {
 		center := float32(math.Hypot(float64(d.x-float32(at.X)), float64(d.y-float32(at.Y))))
 		if center-d.r <= reach && center < best {
 			found, best = d.row, center

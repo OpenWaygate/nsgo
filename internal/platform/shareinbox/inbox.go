@@ -158,8 +158,7 @@ func (r *Reader) Drain(deliver func([]driver.SharedItem, func() error)) error {
 		items, err := readBatch(dir, r.cache)
 		if err != nil {
 			// A batch whose contents are invalid would fail again on every activation: set it aside. Other errors, such as a full cache, leave it for the next activation.
-			var bad invalidBatch
-			if errors.As(err, &bad) {
+			if _, ok := errors.AsType[invalidBatch](err); ok {
 				if moveErr := os.Rename(dir, filepath.Join(root, rejected+entry.Name())); moveErr != nil {
 					failures = append(failures, moveErr)
 				}

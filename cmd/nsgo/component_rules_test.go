@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,9 +24,7 @@ components:
 `,
 		"ui/chip/chip.go": "package chip\n\n// Value is exported.\nconst Value = 1\n",
 	}
-	for k, v := range extra {
-		files[k] = v
-	}
+	maps.Copy(files, extra)
 	writeFiles(t, dir, files)
 	p, err := loadOrDir(dir)
 	if err != nil {

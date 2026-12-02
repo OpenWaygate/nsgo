@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"slices"
 	"sort"
 	"strings"
 )
@@ -268,7 +269,7 @@ func newNamedLineResolver(style *Style, columnAutoRepetitions, rowAutoRepetition
 	// Sort and dedup the lines of each name.
 	for _, m := range []namedLinesMap{r.columnLines, r.rowLines} {
 		for name, lines := range m {
-			sort.Slice(lines, func(i, j int) bool { return lines[i] < lines[j] })
+			slices.Sort(lines)
 			out := lines[:0]
 			for i, l := range lines {
 				if i == 0 || l != lines[i-1] {
@@ -405,12 +406,7 @@ func (n *gridLineNames) pushName(name string) {
 }
 
 func (n *gridLineNames) currentLineContains(name string) bool {
-	for _, have := range n.line(n.lineCount() - 1) {
-		if have == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(n.line(n.lineCount()-1), name)
 }
 
 func (n *gridLineNames) isEmpty() bool { return len(n.names) == 0 }

@@ -348,7 +348,7 @@ type lspParam struct {
 func parameters(list string) []lspParam {
 	var out []lspParam
 	col := 0
-	for _, part := range strings.Split(list, ",") {
+	for part := range strings.SplitSeq(list, ",") {
 		if m := paramRe.FindStringSubmatch(part); m != nil {
 			typ := m[3]
 			if typ == "" {

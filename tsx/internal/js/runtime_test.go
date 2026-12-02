@@ -15,8 +15,7 @@ func TestObjectMethodSet(t *testing.T) {
 
 func checkMethodSet(t *testing.T, implementation, api reflect.Type) {
 	t.Helper()
-	for i := range implementation.NumMethod() {
-		method := implementation.Method(i)
+	for method := range implementation.Methods() {
 		if _, ok := api.MethodByName(method.Name); !ok {
 			t.Errorf("%v.%s is outside the shared API", implementation, method.Name)
 		}

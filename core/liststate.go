@@ -568,12 +568,7 @@ func (s *listState) viewportMeasured() bool {
 	if !ok {
 		return true
 	}
-	for _, v := range s.sizes[first : last+1] {
-		if isNaN(v) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(s.sizes[first:last+1], isNaN)
 }
 
 // setOuter places a list in its parent's viewport: its content starts at

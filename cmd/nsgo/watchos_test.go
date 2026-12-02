@@ -16,8 +16,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 // TestWatchHostCompile compiles watch/Host.swift for both watchOS device and
@@ -190,13 +188,12 @@ func writeTestProfile(t *testing.T, dir, name string, ents map[string]any, certs
 
 func TestWatchStoreIPALayoutAndStubPlist(t *testing.T) {
 	dir := t.TempDir()
-	p := &project{Config: projectcfg.Config{
+	p := &project{
 		Dir:         dir,
 		Name:        "Pulse",
 		ID:          "dev.example.pulse",
 		Version:     "1.2.0",
-		BuildNumber: 7,
-	}}
+		BuildNumber: 7}
 	p.Apple.Info = map[string]any{
 		"ITSAppUsesNonExemptEncryption": false,
 	}
@@ -357,7 +354,7 @@ func TestWatchStoreSigningOrderAndProfiles(t *testing.T) {
 
 	t.Run("explicit stub and watch profiles", func(t *testing.T) {
 		dir := t.TempDir()
-		p := &project{Config: projectcfg.Config{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}}
+		p := &project{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}
 		p.Apple.SignInWithApple = true
 		p.Cloud.KVStore = true
 
@@ -468,7 +465,7 @@ func TestWatchStoreSigningOrderAndProfiles(t *testing.T) {
 
 	t.Run("wildcard sign.profile signs both bundles", func(t *testing.T) {
 		dir := t.TempDir()
-		p := &project{Config: projectcfg.Config{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}}
+		p := &project{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}
 		wildProfile, wildData := writeTestProfile(t, dir, "wildcard", map[string]any{
 			"application-identifier":              "TEAM123456.dev.example.*",
 			"com.apple.developer.team-identifier": "TEAM123456",
@@ -615,7 +612,7 @@ func TestWatchStoreProfileValidationErrors(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			p := &project{Config: projectcfg.Config{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}}
+			p := &project{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0"}
 			p.Sign.Profile = tc.profile
 			p.Sign.WatchProfile = tc.watchProfile
 			p.Sign.Identity = tc.identity
@@ -681,7 +678,7 @@ func TestWatchStoreRealXcodeStubAndWK(t *testing.T) {
 		t.Skipf("iPhoneOS platform unavailable: %v", err)
 	}
 	dir := t.TempDir()
-	p := &project{Config: projectcfg.Config{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0", BuildNumber: 3}}
+	p := &project{Dir: dir, Name: "Pulse", ID: "dev.example.pulse", Version: "1.0.0", BuildNumber: 3}
 	watchApp := makeWatchFixtureApp(t, dir, p)
 	ipa, err := packageWatchStoreIPA(t.Context(), p, watchApp, dir)
 	if err != nil {

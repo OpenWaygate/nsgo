@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -710,9 +711,7 @@ func (p *project) xcodeEntitlements(widgets, clip bool) map[string]any {
 	if clip {
 		ents["com.apple.developer.associated-appclip-app-identifiers"] = []any{"$(AppIdentifierPrefix)" + p.AppClip.ID}
 	}
-	for k, v := range p.cloudEntitlements("") {
-		ents[k] = v
-	}
+	maps.Copy(ents, p.cloudEntitlements(""))
 	return ents
 }
 

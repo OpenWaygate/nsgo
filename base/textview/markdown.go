@@ -1581,7 +1581,7 @@ func (p *mdParser) resolveDelimiters(toks []inlineToken) {
 	// Use a simple stack pass over tokDelim tokens matching CommonMark's process_emphasis.
 	type delimEntry struct{ idx int }
 	var stack []delimEntry
-	for i := 0; i < len(toks); i++ {
+	for i := range toks {
 		if toks[i].kind != tokDelim {
 			continue
 		}

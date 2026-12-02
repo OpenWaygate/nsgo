@@ -59,7 +59,7 @@ func TestFramesAreRefreshesThatChangedSomething(t *testing.T) {
 	monitor := NewPerfMonitor()
 	start := time.Now()
 	period := 8333 * time.Microsecond
-	for i := 0; i < perfWarmup+10; i++ {
+	for i := range perfWarmup + 10 {
 		monitor.RecordWork(ms(1), true)
 		// Work that changed nothing is part of the next frame's cost.
 		monitor.RecordWork(ms(1), false)
@@ -90,7 +90,7 @@ func TestSlowFramesAreDropped(t *testing.T) {
 	monitor := NewPerfMonitor()
 	start := time.Now()
 	period := ms(16)
-	for i := 0; i < perfWarmup+4; i++ {
+	for i := range perfWarmup + 4 {
 		if i%2 == 0 {
 			monitor.RecordWork(ms(20), true)
 		} else {
@@ -105,7 +105,7 @@ func TestSlowFramesAreDropped(t *testing.T) {
 
 func TestCommitsAfterWarmup(t *testing.T) {
 	monitor := NewPerfMonitor()
-	for i := 0; i < perfWarmup+3; i++ {
+	for range perfWarmup + 3 {
 		monitor.RecordCommit(CommitTiming{App: ms(1), Core: ms(2), Items: 4})
 	}
 	snapshot := monitor.Snapshot()
@@ -135,7 +135,7 @@ func TestLatencyIsKeptAfterTheColdFrames(t *testing.T) {
 		t.Fatalf("cold latency = %+v, want none", got)
 	}
 	start := time.Now()
-	for i := 0; i < perfWarmup; i++ {
+	for i := range perfWarmup {
 		monitor.RecordWork(ms(1), true)
 		monitor.Vsync(start.Add(time.Duration(i)*ms(16)), ms(16))
 	}
@@ -151,7 +151,7 @@ func TestIdleRefreshesClearWork(t *testing.T) {
 	monitor.RecordWork(ms(5), false)
 	monitor.Vsync(start, ms(16))
 	// The idle work is gone: the frames that follow cost only their own work.
-	for i := 0; i < perfWarmup; i++ {
+	for i := range perfWarmup {
 		monitor.RecordWork(ms(1), true)
 		monitor.Vsync(start.Add(time.Duration(i+1)*ms(16)), ms(16))
 	}
@@ -164,7 +164,7 @@ func TestIdleRefreshesClearWork(t *testing.T) {
 
 func TestSamplesStayBounded(t *testing.T) {
 	monitor := NewPerfMonitor()
-	for i := 0; i < perfWarmup+perfCapacity+20; i++ {
+	for range perfWarmup + perfCapacity + 20 {
 		monitor.RecordCommit(CommitTiming{App: ms(1), Core: ms(1), Items: 1})
 	}
 	monitor.mu.Lock()

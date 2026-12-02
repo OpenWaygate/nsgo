@@ -744,9 +744,7 @@ func goBuildCommand(ctx context.Context, p *project, out string, env []string, e
 		return nil, nil, err
 	}
 	files := map[string]string{}
-	for k, v := range extra.files {
-		files[k] = v
-	}
+	maps.Copy(files, extra.files)
 	stage(ctx, "preparing Go overlay")
 	if p.testBinary {
 		// nsgo test -target: the package's tests, with the backend's test

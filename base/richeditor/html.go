@@ -3,6 +3,7 @@ package richeditor
 import (
 	"fmt"
 	"html"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -38,8 +39,7 @@ func writeHTMLNode(b *strings.Builder, n *Node) {
 		case n.Type.Spec.LeafText != nil:
 			fmt.Fprintf(b, `<span data-type="%s" data-id="%s">%s</span>`, n.Type.Name, html.EscapeString(n.AttrStr("id")), html.EscapeString(n.Type.Spec.LeafText(n)))
 		}
-		for i := len(n.Marks) - 1; i >= 0; i-- {
-			m := n.Marks[i]
+		for _, m := range slices.Backward(n.Marks) {
 			if m.Type.Name == "link" {
 				b.WriteString("</a>")
 			} else if tag := htmlMarks[m.Type.Name]; tag != "" {
@@ -265,7 +265,7 @@ func (h *htmlReader) block(n *nethtml.Node, marks []*Mark) []*Node {
 					}
 					if w := attrOf(d, "data-colwidth"); w != "" {
 						var widths []any
-						for _, p := range strings.Split(w, ",") {
+						for p := range strings.SplitSeq(w, ",") {
 							f, _ := strconv.ParseFloat(p, 64)
 							widths = append(widths, f)
 						}

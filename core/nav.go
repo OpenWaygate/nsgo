@@ -2,6 +2,7 @@ package core
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -330,10 +331,8 @@ func gridFillsWidth(n *node) bool {
 			if comp.Repeat.Count == layout.AutoFill || comp.Repeat.Count == layout.AutoFit {
 				return true
 			}
-			for _, ts := range comp.Repeat.Tracks {
-				if trackFills(ts) {
-					return true
-				}
+			if slices.ContainsFunc(comp.Repeat.Tracks, trackFills) {
+				return true
 			}
 			continue
 		}

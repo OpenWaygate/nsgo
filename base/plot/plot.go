@@ -808,8 +808,8 @@ func (p Plot) Render(cx *core.Scope) core.Node {
 	radial := func() bool { return len(hits.GetUntracked()) > 0 }
 	sliceAt := func(i int) (core.Point, bool) {
 		all := hits.GetUntracked()
-		for j := len(all) - 1; j >= 0; j-- {
-			if q, ok := all[j].center(i); ok {
+		for _, a := range slices.Backward(all) {
+			if q, ok := a.center(i); ok {
 				return q, true
 			}
 		}
@@ -870,9 +870,9 @@ func (p Plot) Render(cx *core.Scope) core.Node {
 	}
 	gridStep := func() func(int, keyStep) (int, bool) {
 		all := hits.GetUntracked()
-		for j := len(all) - 1; j >= 0; j-- {
-			if all[j].grid != nil {
-				return all[j].grid
+		for _, a := range slices.Backward(all) {
+			if a.grid != nil {
+				return a.grid
 			}
 		}
 		return nil
@@ -1017,8 +1017,8 @@ func (p Plot) Render(cx *core.Scope) core.Node {
 		place.pointerAt(py)
 		// Over what a mark finds: its row, if any.
 		if all := hits.GetUntracked(); len(all) > 0 {
-			for j := len(all) - 1; j >= 0; j-- {
-				if i, ok := all[j].at(e.Position); ok {
+			for _, a := range slices.Backward(all) {
+				if i, ok := a.at(e.Position); ok {
 					follow(i, px, true, false)
 					return
 				}

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
@@ -159,9 +160,7 @@ func TestCollectionRunsOneListRowPerChange(t *testing.T) {
 		h.paced()
 	}
 	before := map[int]int{}
-	for k, v := range builds {
-		before[k] = v
-	}
+	maps.Copy(before, builds)
 	if len(before) < 5 {
 		t.Fatalf("only %d rows built", len(before))
 	}

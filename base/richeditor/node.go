@@ -331,8 +331,8 @@ func (n *Node) Check() error {
 func (n *Node) String() string {
 	if n.IsText() {
 		s := fmt.Sprintf("%q", n.Text)
-		for i := len(n.Marks) - 1; i >= 0; i-- {
-			s = n.Marks[i].Type.Name + "(" + s + ")"
+		for _, v := range slices.Backward(n.Marks) {
+			s = v.Type.Name + "(" + s + ")"
 		}
 		return s
 	}

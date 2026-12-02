@@ -73,8 +73,7 @@ func (b *branch) popEvent(s *State, preserve bool) *popped {
 	var selection Bookmark
 	var remaining *branch
 	var addAfter, addBefore []*histItem
-	for i := len(b.items) - 1; i >= 0; i-- {
-		item := b.items[i]
+	for i, item := range slices.Backward(b.items) {
 		if item.step == nil {
 			if remap == nil {
 				remap = b.remapping(end, i+1)
@@ -200,8 +199,7 @@ func (b *branch) compress(upto int) *branch {
 	mapFrom := len(remap.Maps)
 	var items []*histItem
 	events := 0
-	for i := len(b.items) - 1; i >= 0; i-- {
-		item := b.items[i]
+	for i, item := range slices.Backward(b.items) {
 		switch {
 		case i >= upto:
 			items = append(items, item)

@@ -179,7 +179,7 @@ func macNativeInputs(ctx context.Context, p *project, arch string) (string, erro
 		return "", fmt.Errorf("go list: %w\n%s", err, stderr.Bytes())
 	}
 	var b strings.Builder
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
 		imp, dir, ok := strings.Cut(line, "\t")
 		if !ok || dir == "" {
 			continue

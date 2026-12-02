@@ -27,7 +27,7 @@ func TestBridgeMethodsAreProxied(t *testing.T) {
 	if m == nil {
 		t.Fatal("javaScriptProxy has no methodList: the pattern no longer matches")
 	}
-	for _, name := range strings.Split(m[1], ",") {
+	for name := range strings.SplitSeq(m[1], ",") {
 		name = strings.Trim(strings.TrimSpace(name), "'\"")
 		if name != "" {
 			listed[name] = true
@@ -47,7 +47,7 @@ func TestBridgeMethodsAreProxied(t *testing.T) {
 		body = body[:end]
 	}
 	declared := map[string]bool{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if d := bridgeDecl.FindStringSubmatch(line); d != nil {
 			declared[d[1]] = true
 		}

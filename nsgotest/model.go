@@ -1561,9 +1561,9 @@ func (a *App) canFocus(v *View) bool {
 		}
 		if p.ID == a.rootID {
 			shown := a.shown()
-			for i := len(shown) - 1; i >= 0; i-- {
-				if shown[i].Kind == KindModal {
-					return v.within(shown[i]) || v.upTo(func(u *View) bool { return u.Props.Topmost }) != nil
+			for _, s := range slices.Backward(shown) {
+				if s.Kind == KindModal {
+					return v.within(s) || v.upTo(func(u *View) bool { return u.Props.Topmost }) != nil
 				}
 			}
 			return true

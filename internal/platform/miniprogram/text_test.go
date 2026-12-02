@@ -15,7 +15,7 @@ type approx struct{ calls int }
 func (a *approx) Width(font, text string) float64 {
 	a.calls++
 	size := 14.0
-	for _, f := range strings.Fields(font) {
+	for f := range strings.FieldsSeq(font) {
 		if v, ok := strings.CutSuffix(f, "px"); ok {
 			size = 0
 			for _, c := range v {

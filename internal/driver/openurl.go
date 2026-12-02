@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -30,10 +31,8 @@ func CheckURL(u string) error {
 		return fmt.Errorf("core: %q has no scheme", u)
 	}
 	scheme := strings.ToLower(parsed.Scheme)
-	for _, s := range refusedSchemes {
-		if scheme == s {
-			return fmt.Errorf("core: %s: URLs are not opened", scheme)
-		}
+	if slices.Contains(refusedSchemes, scheme) {
+		return fmt.Errorf("core: %s: URLs are not opened", scheme)
 	}
 	if (scheme == "http" || scheme == "https") && parsed.Host == "" {
 		return fmt.Errorf("core: a web address has a host (%s)", u)

@@ -175,7 +175,7 @@ func (l *limitsFlag) Set(v string) error {
 	case "false":
 		v = ""
 	}
-	for _, kv := range strings.Split(v, ",") {
+	for kv := range strings.SplitSeq(v, ",") {
 		if k, _, _ := strings.Cut(kv, "="); v != "" && v != "default" &&
 			!slices.Contains([]string{"load", "call", "call-total", "nodes", "timers", "requests", "sounds", "body", "storage", "memory"}, k) {
 			return fmt.Errorf("no limit %q: load, call, call-total, nodes, timers, requests, sounds, body, storage or memory", k)

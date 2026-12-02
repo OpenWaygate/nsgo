@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"slices"
 	"time"
 )
 
@@ -273,8 +274,7 @@ func (t *webPCMTimeline) schedule(nowSec float64, frames, produced int64) float6
 func (t *webPCMTimeline) advance(nowSec float64, wallNow time.Time) int {
 	nowNs := secToNanos(nowSec)
 	pending := 0
-	for i := len(t.slices) - 1; i >= 0; i-- {
-		s := t.slices[i]
+	for _, s := range slices.Backward(t.slices) {
 		durNs := int64(framesToDuration(s.frames, t.sampleRate))
 		elapsedNs := nowNs - s.startNs
 		var played int64

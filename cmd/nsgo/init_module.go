@@ -364,8 +364,8 @@ func writeModuleTemplate(dir string, src *os.Root, files []moduleTemplateFile) (
 	var created []string
 	defer func() {
 		if err != nil {
-			for i := len(created) - 1; i >= 0; i-- {
-				err = errors.Join(err, dst.Remove(created[i]))
+			for _, c := range slices.Backward(created) {
+				err = errors.Join(err, dst.Remove(c))
 			}
 		}
 	}()

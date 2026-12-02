@@ -804,7 +804,7 @@ func stripRowPadding(src []byte, width, height, bytesPerPixel, bytesPerRow int, 
 	}
 	dstRow := width * bytesPerPixel
 	out := make([]byte, dstRow*height)
-	for y := 0; y < height; y++ {
+	for y := range height {
 		sOff := y * bytesPerRow
 		dOff := y * dstRow
 		if sOff+dstRow > len(src) {

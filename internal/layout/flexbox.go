@@ -498,7 +498,7 @@ func flexGenerateItems(n Node, c *flexConstants, items []flexItem) []flexItem {
 	}
 
 	count := n.ChildCount()
-	for index := 0; index < count; index++ {
+	for index := range count {
 		child := n.Child(index)
 		cs := child.Style()
 		if cs.Position.isOutOfFlow() || cs.Display == DisplayNone {

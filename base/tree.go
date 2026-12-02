@@ -642,8 +642,8 @@ func (t Tree) Render(cx *core.Scope) core.Node {
 			ids := expandedNow()
 			ancestors := f.ancestors(n)
 			var added []string
-			for i := len(ancestors) - 1; i >= 0; i-- {
-				if a := ancestors[i]; !isOpen(a) && !slices.Contains(ids, f.nodes[a].id) {
+			for _, a := range slices.Backward(ancestors) {
+				if !isOpen(a) && !slices.Contains(ids, f.nodes[a].id) {
 					added = append(added, f.nodes[a].id)
 				}
 			}

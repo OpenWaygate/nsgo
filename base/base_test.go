@@ -106,8 +106,8 @@ func TestCalendarShortPageKeepsItsRows(t *testing.T) {
 	day := base.NewDate(2001, 2, 3, base.TimeOfDay{})
 	app := startDesktop(t, func(*core.Scope) core.Node {
 		return base.Calendar{TestID: "calendar", DefaultValue: base.DateValue{Start: day},
-			CalendarConfig: base.CalendarConfig{YearRange: [2]int{2000, 2003}, ItemStyle: core.Style{MinHeight: core.Pt(30)},
-				BodyStyle: core.Style{Height: core.Pt(210)}}}
+			YearRange: [2]int{2000, 2003}, ItemStyle: core.Style{MinHeight: core.Pt(30)},
+			BodyStyle: core.Style{Height: core.Pt(210)}}
 	})
 	high := app.Find("id:calendar").Frame.Size.Height
 	app.Press("label:2001")
@@ -124,12 +124,12 @@ func TestCalendarTodayIsTheWallTimesDay(t *testing.T) {
 	tokyo := time.FixedZone("JST", 9*60*60)
 	wall := func(a *nsgotest.App) { a.Clock.SetWallTime(time.Date(2026, 11, 16, 8, 0, 0, 0, tokyo)) }
 	app := nsgotest.Start(t, func(*core.Scope) core.Node {
-		return base.Calendar{CalendarConfig: base.CalendarConfig{RenderItem: func(e base.CalendarEntry) core.Node {
+		return base.Calendar{RenderItem: func(e base.CalendarEntry) core.Node {
 			if e.Today {
 				return core.Text{Content: "today " + e.Date}
 			}
 			return core.Text{Content: strconv.Itoa(e.Value)}
-		}}}
+		}}
 	}, wall)
 	if !app.Exists("text:today 2026-11-16") {
 		t.Fatalf("today is not 2026-11-16 (2026-11-15: %v)", app.Exists("text:today 2026-11-15"))

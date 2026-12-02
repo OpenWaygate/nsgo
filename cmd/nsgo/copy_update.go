@@ -590,9 +590,7 @@ func (p *copyPlan) planComponentUpdate(
 	// Build resulting non-generated files for catalog generation, external
 	// imports, license classification, and vetting.
 	resultingMap := make(map[string][]byte, len(appNonGen)+len(c.fileActions))
-	for relPath, data := range appNonGen {
-		resultingMap[relPath] = data
-	}
+	maps.Copy(resultingMap, appNonGen)
 	for _, act := range c.fileActions {
 		switch act.kind {
 		case copyActionAdd, copyActionUpdate:

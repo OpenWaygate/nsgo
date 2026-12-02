@@ -85,9 +85,7 @@ func (s *badIconSet) add(key string) {
 func Icons(named map[string]func() *core.SVG) {
 	iconsMu.Lock()
 	defer iconsMu.Unlock()
-	for name, icon := range named {
-		icons[name] = icon
-	}
+	maps.Copy(icons, named)
 }
 
 // readIcon reads an icon prop: an SVG document, or a name Icons gave.

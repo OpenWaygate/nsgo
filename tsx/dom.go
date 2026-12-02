@@ -652,8 +652,8 @@ func (r *runtime) each(call js.FunctionCall) js.Value {
 		var outputs []any
 		home.Run(func() {
 			byKey := map[any][]*row{}
-			for i := len(rows) - 1; i >= 0; i-- {
-				byKey[rows[i].key] = append(byKey[rows[i].key], rows[i])
+			for _, row := range slices.Backward(rows) {
+				byKey[row.key] = append(byKey[row.key], row)
 			}
 			next := make([]*row, 0, len(items))
 			for i, it := range items {

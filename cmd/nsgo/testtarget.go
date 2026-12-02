@@ -137,8 +137,7 @@ tests:
 			code, err := runner.run(tctx, args, env, w)
 			timedOut := errors.Is(tctx.Err(), context.DeadlineExceeded)
 			cancel()
-			var lost *targetDeviceLostError
-			if errors.As(err, &lost) {
+			if _, ok := errors.AsType[*targetDeviceLostError](err); ok {
 				// The tests that ran still get their summary and JUnit report; the rest did not run.
 				return errors.Join(err, r.finish(opts, nil))
 			}
@@ -229,7 +228,7 @@ func linksPlatform(ctx context.Context, p *project, target string) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	for _, dep := range strings.Fields(string(out)) {
+	for dep := range strings.FieldsSeq(string(out)) {
 		if dep == "github.com/nsgo-dev/nsgo" || slices.Contains(hostBackends, dep) {
 			return true, nil
 		}
@@ -319,7 +318,7 @@ func listTests(ctx context.Context, p *project, target, run string, extra ...str
 		return nil, fmt.Errorf("go test -list: %w\n%s%s", err, out, stderr.Bytes())
 	}
 	var names []string
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		if strings.HasPrefix(line, "Test") || strings.HasPrefix(line, "Example") {
 			names = append(names, strings.TrimSpace(line))
 		}
@@ -515,7 +514,7 @@ func parseTestOutput(name string, depth int, out string, code int, runErr error)
 	outputs := map[string]string{}
 	current := ""
 	var subtests []string
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		// Each of Go's own lines, RUN, PAUSE, CONT, NAME and the rest, names the test the lines after it belong to, as its verbose printer tracks it.
 		if fields := strings.Fields(line); len(fields) >= 3 && fields[0] == "===" {
 			current = fields[2]
@@ -617,8 +616,8 @@ func saveScreenshots(out, dir string, seen map[string]bool) (string, []savedScre
 			continue
 		}
 		name := m[1]
-		if strings.HasPrefix(name, "~") {
-			decoded, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(name, "~"))
+		if after, ok := strings.CutPrefix(name, "~"); ok {
+			decoded, err := base64.RawURLEncoding.DecodeString(after)
 			if err != nil {
 				kept.WriteString("screenshot: invalid name encoding\n")
 				continue
@@ -729,12 +728,7 @@ func sameFileAsSeen(path string, seen map[string]bool) bool {
 }
 
 func screenshotPathHasParent(name string) bool {
-	for _, part := range strings.FieldsFunc(filepath.ToSlash(name), func(r rune) bool { return r == '/' }) {
-		if part == ".." {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.FieldsFunc(filepath.ToSlash(name), func(r rune) bool { return r == '/' }), "..")
 }
 
 // targetFor builds the tests as opts.target's package and returns how to

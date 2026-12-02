@@ -175,7 +175,7 @@ func (m *Manager[K, V]) PushPriority(id K, value V, timeout time.Duration, prior
 			return replaced, ok
 		}
 	}
-	m.entries = append(m.entries, managedToast[K, V]{Entry: Entry[K, V]{ID: id, Value: value, Priority: priority},
+	m.entries = append(m.entries, managedToast[K, V]{ID: id, Value: value, Priority: priority,
 		timeout: timeout, timed: timeout > 0, lastCheck: now})
 	m.syncShown(now)
 	return replaced, ok

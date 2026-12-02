@@ -354,8 +354,7 @@ func (d *declarer) propType(f reflect.StructField) string {
 // are what they get.
 func (d *declarer) params(t reflect.Type, render bool) string {
 	var ps []string
-	for i := range t.NumIn() {
-		in := t.In(i)
+	for in := range t.Ins() {
 		if in == scopeType {
 			continue
 		}
@@ -785,8 +784,7 @@ func (d *declarer) refType(t reflect.Type) string {
 	d.named[t] = n
 	var b strings.Builder
 	fmt.Fprintf(&b, "export interface %s {\n  readonly node: YNode;\n", n)
-	for i := range t.NumMethod() {
-		m := t.Method(i)
+	for m := range t.Methods() {
 		if decl, ok := refDecls[t][m.Name]; ok {
 			fmt.Fprintf(&b, "  %s;\n", decl)
 			continue

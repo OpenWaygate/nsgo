@@ -289,7 +289,7 @@ func NewState(c StateConfig) (*State, error) {
 
 // Tr starts a transaction.
 func (s *State) Tr() *Transaction {
-	return &Transaction{Transform: Transform{Doc: s.Doc, Mapping: NewMapping()}, Time: time.Now(), state: s, sel: s.Selection, marks: s.StoredMarks}
+	return &Transaction{Doc: s.Doc, Mapping: NewMapping(), Time: time.Now(), state: s, sel: s.Selection, marks: s.StoredMarks}
 }
 
 // PluginState is plugin key's field.

@@ -62,7 +62,7 @@ func TestIOSDocumentTypesEndToEnd(t *testing.T) {
 			data, err := os.ReadFile(report)
 			if err == nil {
 				var events []event
-				for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+				for line := range strings.SplitSeq(strings.TrimSpace(string(data)), "\n") {
 					var e event
 					if err := json.Unmarshal([]byte(line), &e); err != nil {
 						continue // The app may still be writing its final line.

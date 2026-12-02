@@ -3,6 +3,7 @@ package imageload
 import (
 	"bytes"
 	"context"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -32,9 +33,7 @@ func netHTTPWith(client *http.Client, ctx context.Context, url string, header He
 	if err != nil {
 		return nil, err
 	}
-	for k, v := range header {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, header)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

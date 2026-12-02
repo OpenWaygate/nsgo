@@ -188,10 +188,7 @@ func (d *alsaDevice) Wait(timeout time.Duration) (bool, error) {
 	if d.pcm == 0 {
 		return false, pcmoutput.ErrDisconnected
 	}
-	ms := int32(timeout / time.Millisecond)
-	if ms < 1 {
-		ms = 1
-	}
+	ms := max(int32(timeout/time.Millisecond), 1)
 	rc := alsa.wait(d.pcm, ms)
 	if rc > 0 {
 		return true, nil

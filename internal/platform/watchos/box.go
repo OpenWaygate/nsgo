@@ -1,6 +1,8 @@
 package watchos
 
 import (
+	"slices"
+
 	"github.com/nsgo-dev/nsgo/internal/driver"
 )
 
@@ -34,8 +36,8 @@ func boxOps(s *driver.ViewStyle, w, h float32) (back, front []driver.DrawOp) {
 		dropShadow(d, s.ShadowColor, s.ShadowOffset, s.ShadowRadius, 0, radii, continuous, w, h)
 	}
 	// The first shadow is on top.
-	for i := len(e.Shadows) - 1; i >= 0; i-- {
-		if b := e.Shadows[i]; !b.Inset && b.Color&0xff != 0 {
+	for _, b := range slices.Backward(e.Shadows) {
+		if !b.Inset && b.Color&0xff != 0 {
 			dropShadow(d, b.Color, b.Offset, b.Blur/2, b.Spread, radii, continuous, w, h)
 		}
 	}
@@ -122,8 +124,7 @@ func insetShadows(d *driver.Drawing, s *driver.ViewStyle, shadows []driver.BoxSh
 	if pw <= 0 || ph <= 0 {
 		return
 	}
-	for i := len(shadows) - 1; i >= 0; i-- {
-		b := shadows[i]
+	for _, b := range slices.Backward(shadows) {
 		if !b.Inset || b.Color&0xff == 0 {
 			continue
 		}

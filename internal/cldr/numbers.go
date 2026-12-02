@@ -2,6 +2,7 @@ package cldr
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -137,8 +138,8 @@ func group(whole, sep string, primary, secondary int) string {
 	}
 	parts = append(parts, whole[:end])
 	var b strings.Builder
-	for i := len(parts) - 1; i >= 0; i-- {
-		b.WriteString(parts[i])
+	for i, part := range slices.Backward(parts) {
+		b.WriteString(part)
 		if i > 0 {
 			b.WriteString(sep)
 		}

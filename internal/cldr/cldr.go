@@ -10,6 +10,7 @@ package cldr
 import (
 	"compress/flate"
 	"io"
+	"maps"
 	"strings"
 	"sync"
 )
@@ -62,12 +63,10 @@ func dataAt(i int) localeData {
 	}
 	d := localeData{}
 	if p := localeParents[i]; p >= 0 {
-		for k, v := range dataAt(int(p)) {
-			d[k] = v
-		}
+		maps.Copy(d, dataAt(int(p)))
 	}
 	if rec := tables().records[i]; rec != "" {
-		for _, f := range strings.Split(rec, "\x1e") {
+		for f := range strings.SplitSeq(rec, "\x1e") {
 			k, v, _ := strings.Cut(f, "\x1f")
 			d[k] = v
 		}

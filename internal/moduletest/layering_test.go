@@ -295,7 +295,7 @@ func checkLayer(t *testing.T, p listedPackage, tags string) {
 		t.Errorf("%s: cgo files %v; reach system APIs through purego or syscall", p.ImportPath, p.CgoFiles)
 	}
 	allowed, ruled := layerImports(pkg, tags)
-	for _, tag := range strings.Split(tags, ",") {
+	for tag := range strings.SplitSeq(tags, ",") {
 		switch tag {
 		case "nsgodev":
 			allowed = append(slices.Clip(allowed), devImports[pkg]...)
@@ -349,11 +349,9 @@ func layerImports(pkg, tags string) ([]string, bool) {
 }
 
 func hasTag(tags string, wanted ...string) bool {
-	for _, tag := range strings.Split(tags, ",") {
-		for _, want := range wanted {
-			if tag == want {
-				return true
-			}
+	for tag := range strings.SplitSeq(tags, ",") {
+		if slices.Contains(wanted, tag) {
+			return true
 		}
 	}
 	return false

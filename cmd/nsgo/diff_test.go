@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,9 +20,7 @@ func addDiffProxyModule(t *testing.T, proxyDir, modPath, version, gomod string, 
 	t.Helper()
 	srcDir := t.TempDir()
 	all := map[string]string{"go.mod": gomod}
-	for k, v := range files {
-		all[k] = v
-	}
+	maps.Copy(all, files)
 	writeFiles(t, srcDir, all)
 
 	escPath, err := module.EscapePath(modPath)

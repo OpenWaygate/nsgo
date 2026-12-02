@@ -2,6 +2,7 @@ package richeditor
 
 import (
 	"errors"
+	"maps"
 	"slices"
 )
 
@@ -59,7 +60,7 @@ var EmptyStepMap = &StepMap{}
 func (m *StepMap) recover(value int) int {
 	diff, index := 0, recoverIndex(value)
 	if !m.inverted {
-		for i := 0; i < index; i++ {
+		for i := range index {
 			diff += m.ranges[i*3+2] - m.ranges[i*3+1]
 		}
 	}
@@ -212,13 +213,13 @@ func (m *Mapping) setMirror(n, mirror int) { m.mirror = append(slices.Clip(m.mir
 // AppendMappingInverted adds another mapping's maps inverted, last first.
 func (m *Mapping) AppendMappingInverted(o *Mapping) {
 	total := len(m.Maps) + len(o.Maps)
-	for i := len(o.Maps) - 1; i >= 0; i-- {
+	for i, v := range slices.Backward(o.Maps) {
 		mirr := o.GetMirror(i)
 		arg := -1
 		if mirr >= 0 && mirr > i {
 			arg = total - mirr - 1
 		}
-		m.AppendMap(o.Maps[i].Invert(), arg)
+		m.AppendMap(v.Invert(), arg)
 	}
 }
 
@@ -498,9 +499,7 @@ func (s *AttrStep) Apply(doc *Node) (*Node, error) {
 		return nil, errors.New("no node at attribute step's position")
 	}
 	attrs := make(Attrs, len(node.Attrs))
-	for k, v := range node.Attrs {
-		attrs[k] = v
-	}
+	maps.Copy(attrs, node.Attrs)
 	attrs[s.Attr] = normalize(s.Value)
 	updated := node.Type.Create(attrs, node.Content, node.Marks)
 	if node.IsLeaf() {

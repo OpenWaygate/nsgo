@@ -70,16 +70,16 @@ func bundleAssetEntries(appID string, packs []AssetPack) ([]bundleEntry, error) 
 		if err != nil {
 			return nil, err
 		}
-		entries = append(entries, bundleEntry{File: File{Name: pack.Name + "/manifest/AndroidManifest.xml", Data: pbBytes(nil, 1, manifest)}})
+		entries = append(entries, bundleEntry{Name: pack.Name + "/manifest/AndroidManifest.xml", Data: pbBytes(nil, 1, manifest)})
 		prefix := pack.Name + "/assets/nsgo_asset_packs/" + pack.Name + "/"
-		entries = append(entries, bundleEntry{File: File{Name: prefix + "_nsgo_pack", Data: []byte(pack.Delivery)}})
+		entries = append(entries, bundleEntry{Name: prefix + "_nsgo_pack", Data: []byte(pack.Delivery)})
 		files := map[string]bool{"_nsgo_pack": true}
 		for _, f := range pack.Files {
 			if f.Source == "" || f.Name == "." || !fs.ValidPath(f.Name) || strings.ContainsAny(f.Name, "\\\r\n") || files[f.Name] {
 				return nil, fmt.Errorf("asset pack %s has invalid or duplicate file %q", pack.Name, f.Name)
 			}
 			files[f.Name] = true
-			entries = append(entries, bundleEntry{File: File{Name: prefix + f.Name}, source: f.Source})
+			entries = append(entries, bundleEntry{Name: prefix + f.Name, source: f.Source})
 		}
 	}
 	return entries, nil

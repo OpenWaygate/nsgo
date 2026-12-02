@@ -392,7 +392,7 @@ func writeJSON(path string, v any) error {
 // splitList splits a comma-separated flag.
 func splitList(s string) []string {
 	var out []string
-	for _, f := range strings.Split(s, ",") {
+	for f := range strings.SplitSeq(s, ",") {
 		if f = strings.TrimSpace(f); f != "" {
 			out = append(out, f)
 		}

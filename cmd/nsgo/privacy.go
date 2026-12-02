@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -40,9 +41,7 @@ var nsgoPrivacyReasons = map[string][]string{
 // privacyManifest returns a bundle's PrivacyInfo.xcprivacy: existing, the manifest the app's resources put there or nil, with NSGo's declarations and apple.privacy's merged in. Categories and their reasons are sorted, so a build writes the same file each time.
 func (p *project) privacyManifest(existing map[string]any) map[string]any {
 	out := map[string]any{}
-	for k, v := range existing {
-		out[k] = v
-	}
+	maps.Copy(out, existing)
 	reasons := map[string][]string{}
 	add := func(name string, rs ...string) {
 		for _, r := range rs {

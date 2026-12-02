@@ -246,7 +246,7 @@ func (c *conn) speak(id uint32, r driver.SpeakRequest, dispatch func(driver.Even
 	}
 	// The text's lines, a line of one dot doubled, then a line of one dot.
 	var b strings.Builder
-	for _, line := range strings.Split(strings.ReplaceAll(r.Text, "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(r.Text, "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(line, ".") {
 			line = "." + line
 		}

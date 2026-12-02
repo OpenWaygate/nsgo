@@ -346,8 +346,7 @@ func (m *addModule) planRemove(ctx context.Context, reqs []removeRequest) (*remo
 	stage(ctx, "checking imports")
 	whyOut, err := m.goOutput(ctx, append([]string{"mod", "why", "-m", modFlag}, paths...)...)
 	if err != nil {
-		var goErr *addGoError
-		if errors.As(err, &goErr) {
+		if goErr, ok := errors.AsType[*addGoError](err); ok {
 			return nil, fmt.Errorf("remove: go mod why failed\n%s", goErr.messages)
 		}
 		return nil, fmt.Errorf("remove: %w", err)
@@ -457,7 +456,7 @@ func (m *addModule) planRemove(ctx context.Context, reqs []removeRequest) (*remo
 func parseModWhy(out []byte) map[string][]string {
 	chains := map[string][]string{}
 	var current string
-	for _, raw := range strings.Split(string(out), "\n") {
+	for raw := range strings.SplitSeq(string(out), "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" {
 			continue
@@ -490,7 +489,7 @@ func isMainModulePackage(pkg, mainMod string, f *modfile.File) bool {
 // parseModGraph parses go mod graph lines into an adjacency list keyed by parent module path (without @version).
 func parseModGraph(out []byte) map[string][]string {
 	edges := map[string][]string{}
-	for _, raw := range strings.Split(string(out), "\n") {
+	for raw := range strings.SplitSeq(string(out), "\n") {
 		fields := strings.Fields(raw)
 		if len(fields) != 2 {
 			continue

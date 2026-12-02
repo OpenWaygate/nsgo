@@ -399,7 +399,7 @@ public class CanvasDamageDriver {
 
 	clips := map[string]string{}
 	checked := 0
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
 		f := strings.Fields(line)
 		if len(f) == 0 {
 			continue

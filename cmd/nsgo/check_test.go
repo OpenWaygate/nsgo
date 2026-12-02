@@ -374,7 +374,7 @@ func TestCheckTargetsJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 		most := 0
-		for _, field := range strings.Fields(string(data)) {
+		for field := range strings.FieldsSeq(string(data)) {
 			n, err := strconv.Atoi(field)
 			if err != nil {
 				t.Fatal(err)

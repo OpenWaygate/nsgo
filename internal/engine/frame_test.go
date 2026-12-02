@@ -23,7 +23,7 @@ func TestFrameDriverFollowsVisibleWindows(t *testing.T) {
 	asked := make(chan uint32, 32)
 	seen := make(chan struct{}, 32)
 	start := make(chan func(), 1)
-	app := &recordingFrameWindow{recorder: recorder{mounted: make(chan struct{}, 1)}, next: asked}
+	app := &recordingFrameWindow{mounted: make(chan struct{}, 1), next: asked}
 	e := Start(app, core.AppRoot(func(cx *core.Scope) {
 		view := func(*core.Scope) core.Node { return core.View{} }
 		cx.SetMainView(view)
@@ -50,8 +50,7 @@ func TestFrameDriverFollowsVisibleWindows(t *testing.T) {
 	}
 	slices.Sort(ids)
 	windows := make(map[uint32]*Engine)
-	for i := len(ids) - 1; i >= 0; i-- {
-		id := ids[i]
+	for _, id := range slices.Backward(ids) {
 		w := &recordingFrameWindow{id: id, next: asked}
 		windows[id] = e.Attach(id, w)
 		windows[id].SetFrameWindow(true, false)

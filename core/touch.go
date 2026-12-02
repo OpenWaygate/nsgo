@@ -287,8 +287,8 @@ func (t *Tree) touched(ev driver.Event) {
 			t.within(n.owner, func() { f(local) })
 		}
 	}
-	for i := len(path) - 1; i >= 0; i-- {
-		hear(path[i], path[i].h.touchCapture)
+	for _, p := range slices.Backward(path) {
+		hear(p, p.h.touchCapture)
 	}
 	for _, n := range path {
 		hear(n, n.h.touch)

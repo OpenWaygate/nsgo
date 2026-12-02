@@ -1,6 +1,7 @@
 package richeditor
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -243,8 +244,8 @@ func barrier(s *State, cut *ResolvedPos, dispatch func(*Transaction), dir int) b
 				if dispatch != nil {
 					end := cut.Pos + after.NodeSize()
 					wrap := emptyFragment
-					for i := len(conn) - 1; i >= 0; i-- {
-						wrap = FragmentFrom(conn[i].Create(nil, wrap, nil))
+					for _, c := range slices.Backward(conn) {
+						wrap = FragmentFrom(c.Create(nil, wrap, nil))
 					}
 					wrap = FragmentFrom(before.Copy(wrap))
 					tr := s.Tr().Step(&ReplaceAroundStep{From: cut.Pos - 1, To: end, GapFrom: cut.Pos, GapTo: end, Slice: NewSlice(wrap, 1, 0), Insert: len(conn), Structure: true})
@@ -289,8 +290,8 @@ func barrier(s *State, cut *ResolvedPos, dispatch func(*Transaction), dir int) b
 		if at.CanReplace(at.ChildCount(), at.ChildCount(), afterText.Content, 0, -1) {
 			if dispatch != nil {
 				end := emptyFragment
-				for i := len(wrap) - 1; i >= 0; i-- {
-					end = FragmentFrom(wrap[i].Copy(end))
+				for _, w := range slices.Backward(wrap) {
+					end = FragmentFrom(w.Copy(end))
 				}
 				dispatch(s.Tr().Step(&ReplaceAroundStep{From: cut.Pos - len(wrap), To: cut.Pos + after.NodeSize(), GapFrom: cut.Pos + afterDepth, GapTo: cut.Pos + after.NodeSize() - afterDepth,
 					Slice: NewSlice(end, len(wrap), 0), Structure: true}).ScrollIntoView())
@@ -783,8 +784,8 @@ func WrapInList(listType *NodeType, attrs Attrs) Command {
 
 func doWrapInList(tr *Transaction, rng *NodeRange, wrappers []NodeTypeAttrs, joinBefore bool, listType *NodeType) *Transaction {
 	content := emptyFragment
-	for i := len(wrappers) - 1; i >= 0; i-- {
-		content = FragmentFrom(wrappers[i].Type.Create(wrappers[i].Attrs, content, nil))
+	for _, wrapper := range slices.Backward(wrappers) {
+		content = FragmentFrom(wrapper.Type.Create(wrapper.Attrs, content, nil))
 	}
 	start, end := rng.Start(), rng.End()
 	jb := 2 * boolInt(joinBefore)

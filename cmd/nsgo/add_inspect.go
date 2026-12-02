@@ -14,8 +14,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 // addAppConfig is what nsgo add reads from the app's nsgo.yaml (or defaults when there is no nsgo.yaml): the expanded build targets, the app's build tags and its license policy.
@@ -327,7 +325,7 @@ func (p *addPlan) inspectItem(ctx context.Context, overlay string, item *addItem
 	for i, target := range p.app.targets {
 		report := addTargetReport{target: target}
 		scratch := &project{
-			Config:          projectcfg.Config{Dir: p.m.dir},
+			Dir:             p.m.dir,
 			nativeLibraries: map[string][]nativeLibrary{},
 			nativeLinuxDeps: map[string][]nativeLinuxDeps{},
 		}
@@ -593,7 +591,7 @@ func licenseMatchesRegistry(detected []string, registrySPDX string) bool {
 func spdxLicenseIDs(expr string) []string {
 	replacer := strings.NewReplacer("(", " ", ")", " ")
 	var ids []string
-	for _, tok := range strings.Fields(replacer.Replace(expr)) {
+	for tok := range strings.FieldsSeq(replacer.Replace(expr)) {
 		switch strings.ToUpper(tok) {
 		case "AND", "OR", "WITH":
 			continue

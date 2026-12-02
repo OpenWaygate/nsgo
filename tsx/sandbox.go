@@ -62,7 +62,7 @@ func ParseLimits(spec string) (Limits, error) {
 	if spec == "" || spec == "default" {
 		return l, nil
 	}
-	for _, kv := range strings.Split(spec, ",") {
+	for kv := range strings.SplitSeq(spec, ",") {
 		k, v, ok := strings.Cut(strings.TrimSpace(kv), "=")
 		if !ok {
 			return l, fmt.Errorf("tsx: limit %q is not key=value", kv)

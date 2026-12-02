@@ -148,8 +148,8 @@ func plainValue(t reflect.Type) bool {
 	case reflect.Array:
 		return plainValue(t.Elem())
 	case reflect.Struct:
-		for i := range t.NumField() {
-			if !plainValue(t.Field(i).Type) {
+		for field := range t.Fields() {
+			if !plainValue(field.Type) {
 				return false
 			}
 		}

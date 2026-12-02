@@ -161,7 +161,6 @@ func (r *runtime) scrollContent(n *node, name string, v js.Value) {
 func (n *node) fullStyle() core.Style {
 	style := n.style
 	for name, st := range n.states {
-		st := st
 		*stateProps[name](&style) = &st
 	}
 	return style

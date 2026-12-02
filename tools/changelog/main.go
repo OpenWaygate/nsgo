@@ -354,7 +354,7 @@ func cut(text, version, date string, frags []fragment) (string, error) {
 		return "", fmt.Errorf("date %q is not YYYY-MM-DD", date)
 	}
 	heading := "## [" + version + "]"
-	for _, l := range strings.Split(text, "\n") {
+	for l := range strings.SplitSeq(text, "\n") {
 		if l == heading || strings.HasPrefix(l, heading+" ") {
 			return "", fmt.Errorf("%s already has a %s section", changelogFile, heading)
 		}

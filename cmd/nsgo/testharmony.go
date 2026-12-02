@@ -110,9 +110,9 @@ func hdcDo(ctx context.Context, hdc string, device []string, rest ...string) err
 
 // hdcFailure returns the error line hdc printed, or nil when it printed none.
 func hdcFailure(out string) error {
-	for _, line := range strings.Split(out, "\n") {
-		if i := strings.Index(line, "error:"); i >= 0 {
-			return errors.New(strings.TrimSpace(line[i+len("error:"):]))
+	for line := range strings.SplitSeq(out, "\n") {
+		if _, after, ok := strings.Cut(line, "error:"); ok {
+			return errors.New(strings.TrimSpace(after))
 		}
 	}
 	return nil
@@ -155,12 +155,12 @@ func readHarmonyTest(ctx context.Context, hdc string, device []string, out io.Wr
 		}
 		data, _ := hdcAt(ctx, hdc, device, "shell",
 			"hilog -x | grep -F '"+prefix+"'")
-		for _, line := range strings.Split(data, "\n") {
-			i := strings.Index(line, prefix)
-			if i < 0 {
+		for line := range strings.SplitSeq(data, "\n") {
+			_, after, ok := strings.Cut(line, prefix)
+			if !ok {
 				continue
 			}
-			msg := line[i+len(prefix):]
+			msg := after
 			if seen[msg] {
 				continue
 			}

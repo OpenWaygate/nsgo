@@ -106,7 +106,7 @@ func TestExtendedSensorRequestsCarryTheirOwnOptions(t *testing.T) {
 func TestExtendedSensorPipeSeparatesRegionsAndLatestSamples(t *testing.T) {
 	var receiver sensorReports
 	var events []driver.Event
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		for _, id := range []string{"a", "b"} {
 			payload, _ := json.Marshal(struct {
 				ID uint32 `json:"id"`

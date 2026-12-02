@@ -20,9 +20,9 @@ type Tracker struct {
 // innermost first, then entering ones outermost first.
 func (t *Tracker) Move(under []driver.NodeID) []driver.Event {
 	var events []driver.Event
-	for i := len(t.over) - 1; i >= 0; i-- {
-		if !slices.Contains(under, t.over[i]) {
-			events = append(events, driver.Event{Kind: driver.EventMouseLeave, ID: t.over[i]})
+	for _, v := range slices.Backward(t.over) {
+		if !slices.Contains(under, v) {
+			events = append(events, driver.Event{Kind: driver.EventMouseLeave, ID: v})
 		}
 	}
 	for _, id := range under {

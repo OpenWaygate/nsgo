@@ -355,8 +355,8 @@ func (a *App) viewAt(p driver.Point, ok func(*View) bool) *View {
 		self, children := driver.ReachView(v.Frame.Size, &props, driver.Bounds{}, !s.Clip && v.Kind != KindScroll, local)
 		if children {
 			inner := v.intoContent(local)
-			for i := len(v.Children) - 1; i >= 0; i-- {
-				if hit := visit(v.Children[i], inner); hit != nil {
+			for _, v0 := range slices.Backward(v.Children) {
+				if hit := visit(v0, inner); hit != nil {
 					return hit
 				}
 			}

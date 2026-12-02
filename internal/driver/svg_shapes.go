@@ -524,10 +524,7 @@ func appendSVGArc(ops []DrawOp, x0, y0, rx, ry, rotation float32, large, sweep b
 	if sweep && da < 0 {
 		da += 2 * math.Pi
 	}
-	segments := int(math.Ceil(math.Abs(da) / (math.Pi / 2)))
-	if segments < 1 {
-		segments = 1
-	}
+	segments := max(int(math.Ceil(math.Abs(da)/(math.Pi/2))), 1)
 	step := da / float64(segments)
 	at := func(t float64) (x, y, dx, dy float64) {
 		x = cx + frx*math.Cos(t)*cos - fry*math.Sin(t)*sin

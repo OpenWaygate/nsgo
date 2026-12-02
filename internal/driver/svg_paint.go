@@ -662,7 +662,7 @@ func parseCSSRules(sheets []string) []cssRule {
 				break
 			}
 			decls := parseCSSDeclarations(s[open+1 : open+end])
-			for _, sel := range strings.Split(s[:open], ",") {
+			for sel := range strings.SplitSeq(s[:open], ",") {
 				if r, ok := parseCSSSelector(strings.TrimSpace(sel)); ok {
 					r.decls = decls
 					rules = append(rules, r)
@@ -780,7 +780,7 @@ func setCSSDeclaration(attrs map[string]string, name, value string) {
 // parseCSSDeclarations reads "name: value" pairs separated by semicolons.
 func parseCSSDeclarations(s string) [][2]string {
 	var out [][2]string
-	for _, decl := range strings.Split(s, ";") {
+	for decl := range strings.SplitSeq(s, ";") {
 		name, value, ok := strings.Cut(decl, ":")
 		if !ok {
 			continue

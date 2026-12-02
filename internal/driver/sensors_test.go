@@ -7,7 +7,7 @@ import (
 
 func TestSensorPacketKeepsNewestWithDropCount(t *testing.T) {
 	var p SensorPacket
-	for i := 0; i < 10000; i++ {
+	for i := range 10000 {
 		m := &MotionSample{Vector: SensorVector{Z: float64(i)}, Dropped: 2}
 		first := p.Offer(SensorReport{Generation: 7, Motion: m})
 		if first != (i == 0) {
@@ -33,9 +33,9 @@ func TestSensorPacketKeepsNewestWithDropCount(t *testing.T) {
 func TestSensorPacketConcurrentProducerAndConsumer(t *testing.T) {
 	var p SensorPacket
 	var wg sync.WaitGroup
-	for worker := 0; worker < 4; worker++ {
+	for range 4 {
 		wg.Go(func() {
-			for i := 0; i < 1000; i++ {
+			for range 1000 {
 				p.Offer(SensorReport{Motion: &MotionSample{}})
 			}
 		})

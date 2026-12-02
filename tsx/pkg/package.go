@@ -382,11 +382,10 @@ func (p *parsed) contents(data []byte) (*Package, error) {
 	}
 	cert, _ := p.h.Certificate.Info()
 	sum := sha256.Sum256(data)
-	pkg := &Package{Info: Info{
+	pkg := &Package{
 		App: p.h.App, MinRuntime: p.h.MinRuntime, CreatedAt: time.Unix(p.h.CreatedAt, 0),
 		KeyID: KeyID(cert.Key), Certificate: p.h.Certificate, SHA256: hex.EncodeToString(sum[:]),
-		Ignored: slices.Clone(p.ignored),
-	}}
+		Ignored: slices.Clone(p.ignored)}
 	// A package without capabilities is granted none.
 	if len(p.h.Capabilities) > 0 {
 		caps, ignored, err := ParseCapabilities(p.h.Capabilities, false)

@@ -396,7 +396,7 @@ func profileSharedIdentity(ctx context.Context, profiles ...map[string]any) (str
 	if err != nil {
 		return "", err
 	}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		for _, sha := range want {
 			if strings.Contains(line, sha) {
 				return sha, nil

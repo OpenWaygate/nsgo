@@ -234,10 +234,8 @@ func NormalizeKeyStrokes(keys []string) []string {
 		out = append(out, strokes...)
 	}
 	if len(out) > 1 {
-		for _, s := range out {
-			if isModifierToken(s) {
-				return nil
-			}
+		if slices.ContainsFunc(out, isModifierToken) {
+			return nil
 		}
 	}
 	return out
@@ -274,8 +272,7 @@ func (b KeyBinding) FiresOver(focus KeyUse) bool {
 
 // FindKey says what a single key press does with keymap: names are the press's normalized names (with "mod" and with the literal modifier), focus the keys the view with the keyboard focus uses itself (FocusKeyUse, KeyUseText alone for a backend that knows only whether a text input or web view has it), and repeat whether it is a held key's auto-repeat. A binding takes no press from a focused text input or web view unless InText, nor from a focused control whose keys it Yields. It returns the ID of the binding that fires, or 0, and whether the press is consumed: a binding fires, a multi-stroke prefix shadows older bindings, or a held key's repeat is taken by a binding that fires once.
 func FindKey(keymap []KeyBinding, names []string, focus KeyUse, repeat bool) (id uint32, consumed bool) {
-	for i := len(keymap) - 1; i >= 0; i-- {
-		b := keymap[i]
+	for _, b := range slices.Backward(keymap) {
 		first := KeyFirstStroke(b.Key)
 		if !slices.Contains(names, first) || !b.FiresOver(focus) {
 			continue
@@ -397,8 +394,7 @@ func (m *KeyMatcher) Match(names []string, focus KeyUse, repeat bool, now time.T
 			return 0, true
 		}
 		anyEligible := false
-		for i := len(m.keys) - 1; i >= 0; i-- {
-			b := m.keys[i]
+		for i, b := range slices.Backward(m.keys) {
 			if !slices.Contains(m.pending, b.ID) || !b.FiresOver(focus) {
 				continue
 			}
@@ -434,8 +430,7 @@ func (m *KeyMatcher) Match(names []string, focus KeyUse, repeat bool, now time.T
 		// Focus moved somewhere none of the pending candidates can fire over;
 		// clear the stale prefix and let this press match fresh.
 	}
-	for i := len(m.keys) - 1; i >= 0; i-- {
-		b := m.keys[i]
+	for i, b := range slices.Backward(m.keys) {
 		s := m.strokes[i]
 		if len(s) == 0 || !slices.Contains(names, s[0]) || !b.FiresOver(focus) {
 			continue

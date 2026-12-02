@@ -70,7 +70,7 @@ func goPackages(ctx context.Context, dir string, deps bool, tags []string, pkgs 
 		return nil, fmt.Errorf("go list: %v\n%s", err, strings.TrimSpace(stderr.String()))
 	}
 	var list []goPackage
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
 		f := strings.Split(line, "\t")
 		// A package without Go files yet has no directory. The last line's
 		// empty patterns and error, trimmed, leave it fields short.
@@ -446,7 +446,7 @@ func importPathOf(dir string) (string, error) {
 	for mod := dir; ; mod = filepath.Dir(mod) {
 		data, err := os.ReadFile(filepath.Join(mod, "go.mod"))
 		if err == nil {
-			for _, line := range strings.Split(string(data), "\n") {
+			for line := range strings.SplitSeq(string(data), "\n") {
 				if path, ok := strings.CutPrefix(strings.TrimSpace(line), "module "); ok {
 					path = strings.Trim(strings.TrimSpace(path), `"`)
 					sub, err := filepath.Rel(mod, dir)

@@ -95,8 +95,7 @@ func normalize(text string) string {
 func (b *buffer) apply(edits []edit) []change {
 	sort.SliceStable(edits, func(i, j int) bool { return edits[i].from.less(edits[j].from) })
 	out := make([]change, 0, len(edits))
-	for i := len(edits) - 1; i >= 0; i-- {
-		e := edits[i]
+	for i, e := range slices.Backward(edits) {
 		if i+1 < len(edits) && edits[i+1].from.less(e.to) {
 			continue // overlaps the next: skipped
 		}
@@ -353,8 +352,7 @@ func (b *buffer) takeRedo() ([]change, []selection, bool) {
 // invert takes changes back, the last applied first.
 func (b *buffer) invert(changes []change) []change {
 	out := make([]change, 0, len(changes))
-	for i := len(changes) - 1; i >= 0; i-- {
-		c := changes[i]
+	for _, c := range slices.Backward(changes) {
 		out = append(out, b.replace(c.from, c.newEnd, c.old))
 	}
 	b.version++

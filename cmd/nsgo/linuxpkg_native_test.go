@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,7 +28,7 @@ func TestLinuxPackagesNative(t *testing.T) {
 	if err := os.Symlink("space #é\\name.txt", filepath.Join(stage, "assets", "alias")); err != nil {
 		t.Fatal(err)
 	}
-	p := &project{Config: projectcfg.Config{Dir: dir, Name: "PackageCheck", ID: "dev.nsgo.test.package1410", Version: "1.0.0", URLSchemes: []string{"nsgo1410"}}}
+	p := &project{Dir: dir, Name: "PackageCheck", ID: "dev.nsgo.test.package1410", Version: "1.0.0", URLSchemes: []string{"nsgo1410"}}
 	p.Linux.Maintainer = "NSGo <packages@example.invalid>"
 	deb, arch, err := buildLinuxPackages(t.Context(), p, stage, "amd64")
 	if err != nil {
@@ -54,7 +53,7 @@ func TestLinuxPackagesNative(t *testing.T) {
 					t.Fatalf("%s acceptance lacks %s:\n%s", tc.name, marker, out)
 				}
 			}
-			for _, line := range strings.Split(string(out), "\n") {
+			for line := range strings.SplitSeq(string(out), "\n") {
 				if strings.Contains(line, "NSGO_PACKAGE_") || strings.Contains(line, "total files") || strings.Contains(line, "altered files") {
 					t.Log(line)
 				}

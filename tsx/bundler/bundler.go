@@ -212,8 +212,7 @@ func appPlugin(fsys fs.FS, hot bool, split *splitter) api.Plugin {
 			if err != nil {
 				var list []api.Message
 				for _, e := range unwrap(err) {
-					var ce *Error
-					if errors.As(e, &ce) {
+					if ce, ok := errors.AsType[*Error](e); ok {
 						list = append(list, api.Message{Text: ce.Message,
 							Location: &api.Location{File: ce.File, Line: ce.Line, Column: ce.Column - 1}})
 					} else {

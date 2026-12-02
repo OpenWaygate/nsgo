@@ -502,7 +502,7 @@ func (r *runtime) styleKey(s *core.Style, key string, v js.Value) {
 			"center": core.TextAlignVerticalCenter, "bottom": core.TextAlignVerticalBottom}[v.String()]
 	case "textDecorationLine":
 		var d core.TextDecoration
-		for _, w := range strings.Fields(v.String()) {
+		for w := range strings.FieldsSeq(v.String()) {
 			switch w {
 			case "underline":
 				d |= core.TextDecorationUnderline
@@ -609,7 +609,7 @@ func (r *runtime) axes(v js.Value) (x, y js.Value) {
 		if str = strings.TrimSpace(str); str == "none" {
 			return nil, nil
 		}
-		for _, w := range strings.Fields(str) {
+		for w := range strings.FieldsSeq(str) {
 			items = append(items, r.vm.ToValue(w))
 		}
 	}
@@ -999,7 +999,7 @@ func transitionProperties(s string) core.TransitionProperty {
 	colors := core.TransitionBackground | core.TransitionBorder
 	all := colors | core.TransitionOpacity | core.TransitionShadow | core.TransitionTransform | core.TransitionLayout
 	var p core.TransitionProperty
-	for _, name := range strings.Split(s, ",") {
+	for name := range strings.SplitSeq(s, ",") {
 		switch name = strings.TrimSpace(name); name {
 		case "all":
 			p |= all

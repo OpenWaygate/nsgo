@@ -127,7 +127,8 @@ func pick[T ~uint8](names []string, v T) string {
 	return ""
 }
 
-func ptr[T any](v T) *T { return &v }
+//go:fix inline
+func ptr[T any](v T) *T { return new(v) }
 
 // encoder turns the app's views into the nodes the extension reads,
 // collecting their images.
@@ -203,7 +204,7 @@ func (v Text) node() *node   { return &node{T: "text", Text: v.Content} }
 func (v Symbol) node() *node { return &node{T: "symbol", Symbol: v.Name} }
 func (v Image) node() *node  { return &node{T: "image", Cover: v.Cover} }
 func (v Date) node() *node {
-	return &node{T: "date", Date: ptr(float64(v.Time.UnixNano()) / 1e9), DateStyle: pick(dateStyles[:], v.Format)}
+	return &node{T: "date", Date: new(float64(v.Time.UnixNano()) / 1e9), DateStyle: pick(dateStyles[:], v.Format)}
 }
 func (Column) node() *node  { return &node{T: "column"} }
 func (Row) node() *node     { return &node{T: "row"} }
@@ -213,24 +214,24 @@ func (Divider) node() *node { return &node{T: "divider"} }
 func (v Rectangle) node() *node {
 	return &node{T: "rectangle", Color: encodeColor(v.Fill)}
 }
-func (v Progress) node() *node { return &node{T: "progress", Value: ptr(min(max(v.Value, 0), 1))} }
-func (v Gauge) node() *node    { return &node{T: "gauge", Value: ptr(min(max(v.Value, 0), 1))} }
+func (v Progress) node() *node { return &node{T: "progress", Value: new(min(max(v.Value, 0), 1))} }
+func (v Gauge) node() *node    { return &node{T: "gauge", Value: new(min(max(v.Value, 0), 1))} }
 func (v Button) node() *node   { return &node{T: "button", Action: v.Action} }
 
 // applyStyle sets a node's layout and look from s; its font is mergeFont's.
 func applyStyle(n *node, s Style) {
 	if s.Gap != 0 {
-		n.Gap = ptr(float64(s.Gap))
+		n.Gap = new(float64(s.Gap))
 	}
 	n.Items, n.Justify = pick(aligns[:], s.AlignItems), pick(aligns[:], s.Justify)
 	if p := s.Padding; p != (core.Edges{}) {
 		n.Padding = &[4]float64{float64(p.Top), float64(p.Right), float64(p.Bottom), float64(p.Left)}
 	}
 	if s.Width > 0 {
-		n.Width = ptr(float64(s.Width))
+		n.Width = new(float64(s.Width))
 	}
 	if s.Height > 0 {
-		n.Height = ptr(float64(s.Height))
+		n.Height = new(float64(s.Height))
 	}
 	n.FillW, n.FillH = s.FillWidth, s.FillHeight
 	if c := encodeColor(s.Background); c != nil {
@@ -240,13 +241,13 @@ func applyStyle(n *node, s Style) {
 		n.Color = c
 	}
 	if s.CornerRadius > 0 {
-		n.Radius = ptr(float64(s.CornerRadius))
+		n.Radius = new(float64(s.CornerRadius))
 	}
 	if s.MaxLines > 0 {
-		n.MaxLines = ptr(s.MaxLines)
+		n.MaxLines = new(s.MaxLines)
 	}
 	if s.MinScale > 0 && s.MinScale < 1 {
-		n.MinScale = ptr(float64(s.MinScale))
+		n.MinScale = new(float64(s.MinScale))
 	}
 	switch s.TextAlign {
 	case core.TextAlignCenter:
@@ -269,7 +270,7 @@ func mergeFont(parent *font, s Style) *font {
 	}
 	switch {
 	case s.FontSize > 0:
-		f.Size, f.Style = ptr(float64(s.FontSize)), ""
+		f.Size, f.Style = new(float64(s.FontSize)), ""
 	case s.TextStyle != NoTextStyle:
 		f.Size, f.Style = nil, pick(textStyles[:], s.TextStyle)
 	}

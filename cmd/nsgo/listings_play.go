@@ -271,8 +271,7 @@ func newGooglePlayClientFromServiceAccount(jsonOrPath, baseURL string, httpClien
 		data, err = os.ReadFile(jsonOrPath)
 		if err != nil {
 			// The value may be a mangled key rather than a path, so leave it out of the error.
-			var pathErr *os.PathError
-			if errors.As(err, &pathErr) {
+			if pathErr, ok := errors.AsType[*os.PathError](err); ok {
 				err = pathErr.Err
 			}
 			return nil, fmt.Errorf("Google Play service account: read %s: %w", googlePlayServiceAccountEnvVar, err)
@@ -446,8 +445,7 @@ func (c *googlePlayClient) authorizationHeader(ctx context.Context) (string, err
 
 func (c *googlePlayClient) parseError(method, path string, status int, raw []byte) error {
 	err := parseGooglePlayError(method, path, status, raw)
-	var playErr *googlePlayError
-	if errors.As(err, &playErr) {
+	if playErr, ok := errors.AsType[*googlePlayError](err); ok {
 		playErr.Credential = c.credential
 	}
 	return err

@@ -373,10 +373,7 @@ func TestFileDropFromX11FileManagerReachesView(t *testing.T) {
 			gtkNativeGetSurfaceTransform(w.win, &tx, &ty)
 			var pt graphenePoint
 			gtkWidgetComputePoint(w.surface, w.win, &graphenePoint{float32(sxPt), float32(syPt)}, &pt)
-			scale := gtkWidgetGetScaleFactor(w.surface)
-			if scale < 1 {
-				scale = 1
-			}
+			scale := max(gtkWidgetGetScaleFactor(w.surface), 1)
 			winX = int32(math.Round((float64(pt.x) + tx) * float64(scale)))
 			winY = int32(math.Round((float64(pt.y) + ty) * float64(scale)))
 		})

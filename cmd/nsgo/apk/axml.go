@@ -635,7 +635,7 @@ func parseStyle(s string) (uint32, error) {
 func parseFlags(table map[string]uint32) func(string) (uint32, error) {
 	return func(s string) (uint32, error) {
 		var v uint32
-		for _, name := range strings.Split(s, "|") {
+		for name := range strings.SplitSeq(s, "|") {
 			bit, ok := table[strings.TrimSpace(name)]
 			if !ok {
 				return 0, fmt.Errorf("unknown flag %q", name)

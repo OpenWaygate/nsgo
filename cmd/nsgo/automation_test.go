@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/automation"
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 // startHub starts a dev server on any port with an automation hub.
@@ -157,8 +156,7 @@ func TestAutomationBridgeRefusesStrangers(t *testing.T) {
 
 func TestAutomationRelaysToTheApp(t *testing.T) {
 	h := startHub(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	app := fakeApp(ctx, t, h, func(r automation.Request) automation.Answer {
 		return automation.Reply(r.ID, automation.WindowsResult{Windows: []automation.Window{{ID: 1, Title: r.Method}}}, nil)
 	})
@@ -195,8 +193,7 @@ func TestAutomationAnswersReachTheAutomationAlone(t *testing.T) {
 	h.srv.mu.Lock()
 	h.srv.pages[page] = true
 	h.srv.mu.Unlock()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	requests := make(chan automation.Request, 1)
 	app := fakeApp(ctx, t, h, func(r automation.Request) automation.Answer {
 		requests <- r
@@ -234,8 +231,7 @@ func TestAutomationAnswerOverTheLimitFails(t *testing.T) {
 	maxAnswer = 1 << 10
 	t.Cleanup(func() { maxAnswer = limit })
 	h := startHub(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	app := fakeApp(ctx, t, h, func(r automation.Request) automation.Answer {
 		return automation.Reply(r.ID, automation.SnapshotResult{Text: strings.Repeat("x", 2<<10)}, nil)
 	})
@@ -457,7 +453,7 @@ launch)
 esac
 `)
 			stubOpen(t, `exit 0`)
-			p := &project{Config: projectcfg.Config{Dir: t.TempDir(), Name: "Sample", ID: "dev.example.sample"}}
+			p := &project{Dir: t.TempDir(), Name: "Sample", ID: "dev.example.sample"}
 			p.prepareDev(opts)
 			app, err := iosSession(tc.sys, opts).start(t.Context(), p)
 			if err != nil {
@@ -504,7 +500,7 @@ func TestSimulatorAutomationBuildTags(t *testing.T) {
 		{"watchos_automation", true, []string{"nsgowatch"}, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			p := &project{Config: projectcfg.Config{Dir: dir, Name: "Sample", ID: "dev.example.sample"}}
+			p := &project{Dir: dir, Name: "Sample", ID: "dev.example.sample"}
 			p.prepareDev(devOptions{automation: tc.automation})
 			cmd, done, err := goBuildCommand(t.Context(), p, filepath.Join(t.TempDir(), "out"), nil, buildExtra{tags: tc.extra})
 			if err != nil {
@@ -551,7 +547,7 @@ func TestAppleDeviceAutomationBuildAndLaunch(t *testing.T) {
 		{watchOS, []string{"nsgowatch"}, true},
 	} {
 		t.Run(tc.sys.target+"_build", func(t *testing.T) {
-			p := &project{Config: projectcfg.Config{Dir: dir, Name: "Sample", ID: "dev.example.sample", Version: "1.0.0"}}
+			p := &project{Dir: dir, Name: "Sample", ID: "dev.example.sample", Version: "1.0.0"}
 			opts := devOptions{server: h.srv, automation: true, team: "TEAM123"}
 			p.prepareDev(opts)
 			// Use a synthetic LAN URL so the build assertion is independent of host network interfaces.
@@ -669,7 +665,7 @@ exit 0
 			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 			opts := devOptions{server: h.srv, automation: true, team: "TEAM123", fps: true}
-			p := &project{Config: projectcfg.Config{Dir: projDir, Name: "Sample", ID: "dev.example.sample"}}
+			p := &project{Dir: projDir, Name: "Sample", ID: "dev.example.sample"}
 			p.prepareDev(opts)
 			running, err := iosDeviceSession(tc.sys, opts).start(t.Context(), p)
 			if err != nil {

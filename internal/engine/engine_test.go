@@ -407,7 +407,7 @@ func (r *fontRecorder) RegisterFont(data []byte) error {
 
 // TestATestsAppRegistersFonts registers a font from an app a test observes: the platform under the test host takes it and answers (#313).
 func TestATestsAppRegistersFonts(t *testing.T) {
-	p := &fontRecorder{recorder: recorder{mounted: make(chan struct{}, 1)}, fonts: make(chan []byte, 1), err: errors.New("the platform's answer")}
+	p := &fontRecorder{mounted: make(chan struct{}, 1), fonts: make(chan []byte, 1), err: errors.New("the platform's answer")}
 	answered := make(chan error, 1)
 	var opts Options
 	opts.UseTest(testhostOptions(func(uint32, *driver.MountBatch) {}), &TestPin{})

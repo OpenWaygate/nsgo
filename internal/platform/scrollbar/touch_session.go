@@ -1,6 +1,7 @@
 package scrollbar
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -39,8 +40,7 @@ type TouchSession[V comparable] struct {
 // under is the outermost-first hit-test result.
 func NewTouchSession[V comparable](under []V, at driver.Point, now time.Time, host TouchHost[V]) *TouchSession[V] {
 	session := &TouchSession[V]{}
-	for i := len(under) - 1; i >= 0; i-- {
-		v := under[i]
+	for _, v := range slices.Backward(under) {
 		state := host.State(v)
 		if state.Config.Behavior.NoScroll {
 			continue

@@ -218,9 +218,9 @@ func (a *App) LastGamepadRumble(id int) (gamepad.RumbleEvent, bool) {
 	f := a.requireGamepadModel()
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	for i := len(f.rumbles) - 1; i >= 0; i-- {
-		if f.rumbles[i].ID == id {
-			return f.rumbles[i], true
+	for _, v := range slices.Backward(f.rumbles) {
+		if v.ID == id {
+			return v, true
 		}
 	}
 	return gamepad.RumbleEvent{}, false

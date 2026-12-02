@@ -3306,8 +3306,8 @@ func hitWith(n *node, p Point, ok func(*node) bool) (NodeID, Point) {
 	}
 	if inside {
 		kids := n.nativeChildren()
-		for i := len(kids) - 1; i >= 0; i-- {
-			if id, in := hitWith(kids[i], local, ok); id != 0 {
+		for _, kid := range slices.Backward(kids) {
+			if id, in := hitWith(kid, local, ok); id != 0 {
 				return id, in
 			}
 		}
