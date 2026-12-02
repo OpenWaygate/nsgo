@@ -234,8 +234,8 @@ func hiddenWithin(view objc.ID) bool {
 // topModal is the newest modal shown in the surface, not a sheet, which
 // UIKit presents and focuses apart.
 func (s *surface) topModal() *view {
-	for i := len(s.modals) - 1; i >= 0; i-- {
-		if v := s.modals[i]; s.views[v.id] == v && v.native.Send(sel("window")) != 0 {
+	for _, v := range slices.Backward(s.modals) {
+		if s.views[v.id] == v && v.native.Send(sel("window")) != 0 {
 			return v
 		}
 	}
@@ -244,8 +244,8 @@ func (s *surface) topModal() *view {
 
 // topmostCapture is the newest visible input-capturing Topmost overlay shown in the surface, such as the layout audit's ruler.
 func (s *surface) topmostCapture() *view {
-	for i := len(s.topmostCaptures) - 1; i >= 0; i-- {
-		if v := s.topmostCaptures[i]; s.views[v.id] == v && v.native.Send(sel("window")) != 0 &&
+	for _, v := range slices.Backward(s.topmostCaptures) {
+		if s.views[v.id] == v && v.native.Send(sel("window")) != 0 &&
 			!hiddenWithin(v.native) && isTopmostCaptureProps(v.props) {
 			return v
 		}

@@ -11,6 +11,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -541,12 +542,7 @@ func (t *testSurface) Hover(at driver.Point) error {
 			}
 		}
 		in := func(list []objc.ID, n objc.ID) bool {
-			for _, o := range list {
-				if o == n {
-					return true
-				}
-			}
-			return false
+			return slices.Contains(list, n)
 		}
 		for _, n := range t.hovered {
 			// A view the app removed since is gone with its events.
@@ -554,9 +550,9 @@ func (t *testSurface) Hover(at driver.Point) error {
 				n.Send(sel("mouseExited:"), objc.ID(0))
 			}
 		}
-		for i := len(under) - 1; i >= 0; i-- {
-			if !in(t.hovered, under[i]) {
-				under[i].Send(sel("mouseEntered:"), objc.ID(0))
+		for _, u := range slices.Backward(under) {
+			if !in(t.hovered, u) {
+				u.Send(sel("mouseEntered:"), objc.ID(0))
 			}
 		}
 		t.hovered = under

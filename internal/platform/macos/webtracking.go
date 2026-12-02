@@ -29,7 +29,7 @@ func guardWebTracking(web objc.ID) {
 	}
 	areas := web.Send(sel("trackingAreas"))
 	n := objc.Send[uint](areas, selCount)
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		owner := areas.Send(sel("objectAtIndex:"), i).Send(sel("owner"))
 		if owner == 0 || owner == web || objc.Send[bool](owner, sel("isKindOfClass:"), objc.ID(apple.Class("NSView"))) {
 			continue

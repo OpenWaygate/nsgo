@@ -95,7 +95,6 @@ func TestNativeAndroidHeaderTitleStyles(t *testing.T) {
 		wait()
 		var compact, large *metric
 		for _, v := range metrics(map[string]any{"text": "Inbox"}) {
-			v := v
 			if v.Size > 25 {
 				large = &v
 			} else {

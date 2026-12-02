@@ -298,7 +298,7 @@ func (h *downloadHost) command(command driver.DownloadCommand) {
 			h.report(task)
 			return
 		}
-		task = &downloadTask{DownloadProgress: driver.DownloadProgress{ID: command.ID, Path: command.Path, State: "queued", Total: -1}, Request: command, Home: h.home}
+		task = &downloadTask{ID: command.ID, Path: command.Path, State: "queued", Total: -1, Request: command, Home: h.home}
 		h.tasks[command.ID] = task
 		if err := h.save(task); err != nil {
 			task.State, task.Error = "failed", "cannot save the download request"

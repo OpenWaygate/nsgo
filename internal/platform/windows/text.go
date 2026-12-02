@@ -28,6 +28,7 @@ package windows
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -1186,8 +1187,8 @@ func (d decoration) draw(p *painter, x, y float32) {
 				break
 			}
 		}
-		for i := len(bottom) - 1; i >= 0; i-- {
-			top = append(top, bottom[i])
+		for _, b := range slices.Backward(bottom) {
+			top = append(top, b)
 		}
 		if g := p.polygon(top); g != nil {
 			p.fillGeometry(g, d.color)

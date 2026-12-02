@@ -44,7 +44,7 @@ func (w *webSource) Poll() []driver.GamepadState {
 		return nil
 	}
 	out := make([]driver.GamepadState, 0, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		gp := list.Index(i)
 		if !gp.Truthy() || !gp.Get("connected").Bool() {
 			continue
@@ -67,7 +67,7 @@ func (w *webSource) Poll() []driver.GamepadState {
 		}
 		if buttons := gp.Get("buttons"); buttons.Truthy() {
 			bn := min(buttons.Length(), ButtonCount)
-			for b := 0; b < bn; b++ {
+			for b := range bn {
 				btn := buttons.Index(b)
 				if !btn.Truthy() {
 					continue
@@ -81,7 +81,7 @@ func (w *webSource) Poll() []driver.GamepadState {
 		}
 		if axes := gp.Get("axes"); axes.Truthy() {
 			an := min(axes.Length(), AxisCount)
-			for a := 0; a < an; a++ {
+			for a := range an {
 				st.Axes[a] = clampAxis(float32(axes.Index(a).Float()))
 			}
 		}
@@ -167,7 +167,7 @@ func findWebVibrationActuator(id int) js.Value {
 		return js.Undefined()
 	}
 	n := list.Length()
-	for i := 0; i < n; i++ {
+	for i := range n {
 		gp := list.Index(i)
 		if !gp.Truthy() || !gp.Get("connected").Bool() {
 			continue

@@ -49,7 +49,7 @@ func (s *surface) directTree(v objc.ID) {
 	}
 	subs := v.Send(sel("subviews"))
 	n := objc.Send[uint](subs, sel("count"))
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		s.directTree(subs.Send(sel("objectAtIndex:"), i))
 	}
 }
@@ -76,7 +76,7 @@ func (s *surface) directMenu(m objc.ID) {
 	m.Send(selSetLayoutDirection, s.layoutDirection())
 	items := m.Send(sel("itemArray"))
 	n := objc.Send[uint](items, sel("count"))
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		s.directMenu(items.Send(sel("objectAtIndex:"), i).Send(sel("submenu")))
 	}
 }

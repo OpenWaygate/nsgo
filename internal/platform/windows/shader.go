@@ -414,7 +414,7 @@ func (sv *shaderView) pixelImage(g *gfx, ctx *comObject, i int, px *image.RGBA) 
 		mem         uintptr
 		pitch, size uint32
 	}{uintptr(unsafe.Pointer(&px.Pix[0])), uint32(w * 4), 0}
-	im = &pixelImage{d3dImage: d3dImage{w: float64(w), h: float64(h), generation: gfxGeneration}, from: px}
+	im = &pixelImage{w: float64(w), h: float64(h), generation: gfxGeneration, from: px}
 	if failed(g.d3d.call(d3dCreateTexture2D, uintptr(unsafe.Pointer(&desc)), uintptr(unsafe.Pointer(&data)),
 		uintptr(unsafe.Pointer(&im.tex)))) {
 		return nil

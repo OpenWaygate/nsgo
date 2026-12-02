@@ -50,7 +50,7 @@ func TestStandaloneReviewSDKClasses(t *testing.T) {
 	stringsAt, typesAt := u32(60), u32(68)
 	classes, classesAt := u32(96), u32(100)
 	defined := map[string]bool{}
-	for i := uint32(0); i < classes; i++ {
+	for i := range classes {
 		class := u32(classesAt + i*32)
 		name := u32(typesAt + class*4)
 		at := u32(stringsAt + name*4)

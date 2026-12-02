@@ -307,7 +307,7 @@ func (s *surface) applyTitleBar() {
 		visibility = titleHidden
 	}
 	w.Send(sel("setTitleVisibility:"), visibility)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if b := w.Send(selStandardButton, i); b != 0 {
 			b.Send(sel("setHidden:"), hidden && s.controls.Hidden)
 		}
@@ -414,7 +414,7 @@ func (s *surface) layoutTrafficLights() {
 	}
 	mini := w.Send(selStandardButton, 1)
 	gap := objc.Send[apple.CGRect](mini, sel("frame")).Origin.X - button.Origin.X
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		b := w.Send(selStandardButton, i)
 		origin := apple.CGPoint{X: left + float64(i)*gap, Y: top}
 		if b != 0 && objc.Send[apple.CGRect](b, sel("frame")).Origin != origin {
@@ -433,7 +433,7 @@ func (s *surface) restoreTrafficLights() {
 		return
 	}
 	s.placed = false
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if b := s.window.Send(selStandardButton, i); b != 0 {
 			hidden := objc.Send[bool](b, sel("isHidden"))
 			b.Send(sel("setHidden:"), !hidden)

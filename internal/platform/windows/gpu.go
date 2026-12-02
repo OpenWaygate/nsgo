@@ -822,7 +822,7 @@ func (n *d3d11NativeOps) ExecuteCopy(cp driver.GPUCopyOp, lookup *d3dPassLookup)
 			bottom: cp.SrcTex.OriginY + cp.Height,
 			back:   1,
 		}
-		for l := uint32(0); l < layers; l++ {
+		for l := range layers {
 			srcSub := d3dCalcSubresource(cp.SrcTex.MipLevel, cp.SrcTex.ArrayLayer+l, st.texDesc.mipLevels)
 			dstSub := d3dCalcSubresource(cp.DstTex.MipLevel, cp.DstTex.ArrayLayer+l, dt.texDesc.mipLevels)
 			ctx.call(ctxCopySubresourceRegion, dh.tex.ptr(), uintptr(dstSub), uintptr(cp.DstTex.OriginX), uintptr(cp.DstTex.OriginY), 0,
@@ -881,7 +881,7 @@ func (n *d3d11NativeOps) ExecuteCopy(cp driver.GPUCopyOp, lookup *d3dPassLookup)
 					uintptr(unsafe.Pointer(&sb.cbShadow[cp.SrcLayout.Offset])), uintptr(rowPitch), uintptr(sliceBytes))
 				return 0, nil
 			}
-			for l := uint32(0); l < layers; l++ {
+			for l := range layers {
 				dstSub := d3dCalcSubresource(cp.DstTex.MipLevel, cp.DstTex.ArrayLayer+l, dt.texDesc.mipLevels)
 				off := cp.SrcLayout.Offset + uint64(l*sliceBytes)
 				ctx.call(ctxUpdateSubresource, dh.tex.ptr(), uintptr(dstSub), uintptr(unsafe.Pointer(&dbox)),
@@ -920,7 +920,7 @@ func (n *d3d11NativeOps) ExecuteCopy(cp driver.GPUCopyOp, lookup *d3dPassLookup)
 			ctx.call(ctxUpdateSubresource, dh.tex.ptr(), uintptr(cp.DstTex.MipLevel), uintptr(unsafe.Pointer(&dbox)),
 				uintptr(unsafe.Pointer(&bytes[0])), uintptr(rowPitch), uintptr(sliceBytes))
 		} else {
-			for l := uint32(0); l < layers; l++ {
+			for l := range layers {
 				dstSub := d3dCalcSubresource(cp.DstTex.MipLevel, cp.DstTex.ArrayLayer+l, dt.texDesc.mipLevels)
 				off := l * sliceBytes
 				ctx.call(ctxUpdateSubresource, dh.tex.ptr(), uintptr(dstSub), uintptr(unsafe.Pointer(&dbox)),

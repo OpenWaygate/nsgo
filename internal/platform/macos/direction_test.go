@@ -136,7 +136,7 @@ func TestDirectionMirrorsNativeControlsInLiveWindow(t *testing.T) {
 				}
 				subs := node.Send(sel("subviews"))
 				n := objc.Send[uint](subs, sel("count"))
-				for i := uint(0); i < n; i++ {
+				for i := range n {
 					if err := walk(subs.Send(sel("objectAtIndex:"), i)); err != nil {
 						return err
 					}
@@ -157,7 +157,7 @@ func TestDirectionMirrorsNativeControlsInLiveWindow(t *testing.T) {
 				}
 				items := menu.Send(sel("itemArray"))
 				n := objc.Send[uint](items, sel("count"))
-				for i := uint(0); i < n; i++ {
+				for i := range n {
 					if err := walk(items.Send(sel("objectAtIndex:"), i).Send(sel("submenu"))); err != nil {
 						return err
 					}

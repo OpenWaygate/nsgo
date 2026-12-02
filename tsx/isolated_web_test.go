@@ -209,7 +209,7 @@ mount(() => (
 			return core.Show{
 				When: shown.Get,
 				Then: func(cx *core.Scope) core.Node {
-					return tsx.View{Package: p, Sandbox: tsx.Sandbox{Host: greeter()}}
+					return tsx.View{Package: p, Host: greeter()}
 				},
 			}
 		}, fetcher))

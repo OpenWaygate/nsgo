@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -401,8 +402,8 @@ func (t *testSurface) pressSimulatorHID(w objc.ID, at driver.Point, hold time.Du
 		}
 	}
 	defer func() {
-		for i := len(held) - 1; i >= 0; i-- {
-			hidKey(w, held[i], false)
+		for _, h := range slices.Backward(held) {
+			hidKey(w, h, false)
 		}
 	}()
 	touch(w, at, down)
@@ -1180,8 +1181,8 @@ func (t *testSurface) Key(key string) error {
 	for _, u := range codes {
 		hidKey(w, u, true)
 	}
-	for i := len(codes) - 1; i >= 0; i-- {
-		hidKey(w, codes[i], false)
+	for _, code := range slices.Backward(codes) {
+		hidKey(w, code, false)
 	}
 	return nil
 }

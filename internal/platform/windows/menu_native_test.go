@@ -886,9 +886,9 @@ func sendKeys(t *testing.T, hwnd uintptr, keys ...byte) {
 		scan, _, _ := mapVirtualKeyW.Call(uintptr(k), 0)
 		keybdEvent.Call(uintptr(k), scan, 0, 0)
 	}
-	for i := len(keys) - 1; i >= 0; i-- {
-		scan, _, _ := mapVirtualKeyW.Call(uintptr(keys[i]), 0)
-		keybdEvent.Call(uintptr(keys[i]), scan, keyUp, 0)
+	for _, key := range slices.Backward(keys) {
+		scan, _, _ := mapVirtualKeyW.Call(uintptr(key), 0)
+		keybdEvent.Call(uintptr(key), scan, keyUp, 0)
 	}
 	time.Sleep(150 * time.Millisecond)
 }

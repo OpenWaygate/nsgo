@@ -4,6 +4,7 @@ package windows
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -435,12 +436,7 @@ func (w *window) shortcut(vk, lParam uintptr) bool {
 		}
 		return true
 	}
-	for _, key := range names {
-		if w.menuShortcut(key) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(names, w.menuShortcut)
 }
 
 func keyDown(vk uintptr) bool {

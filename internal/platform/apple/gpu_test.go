@@ -625,7 +625,7 @@ func TestMetalTexture3DColorLUT(t *testing.T) {
 	for i, w := range want {
 		x := i*4 + 2
 		off := (2*16 + x) * 4
-		for ch := 0; ch < 4; ch++ {
+		for ch := range 4 {
 			if d := int(ev1.Pixels[off+ch]) - int(w[ch]); d < -2 || d > 2 {
 				t.Errorf("Metal 3D LUT strip %d = %v, want ~%v", i, ev1.Pixels[off:off+4], w)
 				break

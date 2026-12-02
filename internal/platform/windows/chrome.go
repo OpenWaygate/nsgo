@@ -4,6 +4,7 @@ package windows
 
 import (
 	"runtime"
+	"slices"
 	"unicode"
 	"unsafe"
 
@@ -1108,11 +1109,9 @@ func takesPointer(v *view) bool {
 	if v.kind == driver.KindInput || v.kind == driver.KindScroll {
 		return true
 	}
-	for _, k := range []driver.EventKind{driver.EventPress, driver.EventPressDown, driver.EventLongPress,
-		driver.EventPan, driver.EventPinch, driver.EventRotation, driver.EventContextMenu} {
-		if v.events.Has(k) {
-			return true
-		}
+	if slices.ContainsFunc([]driver.EventKind{driver.EventPress, driver.EventPressDown, driver.EventLongPress,
+		driver.EventPan, driver.EventPinch, driver.EventRotation, driver.EventContextMenu}, v.events.Has) {
+		return true
 	}
 	return v.dragsFiles()
 }

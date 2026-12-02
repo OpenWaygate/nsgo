@@ -5,8 +5,6 @@ package windows
 import (
 	"testing"
 	"time"
-
-	"github.com/nsgo-dev/nsgo/internal/engine"
 )
 
 // deliveryWait bounds how long a handoff may take. The owner's goroutine reads the message as soon as it is in the pipe, so this is far longer than delivery needs on a loaded runner, yet a lost message still fails the test in seconds rather than at the binary's timeout.
@@ -28,7 +26,7 @@ func TestInstanceHandsOffByKey(t *testing.T) {
 	}
 	for key, got := range owners {
 		path, link := `C:\Documents\`+key+".txt", "umapp://open/"+key
-		other, already := claimInstance(id, key, launch{Launch: engine.Launch{Files: []string{path}, Links: []string{link}}})
+		other, already := claimInstance(id, key, launch{Files: []string{path}, Links: []string{link}})
 		if !already || other != nil {
 			other.close()
 			t.Fatalf("same key %q claim = (%v, %v), want handoff", key, other, already)
@@ -53,7 +51,7 @@ func TestInstanceReceivesAClosedSender(t *testing.T) {
 	}
 	defer closeHandle.Call(pipe)
 	path, link := `C:\Documents\closed.txt`, "umapp://open/closed"
-	if !sendInstance(name, launch{Launch: engine.Launch{Files: []string{path}, Links: []string{link}}, Task: "Open"}) {
+	if !sendInstance(name, launch{Files: []string{path}, Links: []string{link}, Task: "Open"}) {
 		t.Fatal("sendInstance failed")
 	}
 	got, ok := receiveInstance(pipe)

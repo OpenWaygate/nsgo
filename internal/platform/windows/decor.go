@@ -4,6 +4,7 @@ package windows
 
 import (
 	"math"
+	"slices"
 	"unsafe"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -328,8 +329,7 @@ func (p *painter) drawBoxShadows(v *view, s *driver.ViewStyle, b *box, shadows [
 	if widths == (driver.Edges{}) {
 		widths = driver.All(s.BorderWidth)
 	}
-	for i := len(shadows) - 1; i >= 0; i-- {
-		sh := shadows[i]
+	for _, sh := range slices.Backward(shadows) {
 		if sh.Inset != inset || !visible(sh.Color) {
 			continue
 		}

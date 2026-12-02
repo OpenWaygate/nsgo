@@ -151,8 +151,7 @@ func RegisterFunc(fptr any, cfn uintptr) {
 		floatArgRegs := numOfFloatRegisters()
 		ptrSize := unsafe.Sizeof(uintptr(0))
 		var stack int
-		for i := range ty.NumIn() {
-			arg := ty.In(i)
+		for arg := range ty.Ins() {
 			switch arg.Kind() {
 			case reflect.Func:
 				// This only does preliminary testing to ensure the CDecl argument
@@ -567,8 +566,8 @@ func isABIField(f reflect.StructField) bool {
 // numABIFields returns how many of ty's fields take part in the C ABI.
 func numABIFields(ty reflect.Type) int {
 	var n int
-	for i := range ty.NumField() {
-		if isABIField(ty.Field(i)) {
+	for field := range ty.Fields() {
+		if isABIField(field) {
 			n++
 		}
 	}
@@ -578,8 +577,7 @@ func numABIFields(ty reflect.Type) int {
 // abiField returns the i'th field of ty that takes part in the C ABI. It panics
 // if ty has fewer than i+1 such fields.
 func abiField(ty reflect.Type, i int) reflect.StructField {
-	for j := range ty.NumField() {
-		f := ty.Field(j)
+	for f := range ty.Fields() {
 		if !isABIField(f) {
 			continue
 		}
@@ -607,11 +605,11 @@ func isAllSameFloat(ty reflect.Type) (allFloats bool, numFields int) {
 	if first != reflect.Float32 && first != reflect.Float64 {
 		allFloats = false
 	}
-	for i := range ty.NumField() {
-		if !isABIField(ty.Field(i)) {
+	for field := range ty.Fields() {
+		if !isABIField(field) {
 			continue
 		}
-		f := ty.Field(i).Type
+		f := field.Type
 		if f.Kind() == reflect.Struct {
 			var structNumFields int
 			allFloats, structNumFields = isAllSameFloat(f)
@@ -627,11 +625,11 @@ func isAllSameFloat(ty reflect.Type) (allFloats bool, numFields int) {
 }
 
 func checkStructFieldsSupported(ty reflect.Type) {
-	for i := range ty.NumField() {
-		if !isABIField(ty.Field(i)) {
+	for field := range ty.Fields() {
+		if !isABIField(field) {
 			continue
 		}
-		f := ty.Field(i).Type
+		f := field.Type
 		if f.Kind() == reflect.Array {
 			f = f.Elem()
 		} else if f.Kind() == reflect.Struct {
@@ -732,8 +730,7 @@ func estimateStackBytes(ty reflect.Type) int {
 	var numInts, numFloats int
 	var stackBytes int
 
-	for i := range ty.NumIn() {
-		arg := ty.In(i)
+	for arg := range ty.Ins() {
 		size := int(arg.Size())
 
 		// Check if this goes to register or stack

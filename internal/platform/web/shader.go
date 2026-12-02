@@ -6,6 +6,7 @@ import (
 	goimage "image"
 	"log"
 	"math"
+	"slices"
 	"strconv"
 	"syscall/js"
 
@@ -176,10 +177,8 @@ func (s *surface) shadeLater(v *view) {
 }
 
 func (s *surface) queueShader(v *view) {
-	for _, w := range s.shading {
-		if w == v {
-			return
-		}
+	if slices.Contains(s.shading, v) {
+		return
 	}
 	s.shading = append(s.shading, v)
 }

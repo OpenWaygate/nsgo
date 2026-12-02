@@ -22,7 +22,7 @@ func TestMaxRefreshRateReadsEveryMode(t *testing.T) {
 			t.Skip("no display")
 		}
 		bindDisplayMode()
-		for i := uint(0); i < count; i++ {
+		for i := range count {
 			screen := screens.Send(sel("objectAtIndex:"), i)
 			number := screenNumber(screen)
 			if number == 0 {

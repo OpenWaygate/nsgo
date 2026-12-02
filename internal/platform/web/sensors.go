@@ -196,10 +196,7 @@ func locationOptions(opts driver.LocationOptions) map[string]any {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	maxAge := opts.MaxAge
-	if maxAge < 0 {
-		maxAge = 0
-	}
+	maxAge := max(opts.MaxAge, 0)
 	return map[string]any{"enableHighAccuracy": opts.Accuracy > 0 && opts.Accuracy <= 50, "timeout": timeout.Milliseconds(), "maximumAge": maxAge.Milliseconds()}
 }
 

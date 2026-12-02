@@ -189,7 +189,7 @@ func TestRichEditScrollToAndScrollbar(t *testing.T) {
 			t.Error("upward wheel did not move the input")
 		}
 		final = check(in, "wheel", max(before-float32(wheelStep), 0))
-		for frame := 0; frame < 3; frame++ {
+		for range 3 {
 			w.apply(&driver.MountBatch{Root: w.root})
 			w.redrawAll()
 			w.paint()

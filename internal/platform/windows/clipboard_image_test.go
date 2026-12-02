@@ -101,7 +101,7 @@ func TestClipboardImageChecksWideHeaderAlphaMask(t *testing.T) {
 // while BGRX V5 DIBs (alpha mask 0) normalize to opaque 40-byte BI_RGB.
 func TestClipboardImagePreservesV5Alpha(t *testing.T) {
 	fillPixels := func(dib []byte, offset uint32) {
-		for i := uint32(0); i < 4; i++ {
+		for i := range uint32(4) {
 			p := dib[offset+i*4:]
 			p[0], p[1], p[2], p[3] = 0x20, 0x40, 0x60, 0x80
 		}

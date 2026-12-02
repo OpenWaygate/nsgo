@@ -187,7 +187,7 @@ func renderQuickLookThumbnail(ctx context.Context, req QuickLookThumbnailRequest
 	// more: a few rounds let what it posts as it mounts, such as a file it
 	// reads, show; a deadline cuts an app that never settles.
 	applied := uint64(0)
-	for round := 0; round < 20; round++ {
+	for round := range 20 {
 		if !syncWithin(ctx, t.view.s.engine) {
 			return 0, errors.New("QuickLook thumbnail timed out rendering")
 		}

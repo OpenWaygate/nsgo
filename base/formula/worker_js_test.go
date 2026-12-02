@@ -116,7 +116,7 @@ func TestWebFontLoadsInWorkerWithoutBlockingFrames(t *testing.T) {
 	loadDuration := end - start
 	var during int
 	var maxGap float64
-	for i := 0; i < len(snap); i++ {
+	for i := range snap {
 		if snap[i] > start && snap[i] < end {
 			during++
 		}

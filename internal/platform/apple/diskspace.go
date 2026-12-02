@@ -4,6 +4,7 @@ package apple
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"unsafe"
 
@@ -46,11 +47,9 @@ func volumeDiskSpace(path string, separate bool) (space driver.DiskSpace, err er
 		if separate {
 			usageKeys = []objc.ID{keys[0], keys[2], keys[3]}
 		}
-		for _, key := range usageKeys {
-			if key == 0 {
-				err = driver.ErrDiskSpaceUnavailable
-				return
-			}
+		if slices.Contains(usageKeys, 0) {
+			err = driver.ErrDiskSpaceUnavailable
+			return
 		}
 		nsKeys := objc.ID(Class("NSArray")).Send(sel("arrayWithObjects:count:"), unsafe.Pointer(&usageKeys[0]), uint(len(usageKeys)))
 		url := objc.ID(Class("NSURL")).Send(sel("fileURLWithPath:isDirectory:"), NSString(path), true)

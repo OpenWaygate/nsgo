@@ -730,7 +730,7 @@ func isSpeechSubmenu(sub objc.ID) bool {
 		return false
 	}
 	n := objc.Send[int](sub, sel("numberOfItems"))
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if objc.Send[objc.SEL](sub.Send(sel("itemAtIndex:"), i), sel("action")) == sel("startSpeaking:") {
 			return true
 		}
@@ -743,7 +743,7 @@ func retargetSubmenu(sub, target objc.ID) {
 		return
 	}
 	n := objc.Send[int](sub, sel("numberOfItems"))
-	for i := 0; i < n; i++ {
+	for i := range n {
 		item := sub.Send(sel("itemAtIndex:"), i)
 		if !objc.Send[bool](item, sel("isSeparatorItem")) {
 			item.Send(selSetTarget, target)

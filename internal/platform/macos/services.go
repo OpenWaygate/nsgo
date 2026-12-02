@@ -571,7 +571,7 @@ func displaySnapshot(current objc.ID) ([]driver.DisplayInfo, string) {
 	out := make([]driver.DisplayInfo, 0, count)
 	currentID := ""
 	currentNumber := screenNumber(current)
-	for i := uint(0); i < count; i++ {
+	for i := range count {
 		screen := screens.Send(sel("objectAtIndex:"), i)
 		frame := objc.Send[apple.CGRect](screen, sel("frame"))
 		visible := objc.Send[apple.CGRect](screen, sel("visibleFrame"))

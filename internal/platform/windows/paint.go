@@ -304,8 +304,8 @@ func (p *painter) pop() {
 // pushes them again as they were: exact for clips, while a translucent
 // layer splits in two.
 func (p *painter) flatten(between func()) {
-	for i := len(p.pushed) - 1; i >= 0; i-- {
-		if p.pushed[i].clip {
+	for _, v := range slices.Backward(p.pushed) {
+		if v.clip {
 			p.dc.call(rtPopAxisAlignedClip)
 		} else {
 			p.dc.call(rtPopLayer)
@@ -668,7 +668,6 @@ func (w *window) lost() {
 	w.redrawAll()
 	if g := gpus.Load(); g != nil {
 		for _, other := range windows {
-			other := other
 			other.post(func() { g.recover(other) })
 		}
 	}

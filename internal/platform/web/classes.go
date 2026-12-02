@@ -142,8 +142,8 @@ func (c *classSheet) release(r *classRule) {
 // sweep deletes the rules of the classes no element holds, from the last
 // so the indices of those before stay.
 func (c *classSheet) sweep() {
-	for i := len(c.rules) - 1; i >= 0; i-- {
-		if r := c.rules[i]; r.holders == 0 {
+	for i, r := range slices.Backward(c.rules) {
+		if r.holders == 0 {
 			c.sheet.Call("deleteRule", i)
 			delete(c.names, r.css)
 			delete(c.taken, r.name)

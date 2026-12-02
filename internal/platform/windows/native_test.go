@@ -597,7 +597,7 @@ func TestTextDecorationsBackgroundsAndAttachments(t *testing.T) {
 	find := func(pix []byte, width int, match func(r, g, b byte) bool, top, bottom int) box {
 		bx := box{left: 1 << 30, top: 1 << 30}
 		for y := top; y < bottom && (y+1)*width*4 <= len(pix); y++ {
-			for x := 0; x < width; x++ {
+			for x := range width {
 				at := (y*width + x) * 4
 				if match(pix[at+2], pix[at+1], pix[at]) {
 					bx.n++
@@ -711,7 +711,7 @@ func TestFallbackGlyphsPaintAsTheirFallback(t *testing.T) {
 	ink := func(pix []byte, width, top, bottom int) (left, right, y0, y1 int) {
 		left, right, y0, y1 = 1<<30, -1, 1<<30, -1
 		for y := top; y < bottom && (y+1)*width*4 <= len(pix); y++ {
-			for x := 0; x < width; x++ {
+			for x := range width {
 				if dark(pix, width, x, y) {
 					left, right = min(left, x), max(right, x)
 					y0, y1 = min(y0, y), max(y1, y)

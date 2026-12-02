@@ -142,7 +142,7 @@ func TestIOSCustomPictureInPicture(t *testing.T) {
 	}
 	// Drive continuous updates across >1s so AVSampleBufferDisplayLayer renders
 	// multiple frames and reports a measured FrameInterval.
-	for i := 0; i < 25; i++ {
+	for range 25 {
 		app.Post(func() { line.Update(func(n int) int { return n + 1 }) })
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -247,7 +247,7 @@ func TestIOSCustomVideoPictureInPicture(t *testing.T) {
 	if s := state.Load(); s.Error != "" || !s.Active {
 		t.Fatalf("captioned video PiP did not start: %+v", *s)
 	}
-	for i := 0; i < 25; i++ {
+	for range 25 {
 		app.Post(func() { line.Update(func(n int) int { return n + 1 }) })
 		time.Sleep(50 * time.Millisecond)
 	}

@@ -144,7 +144,7 @@ func TestDirectionMirrorsUIKitControls(t *testing.T) {
 				}
 				subs := node.Send(sel("subviews"))
 				n := objc.Send[uint](subs, sel("count"))
-				for i := uint(0); i < n; i++ {
+				for i := range n {
 					if err := walk(subs.Send(sel("objectAtIndex:"), i)); err != nil {
 						return err
 					}
@@ -161,7 +161,7 @@ func TestDirectionMirrorsUIKitControls(t *testing.T) {
 			var xs []float64
 			subs := bar.Send(sel("subviews"))
 			n := objc.Send[uint](subs, sel("count"))
-			for i := uint(0); i < n; i++ {
+			for i := range n {
 				sub := subs.Send(sel("objectAtIndex:"), i)
 				cls := apple.GoString(sub.Send(sel("class")).Send(sel("description")))
 				if strings.Contains(cls, "TabBarButton") {

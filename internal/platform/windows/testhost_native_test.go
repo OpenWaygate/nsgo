@@ -153,7 +153,7 @@ func TestTestHostCommitsCompositionBeforeBlur(t *testing.T) {
 					return "", false
 				}
 				var events []string
-				for _, ev := range strings.Split(parts[2], ",") {
+				for ev := range strings.SplitSeq(parts[2], ",") {
 					if ev != "composition" {
 						events = append(events, ev)
 					}

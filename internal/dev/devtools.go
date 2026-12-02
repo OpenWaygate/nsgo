@@ -551,7 +551,6 @@ func (c *overlayController) setPick(on bool, out *devOut) {
 	}
 	c.mu.Unlock()
 	for _, t := range targets {
-		t := t
 		if on {
 			t.s.Post(func() { c.startPickOnSurface(t.s, t.id, out) })
 		} else {

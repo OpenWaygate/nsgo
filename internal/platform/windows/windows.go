@@ -2634,8 +2634,7 @@ func (w *window) reportMouseMove() {
 		return
 	}
 	mods, button := modifiers(), hover.Pressed(uint32(w.held), mouseButtons)
-	for i := len(under) - 1; i >= 0; i-- {
-		v := under[i]
+	for _, v := range slices.Backward(under) {
 		local := v.surfacePoint(w.pointer)
 		w.engine.Dispatch(driver.Event{Kind: driver.EventMouseMove, ID: v.id, Point: local, Page: w.pointer, Modifiers: mods, Button: button})
 	}

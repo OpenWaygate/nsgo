@@ -3655,7 +3655,7 @@ func sendWebTracking(w objc.ID, opt uint, cmd objc.SEL, ev objc.ID) {
 	n := objc.Send[uint](areas, selCount)
 	var seen [4]objc.ID
 	seenN := 0
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		a := areas.Send(sel("objectAtIndex:"), i)
 		if objc.Send[uint](a, sel("options"))&opt == 0 {
 			continue

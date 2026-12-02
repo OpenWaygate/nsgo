@@ -80,7 +80,7 @@ func watchBatteryNetlink(changed func()) func() {
 				return
 			}
 			notify := false
-			for i := 0; i < n; i++ {
+			for i := range n {
 				if int(events[i].Fd) == pipeFds[0] {
 					return
 				}

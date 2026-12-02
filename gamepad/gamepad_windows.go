@@ -116,7 +116,7 @@ func (w *windowsSource) Poll() []driver.GamepadState {
 		return nil
 	}
 	var out []driver.GamepadState
-	for slot := 0; slot < xinputMaxUsers; slot++ {
+	for slot := range xinputMaxUsers {
 		var st xinputState
 		r, _, _ := proc.Call(uintptr(slot), uintptr(unsafe.Pointer(&st)))
 		if r != 0 {
@@ -167,7 +167,7 @@ func (w *windowsSource) connectedMask() uint8 {
 		return 0
 	}
 	var mask uint8
-	for slot := 0; slot < xinputMaxUsers; slot++ {
+	for slot := range xinputMaxUsers {
 		var st xinputState
 		if r, _, _ := proc.Call(uintptr(slot), uintptr(unsafe.Pointer(&st))); r == 0 {
 			mask |= 1 << slot

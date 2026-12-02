@@ -462,9 +462,9 @@ func (a *webAudio) endVoice(voice *webSoundVoice, stop bool) {
 }
 
 func (a *webAudio) stop(id uint32) {
-	for i := len(a.voices) - 1; i >= 0; i-- {
-		if a.voices[i].sound == id {
-			a.endVoice(a.voices[i], true)
+	for _, v := range slices.Backward(a.voices) {
+		if v.sound == id {
+			a.endVoice(v, true)
 		}
 	}
 }

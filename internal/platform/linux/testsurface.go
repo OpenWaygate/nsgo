@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -219,9 +220,9 @@ func (t *testSurface) Pinch(at driver.Point, scales []float32) error {
 		pinchView := w.hitEvent(at, driver.EventPinch)
 		var scrollView *view
 		under := scrollsAt(root, at, nil)
-		for i := len(under) - 1; i >= 0; i-- {
-			if under[i].scroll.Zooms() && !under[i].scroll.NoPinchZoom {
-				scrollView = under[i]
+		for _, u := range slices.Backward(under) {
+			if u.scroll.Zooms() && !u.scroll.NoPinchZoom {
+				scrollView = u
 				break
 			}
 		}

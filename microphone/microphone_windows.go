@@ -340,10 +340,7 @@ func openWASAPICapture(requestedRate, requestedChannels int, exactChannels bool,
 		if dstRate <= 0 {
 			dstRate = srcFmt.sampleRate
 		}
-		dstChannels := requestedChannels
-		if dstChannels < 1 {
-			dstChannels = 1
-		}
+		dstChannels := max(requestedChannels, 1)
 		if !exactChannels && dstChannels > srcFmt.channels {
 			dstChannels = srcFmt.channels
 		}

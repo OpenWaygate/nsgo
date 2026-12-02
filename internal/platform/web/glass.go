@@ -1064,8 +1064,7 @@ func drawGlassOuterShadows(ctx js.Value, vs *driver.ViewStyle, x, y, w, h float6
 	}
 	var specs []shadowSpec
 	if e := vs.Effects; e != nil {
-		for i := len(e.Shadows) - 1; i >= 0; i-- {
-			sh := e.Shadows[i]
+		for _, sh := range slices.Backward(e.Shadows) {
 			if !sh.Inset && sh.Color != 0 {
 				specs = append(specs, shadowSpec{
 					ox: float64(sh.Offset.X) * dpr, oy: float64(sh.Offset.Y) * dpr,

@@ -26,8 +26,8 @@ func layoutOrigin(el js.Value) (x, y float64) {
 }
 
 func cssNumber(s string, size float64) float64 {
-	if strings.HasSuffix(s, "%") {
-		v, _ := strconv.ParseFloat(strings.TrimSuffix(s, "%"), 64)
+	if before, ok := strings.CutSuffix(s, "%"); ok {
+		v, _ := strconv.ParseFloat(before, 64)
 		return v * size / 100
 	}
 	v, _ := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSuffix(s, "px"), "deg"), 64)

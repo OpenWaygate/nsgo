@@ -321,7 +321,7 @@ func (p *painter) text(n js.Value, alpha float64) {
 			line.Get("top").Float()-p.y0+line.Get("height").Float()/2)
 	}
 	var last js.Value
-	for i := 0; i < units; i++ {
+	for i := range units {
 		rng.Call("setStart", n, i)
 		rng.Call("setEnd", n, i+1)
 		r := rng.Call("getBoundingClientRect")

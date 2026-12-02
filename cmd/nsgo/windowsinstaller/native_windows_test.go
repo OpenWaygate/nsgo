@@ -162,7 +162,7 @@ func TestWindowsInstallerNative(t *testing.T) {
 	calls, err := os.ReadFile(filepath.Join(installed, "fixture-calls.jsonl"))
 	must(err)
 	var sawDocument, sawLink bool
-	for _, line := range bytes.Split(calls, []byte("\n")) {
+	for line := range bytes.SplitSeq(calls, []byte("\n")) {
 		if len(line) == 0 {
 			continue
 		}

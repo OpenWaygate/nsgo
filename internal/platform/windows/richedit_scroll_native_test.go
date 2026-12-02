@@ -86,7 +86,7 @@ func TestRichEditPasteKeepsLastPageVisible(t *testing.T) {
 		check("programmatic selection")
 		w.editKey(vkEnd, true, false, false)
 		check("end")
-		for i := 0; i < 4; i++ {
+		for i := range 4 {
 			before, _, _ := in.re.vScrollMetrics()
 			if !in.wheelScroll(1) {
 				t.Errorf("wheel %d: did not move from %.1f", i, before)
@@ -95,7 +95,7 @@ func TestRichEditPasteKeepsLastPageVisible(t *testing.T) {
 			if after >= before {
 				t.Errorf("wheel %d: scrolling upward moved from %.1f to %.1f", i, before, after)
 			}
-			for frame := 0; frame < 3; frame++ {
+			for frame := range 3 {
 				w.apply(&driver.MountBatch{Root: w.root})
 				w.redrawAll()
 				w.paint()

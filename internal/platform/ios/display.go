@@ -25,7 +25,7 @@ func (s *surface) displaySnapshot() ([]driver.DisplayInfo, string) {
 	count := objc.Send[uint](screens, sel("count"))
 	infos := make([]driver.DisplayInfo, 0, count)
 	currentID := ""
-	for i := uint(0); i < count; i++ {
+	for i := range count {
 		screen := screens.Send(sel("objectAtIndex:"), i)
 		id := strconv.FormatUint(uint64(i), 10)
 		frame := objc.Send[apple.CGRect](screen, sel("bounds"))

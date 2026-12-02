@@ -995,8 +995,8 @@ func (s *surface) Prepare(t *driver.AttributedText) driver.PreparedText {
 			}
 		}
 	}
-	p := &preparedText{s: s, richText: richText{text: t.Text, language: t.Style.Font.Language, style: style, spans: spans,
-		attachments: t.Attachments, copies: copies, copyItems: copyItems, drawn: drawn, maxLines: t.MaxLines, para: ps}}
+	p := &preparedText{s: s, text: t.Text, language: t.Style.Font.Language, style: style, spans: spans,
+		attachments: t.Attachments, copies: copies, copyItems: copyItems, drawn: drawn, maxLines: t.MaxLines, para: ps}
 	if len(spans) == 0 && len(t.Attachments) == 0 && oneLine(t.Text) {
 		p.line = ps.line
 	}

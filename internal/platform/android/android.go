@@ -737,7 +737,7 @@ type testOpen struct {
 // bytes or "error" and why for one Java could not give, or "uri" lines of
 // a file's file: URL.
 func readClipboard(ev *driver.Event, data string) {
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		kind, rest, _ := strings.Cut(line, "\t")
 		switch kind {
 		case "uri":
@@ -774,7 +774,7 @@ func readSpeak(ev driver.Event, data string) *driver.SpeakEvent {
 // last changed in milliseconds and the bytes in base64.
 func readPicked(data string) []driver.PickedFile {
 	var files []driver.PickedFile
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		f := strings.Split(line, "\t")
 		if len(f) != 6 {
 			continue
@@ -798,7 +798,7 @@ func readPicked(data string) []driver.PickedFile {
 // line: the name, the MIME type and the path of the copy Java made.
 func readFiles(data string) []driver.File {
 	var files []driver.File
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		if f := strings.Split(line, "\t"); len(f) == 3 {
 			files = append(files, driver.File{Name: f[0], MIME: f[1], Path: f[2], Temporary: true})
 		}

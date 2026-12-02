@@ -198,7 +198,7 @@ func TestDownloadCertificatePinKeepsHostnameAndValidityChecks(t *testing.T) {
 
 func TestDownloadJournalPreservesPausedRequests(t *testing.T) {
 	host := &downloadHost{directory: t.TempDir(), tasks: make(map[string]*downloadTask)}
-	task := &downloadTask{DownloadProgress: driver.DownloadProgress{ID: "paused", Path: filepath.Join(t.TempDir(), "result"), State: "paused", Loaded: 123, Total: 456}, Request: driver.DownloadCommand{URL: "https://example.test/file", Headers: map[string]string{"Authorization": "Bearer sample"}}, ResumeData: []byte("opaque resume data")}
+	task := &downloadTask{ID: "paused", Path: filepath.Join(t.TempDir(), "result"), State: "paused", Loaded: 123, Total: 456, Request: driver.DownloadCommand{URL: "https://example.test/file", Headers: map[string]string{"Authorization": "Bearer sample"}}, ResumeData: []byte("opaque resume data")}
 	if err := host.save(task); err != nil {
 		t.Fatal(err)
 	}
@@ -346,14 +346,14 @@ func TestDownloadRestoresMovedContainerPaths(t *testing.T) {
 	}
 	host := &downloadHost{directory: directory}
 	task := &downloadTask{
-		DownloadProgress: driver.DownloadProgress{ID: "moved", Path: destination, State: "publishing", Loaded: int64(len(payload)), Total: int64(len(payload))},
-		Request:          driver.DownloadCommand{Path: destination}, Home: previousHome, Staged: staged,
+		ID: "moved", Path: destination, State: "publishing", Loaded: int64(len(payload)), Total: int64(len(payload)),
+		Request: driver.DownloadCommand{Path: destination}, Home: previousHome, Staged: staged,
 	}
 	if err := host.save(task); err != nil {
 		t.Fatal(err)
 	}
 	outside := filepath.Join(root, "external-destination")
-	if err := host.save(&downloadTask{DownloadProgress: driver.DownloadProgress{ID: "outside", Path: outside, State: "paused"}, Home: previousHome}); err != nil {
+	if err := host.save(&downloadTask{ID: "outside", Path: outside, State: "paused", Home: previousHome}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(previousHome, currentHome); err != nil {
@@ -385,7 +385,7 @@ func TestDownloadRestoresLegacyContainerPaths(t *testing.T) {
 	currentHome := "/var/mobile/Containers/Data/Application/11223344-5566-7788-99aa-bbccddeeff00"
 	host := &downloadHost{directory: t.TempDir()}
 	destination := previousHome + "/Documents/result"
-	task := &downloadTask{DownloadProgress: driver.DownloadProgress{ID: "legacy", Path: destination, State: "paused"}, Request: driver.DownloadCommand{Path: destination}}
+	task := &downloadTask{ID: "legacy", Path: destination, State: "paused", Request: driver.DownloadCommand{Path: destination}}
 	if err := host.save(task); err != nil {
 		t.Fatal(err)
 	}

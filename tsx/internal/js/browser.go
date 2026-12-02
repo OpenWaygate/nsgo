@@ -695,7 +695,7 @@ func Caller(r *Runtime) (file string, line int, ok bool) {
 	if stack.Type() != sjs.TypeString {
 		return "", 0, false
 	}
-	for _, frame := range strings.Split(stack.String(), "\n") {
+	for frame := range strings.SplitSeq(stack.String(), "\n") {
 		m := position.FindStringSubmatch(frame)
 		if m == nil {
 			continue

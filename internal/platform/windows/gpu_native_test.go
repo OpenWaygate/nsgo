@@ -49,10 +49,10 @@ func testTranslateMat4(tx, ty, tz float32) [16]float32 {
 
 func testMulMat4(a, b [16]float32) [16]float32 {
 	var out [16]float32
-	for c := 0; c < 4; c++ {
-		for r := 0; r < 4; r++ {
+	for c := range 4 {
+		for r := range 4 {
 			var sum float32
-			for k := 0; k < 4; k++ {
+			for k := range 4 {
 				sum += a[k*4+r] * b[c*4+k]
 			}
 			out[c*4+r] = sum

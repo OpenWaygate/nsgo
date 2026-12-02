@@ -69,7 +69,7 @@ func (s *surface) directTree(v objc.ID) {
 	v.Send(selSetNeedsLayout)
 	subs := v.Send(sel("subviews"))
 	n := objc.Send[uint](subs, sel("count"))
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		s.directTree(subs.Send(sel("objectAtIndex:"), i))
 	}
 }

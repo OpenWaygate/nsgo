@@ -4,6 +4,7 @@ package web
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"strings"
 
@@ -123,9 +124,7 @@ func (s *surface) setKeyframes(v *view, a driver.KeyframeAnimation) {
 	}
 	v.running = append(v.running, v.el.Call("animate", moves, timing))
 	fade := map[string]any{"composite": "add"}
-	for k, x := range timing {
-		fade[k] = x
-	}
+	maps.Copy(fade, timing)
 	v.running = append(v.running, v.el.Call("animate", fades, fade))
 }
 

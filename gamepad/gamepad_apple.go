@@ -284,7 +284,7 @@ func (a *appleSource) Poll() []driver.GamepadState {
 	n := objc.Send[uint](arr, selCount)
 	seen := make(map[objc.ID]bool, n)
 	controllers := make([]objc.ID, 0, n)
-	for i := uint(0); i < n; i++ {
+	for i := range n {
 		ctrl := arr.Send(selObjectAtIndex, i)
 		if ctrl == 0 {
 			continue

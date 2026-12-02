@@ -705,7 +705,7 @@ func (b *webgl2Backend) execCopy(cp driver.GPUCopyOp) {
 		gl.Call("bindFramebuffer", int(glReadFramebuffer), rfbo)
 		gl.Call("bindFramebuffer", int(glDrawFramebuffer), dfbo)
 		layers := max(cp.Layers, 1)
-		for l := uint32(0); l < layers; l++ {
+		for l := range layers {
 			srcLayer := cp.SrcTex.ArrayLayer + l
 			if src.desc.Dimension == driver.GPUDim3D {
 				srcLayer = cp.SrcTex.OriginZ + l
@@ -1054,10 +1054,7 @@ func (b *webgl2Backend) bindDrawState(
 		}
 		for _, a := range vbLayout.Attributes {
 			info := glVertexAttrInfo(a.Format)
-			ptrOff := int64(bvb.offset) + int64(a.Offset) + extraOff
-			if ptrOff < 0 {
-				ptrOff = 0
-			}
+			ptrOff := max(int64(bvb.offset)+int64(a.Offset)+extraOff, 0)
 			gl.Call("enableVertexAttribArray", int(a.Location))
 			if info.Integer {
 				gl.Call("vertexAttribIPointer", int(a.Location), info.Components, int(info.GLType), int(vbLayout.Stride), int(ptrOff))

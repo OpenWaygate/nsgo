@@ -61,8 +61,7 @@ func Run(m Manifest) int {
 				return errors.New("the uninstaller does not take installation options")
 			}
 			err := temporaryUninstaller(self, filepath.Dir(self), o.silent, o.language)
-			var exit *exec.ExitError
-			if errors.As(err, &exit) {
+			if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 				code = exit.ExitCode()
 				return nil
 			}

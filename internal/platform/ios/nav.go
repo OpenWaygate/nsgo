@@ -715,8 +715,8 @@ func (s *surface) symbolItems(v *view, c *driver.ScreenConfig) objc.ID {
 	class := objc.ID(apple.Class("UIBarButtonItem"))
 	array := objc.ID(apple.Class("NSMutableArray")).Send(selNew)
 	lines := strings.Split(c.RightSymbols, "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		name, label, _ := strings.Cut(lines[i], "\t")
+	for i, line := range slices.Backward(lines) {
+		name, label, _ := strings.Cut(line, "\t")
 		image := objc.ID(apple.Class("UIImage")).Send(sel("systemImageNamed:"), apple.NSString(name))
 		const plain = 0
 		item := class.Send(selAlloc).Send(sel("initWithImage:style:target:action:"), image, plain, v.native, selHeaderItem)
@@ -996,8 +996,8 @@ func (s *surface) touchStack(stack *view) {
 // topScreen returns the last screen of stack the core shows.
 func (s *surface) topScreen(stack *view) *view {
 	subs := apple.Subviews(stack.children())
-	for i := len(subs) - 1; i >= 0; i-- {
-		if v := views[subs[i]]; v != nil && v.bar != nil && !v.style.Hidden {
+	for _, sub := range slices.Backward(subs) {
+		if v := views[sub]; v != nil && v.bar != nil && !v.style.Hidden {
 			return v
 		}
 	}
@@ -1445,8 +1445,7 @@ func (s *surface) orientations() uint {
 }
 
 func (s *surface) modalOrientations() uint {
-	for i := len(s.oriented) - 1; i >= 0; i-- {
-		v := s.oriented[i]
+	for _, v := range slices.Backward(s.oriented) {
 		if s.views[v.id] != v || (v.sheet == nil && !v.presented) || (v.sheet != nil && v.sheet.gone) {
 			continue
 		}

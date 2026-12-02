@@ -139,7 +139,7 @@ const authCloseMessage = "nsgo-auth-close"
 const authRelayWait = 10 * time.Second
 
 func authRedirectMatches(href, redirect string) bool {
-	base := strings.SplitN(strings.SplitN(href, "#", 2)[0], "?", 2)[0]
+	base, _, _ := strings.Cut(strings.SplitN(href, "#", 2)[0], "?")
 	redirect = strings.SplitN(strings.SplitN(redirect, "#", 2)[0], "?", 2)[0]
 	return base != "" && base == redirect
 }

@@ -4,6 +4,7 @@ package web
 
 import (
 	"math"
+	"slices"
 	"syscall/js"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -127,10 +128,8 @@ func (s *surface) listenGestures(ls *listeners) {
 func (s *surface) gestureView(el js.Value, kinds ...driver.EventKind) *view {
 	for ; el.Truthy() && !el.Equal(s.host); el = el.Get("parentElement") {
 		if v := s.viewOf(el); v != nil {
-			for _, k := range kinds {
-				if v.events.Has(k) {
-					return v
-				}
+			if slices.ContainsFunc(kinds, v.events.Has) {
+				return v
 			}
 		}
 	}

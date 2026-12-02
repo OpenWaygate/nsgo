@@ -247,8 +247,7 @@ func TestRestrictedWebViewNavigationGrants(t *testing.T) {
 					mu.Unlock()
 				},
 				OnError: func(err error) {
-					var we *core.WebError
-					if errors.As(err, &we) {
+					if we, ok := errors.AsType[*core.WebError](err); ok {
 						mu.Lock()
 						webErrors = append(webErrors, we)
 						mu.Unlock()

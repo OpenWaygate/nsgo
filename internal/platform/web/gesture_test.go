@@ -50,7 +50,7 @@ func TestTouchAction(t *testing.T) {
 			}
 			css := string(tc.v.feelCSS(nil))
 			gotCSS := ""
-			for _, d := range strings.Split(css, ";") {
+			for d := range strings.SplitSeq(css, ";") {
 				if name, value, ok := strings.Cut(d, ":"); ok && name == "touch-action" {
 					gotCSS = value
 				}

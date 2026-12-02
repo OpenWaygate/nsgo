@@ -331,10 +331,8 @@ func (w *window) scrollAnimated(v *view, offset driver.Point) {
 
 // animate ticks v's animations each frame until they end.
 func (w *window) animate(v *view) {
-	for _, a := range w.animating {
-		if a == v {
-			return
-		}
+	if slices.Contains(w.animating, v) {
+		return
 	}
 	w.animating = append(w.animating, v)
 	w.startClock()

@@ -978,10 +978,7 @@ func blendOver32(dst []byte, src uint32) {
 func clampLanes64(v uint64) uint64 {
 	var out uint64
 	for shift := uint(0); shift < 64; shift += 16 {
-		c := (v >> shift) & 0xffff
-		if c > 255 {
-			c = 255
-		}
+		c := min((v>>shift)&0xffff, 255)
 		out |= c << shift
 	}
 	return out

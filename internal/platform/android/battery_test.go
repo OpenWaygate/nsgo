@@ -93,17 +93,15 @@ func TestWatchBatteryPollAndConcurrentUpdates(t *testing.T) {
 	})
 
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for i := 0; i < 40; i++ {
+	wg.Go(func() {
+		for i := range 40 {
 			s.envMu.Lock()
 			s.env.Dark = i%2 == 0
 			_ = s.env
 			s.envMu.Unlock()
 			time.Sleep(time.Millisecond)
 		}
-	}()
+	})
 	wg.Wait()
 
 	stop()

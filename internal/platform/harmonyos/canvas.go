@@ -312,21 +312,21 @@ func meshSeams(vertices []driver.CanvasVertex) []int {
 	}
 	n := len(vertices) / 3
 	shared := map[edge]int{}
-	for t := 0; t < n; t++ {
+	for t := range n {
 		if triangleAlpha(vertices[3*t:3*t+3]) < 1 {
 			continue
 		}
-		for k := 0; k < 3; k++ {
+		for k := range 3 {
 			shared[edgeOf(t, k)]++
 		}
 	}
 	var out []int
-	for t := 0; t < n; t++ {
+	for t := range n {
 		if triangleAlpha(vertices[3*t:3*t+3]) < 1 {
 			continue
 		}
 		mask := 0
-		for k := 0; k < 3; k++ {
+		for k := range 3 {
 			if shared[edgeOf(t, k)] > 1 {
 				mask |= 1 << k
 			}

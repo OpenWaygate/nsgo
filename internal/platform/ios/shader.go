@@ -3,6 +3,8 @@
 package ios
 
 import (
+	"slices"
+
 	"github.com/nsgo-dev/nsgo/internal/driver"
 	"github.com/nsgo-dev/nsgo/internal/platform/apple"
 )
@@ -60,10 +62,8 @@ func (s *surface) shadeLater(v *view) {
 	if v.shader == nil && s.effects.Get(v) == nil {
 		return
 	}
-	for _, w := range s.shading {
-		if w == v {
-			return
-		}
+	if slices.Contains(s.shading, v) {
+		return
 	}
 	s.shading = append(s.shading, v)
 	if len(s.shading) == 1 {

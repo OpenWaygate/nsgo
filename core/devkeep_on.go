@@ -126,8 +126,7 @@ func canKeepNavType(t reflect.Type, seen map[reflect.Type]bool) bool {
 			return true
 		}
 		exported := 0
-		for i := range t.NumField() {
-			f := t.Field(i)
+		for f := range t.Fields() {
 			if !f.IsExported() {
 				continue
 			}
