@@ -1588,8 +1588,8 @@ func (p *mdParser) resolveDelimiters(toks []inlineToken) {
 		if toks[i].canClose {
 			for toks[i].count > 0 {
 				matched := -1
-				for s := len(stack) - 1; s >= 0; s-- {
-					oi := stack[s].idx
+				for s, entry := range slices.Backward(stack) {
+					oi := entry.idx
 					o := &toks[oi]
 					if o.count == 0 || !o.canOpen || o.ch != toks[i].ch {
 						continue

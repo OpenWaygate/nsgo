@@ -544,8 +544,8 @@ func closeMarkers(text string) string {
 		var opened []string
 		for _, token := range markerTokens(b, n) {
 			at := -1
-			for k := len(stack) - 1; k >= 0; k-- {
-				if stack[k].token == token {
+			for k, m := range slices.Backward(stack) {
+				if m.token == token {
 					at = k
 					break
 				}
@@ -558,8 +558,8 @@ func closeMarkers(text string) string {
 			}
 		}
 		// Opening `***`: the strong outside, the emphasis inside.
-		for k := len(opened) - 1; k >= 0; k-- {
-			stack = append(stack, marker{opened[k], i})
+		for _, token := range slices.Backward(opened) {
+			stack = append(stack, marker{token, i})
 		}
 		i += n
 	}
@@ -590,8 +590,8 @@ func closeMarkers(text string) string {
 		return out
 	}
 	out = strings.TrimRightFunc(out, unicode.IsSpace) + strings.Repeat("`", codeCloser)
-	for k := len(stack) - 1; k >= 0; k-- {
-		out += stack[k].token
+	for _, m := range slices.Backward(stack) {
+		out += m.token
 	}
 	return out
 }
