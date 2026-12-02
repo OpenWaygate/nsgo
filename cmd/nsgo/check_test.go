@@ -57,6 +57,41 @@ var _ surface = (*testSurface)(nil)
 	}
 }
 
+func TestCheckTargetGuardsRepositoryWithGoFix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("cross-checks with go fix")
+	}
+	p := checkFixture(t)
+	writeFiles(t, p.Dir, map[string]string{
+		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
+		"main.go": `package fixture
+
+var AnyValue interface{}
+`,
+		"internal/dev/dev.go": "package dev\n",
+		"nsgotest/test.go":    "package nsgotest\n",
+		"internal/platform/linux/host.go": `//go:build linux && (nsgotest || nsgoautomation)
+
+package linux
+
+var HostOK = true
+`,
+	})
+	err := checkTargets(t.Context(), p, "linux_x64", 0)
+	if err == nil || !strings.Contains(err.Error(), "go fix:") || !strings.Contains(err.Error(), "any") {
+		t.Fatalf("unmodernized repository code passed the target check: %v", err)
+	}
+	writeFiles(t, p.Dir, map[string]string{
+		"main.go": `package fixture
+
+var AnyValue any
+`,
+	})
+	if err := checkTargets(t.Context(), p, "linux_x64", 0); err != nil {
+		t.Fatalf("modernized repository code failed the target check: %v", err)
+	}
+}
+
 // missingXcode also exercises a Mac whose selected Xcode has no mobile SDKs. The go command remains real, so the tests verify cross-target vetting.
 func missingXcode(t *testing.T) {
 	checkXcrun(t, "echo 'Xcode SDK unavailable' >&2\nexit 1\n")

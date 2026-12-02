@@ -105,6 +105,16 @@ func checkHost(ctx context.Context, p *project, jobs int) error {
 			return err
 		}
 		s.done("vetted the dev client", "")
+		s = begin("checking go fix")
+		if err := goToolWithTags(ctx, p, nil, nil, fixArgs(jobs, "./...")...); err != nil {
+			s.fail()
+			return err
+		}
+		if err := goToolWithTags(ctx, p, nil, []string{"nsgodev"}, fixArgs(jobs, ".", "./internal/dev")...); err != nil {
+			s.fail()
+			return err
+		}
+		s.done("checked go fix", "")
 	}
 	return nil
 }
@@ -117,6 +127,15 @@ func vetAutomation(ctx context.Context, p *project, env []string, jobs int, plat
 // vetArgs is go vet's arguments for patterns, with -p jobs when jobs is above 0.
 func vetArgs(jobs int, patterns ...string) []string {
 	args := []string{"vet"}
+	if jobs > 0 {
+		args = append(args, "-p", strconv.Itoa(jobs))
+	}
+	return append(args, patterns...)
+}
+
+// fixArgs is go fix's arguments for checking modernization without modifying files, with -p jobs when jobs is above 0.
+func fixArgs(jobs int, patterns ...string) []string {
+	args := []string{"fix", "-diff"}
 	if jobs > 0 {
 		args = append(args, "-p", strconv.Itoa(jobs))
 	}
@@ -247,6 +266,16 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev"}), vetArgs(jobs, ".", "./internal/dev", "./internal/devtools", "./internal/backend")...)
 				if err != nil {
 					err = fmt.Errorf("dev client: %w", err)
+				}
+			}
+			if err == nil && repository {
+				// Guard every checked target with go fix -diff so modernization regressions fail check.
+				err = goToolWithTags(ctx, p, env, targetTags(name), fixArgs(jobs, "./...")...)
+				if err == nil {
+					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), fixArgs(jobs, "./internal/platform/...")...)
+				}
+				if err != nil {
+					err = fmt.Errorf("go fix: %w", err)
 				}
 			}
 			if err != nil {
@@ -607,12 +636,16 @@ func goToolWithTags(ctx context.Context, p *project, env, extra []string, args .
 		return err
 	}
 	args = append(append([]string{args[0]}, tagsArgs(tags)...), args[1:]...)
-	if args[0] == "vet" {
+	if args[0] == "vet" || args[0] == "fix" {
 		if slices.Contains(extra, "nsgominiprogram") {
 			env, err = miniProgramJSONEnv(ctx, p.Dir, env)
 		} else {
-			// Include test dependencies and leave package load errors to vet.
-			env, err = smallJSON(ctx, p.Dir, env, append([]string{"-e", "-test"}, args[1:]...)...)
+			// Include test dependencies and leave package load errors to vet or fix.
+			listArgs := append([]string{"-e", "-test"}, args[1:]...)
+			if args[0] == "fix" {
+				listArgs = slices.DeleteFunc(listArgs, func(a string) bool { return a == "-diff" })
+			}
+			env, err = smallJSON(ctx, p.Dir, env, listArgs...)
 		}
 		if err != nil {
 			return err
