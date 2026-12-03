@@ -81,6 +81,9 @@ var HostOK = true
 	if err == nil || !strings.Contains(err.Error(), "go fix:") || !strings.Contains(err.Error(), "any") {
 		t.Fatalf("unmodernized repository code passed the target check: %v", err)
 	}
+	if !strings.Contains(err.Error(), "with: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go fix ./...") {
+		t.Fatalf("the failure does not name the command that applies the fix: %v", err)
+	}
 	writeFiles(t, p.Dir, map[string]string{
 		"main.go": `package fixture
 
@@ -89,6 +92,14 @@ var AnyValue any
 	})
 	if err := checkTargets(t.Context(), p, "linux_x64", 0); err != nil {
 		t.Fatalf("modernized repository code failed the target check: %v", err)
+	}
+}
+
+func TestFixCommand(t *testing.T) {
+	got := fixCommand([]string{"GOOS=ios", "CGO_CFLAGS=-isysroot /SDKs/iPhone OS.sdk"}, []string{"fix", "-tags", "a,b", "-diff", "-p", "4", "./..."})
+	want := `GOOS=ios 'CGO_CFLAGS=-isysroot /SDKs/iPhone OS.sdk' go fix -tags a,b ./...`
+	if got != want {
+		t.Fatalf("fixCommand = %s, want %s", got, want)
 	}
 }
 

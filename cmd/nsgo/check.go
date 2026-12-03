@@ -636,6 +636,7 @@ func goToolWithTags(ctx context.Context, p *project, env, extra []string, args .
 		return err
 	}
 	args = append(append([]string{args[0]}, tagsArgs(tags)...), args[1:]...)
+	given := env
 	if args[0] == "vet" || args[0] == "fix" {
 		if slices.Contains(extra, "nsgominiprogram") {
 			env, err = miniProgramJSONEnv(ctx, p.Dir, env)
@@ -651,5 +652,36 @@ func goToolWithTags(ctx context.Context, p *project, env, extra []string, args .
 			return err
 		}
 	}
-	return goTool(ctx, p.Dir, env, args...)
+	err = goTool(ctx, p.Dir, env, args...)
+	if err != nil && args[0] == "fix" {
+		return fmt.Errorf("%w\napply it at the module's root with: %s", err, fixCommand(given, args))
+	}
+	return err
+}
+
+// fixCommand is the shell command that applies what go fix -diff args reports, in env.
+func fixCommand(env, args []string) string {
+	words := slices.Clone(env)
+	words = append(words, "go")
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-diff":
+			continue
+		case "-p":
+			i++
+			continue
+		}
+		words = append(words, args[i])
+	}
+	for i, w := range words {
+		if strings.ContainsFunc(w, unsafeInShell) {
+			words[i] = "'" + strings.ReplaceAll(w, "'", `'\''`) + "'"
+		}
+	}
+	return strings.Join(words, " ")
+}
+
+// unsafeInShell reports whether r needs quoting in a POSIX shell word.
+func unsafeInShell(r rune) bool {
+	return !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_=./,:+@%", r)
 }
