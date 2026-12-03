@@ -467,7 +467,7 @@ func TestCatalogInternalVisibility(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p := &project{Config: projectcfg.Config{Dir: dir}}
+	p := &project{Dir: dir}
 	p.I18n.Dir, p.I18n.Source = filepath.Join(dir, appDir), "en"
 	pkgs := []goPackage{
 		{importPath: modulePath + "/" + appDir, dir: p.I18n.Dir, main: true},

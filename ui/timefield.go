@@ -40,5 +40,5 @@ func (t TimeField) Render(cx *core.Scope) core.Node {
 	box, look, segment, segmentLook := timeBox(cx)
 	return base.TimeField{Value: t.Value, DefaultValue: t.DefaultValue, Precision: t.Precision, HourCycle: t.HourCycle, Disabled: t.Disabled,
 		OnChange: t.OnChange, Label: t.Label, TestID: t.TestID, Style: box.Merge(t.Style), StyleFunc: look,
-		SegmentLook: base.SegmentLook{SegmentStyle: segment, SegmentStyleFunc: segmentLook, SeparatorStyle: TypeBody}}
+		SegmentStyle: segment, SegmentStyleFunc: segmentLook, SeparatorStyle: TypeBody}
 }

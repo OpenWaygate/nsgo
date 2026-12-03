@@ -294,7 +294,7 @@ func baseTimeFieldForm(cx *core.Scope, twelve *core.Signal[bool]) Form {
 				cycle = base.HourCycle12
 			}
 			return base.TimeField{HourCycle: cycle, Label: tr.PickerTime(), DefaultValue: &base.TimeOfDay{Hour: 9, Minute: 30},
-				Style: bareBox, StyleFunc: bareField(cx), SegmentLook: base.SegmentLook{SegmentClass: "px-1 rounded focus:bg-blue-500 focus:text-white"}}
+				Style: bareBox, StyleFunc: bareField(cx), SegmentClass: "px-1 rounded focus:bg-blue-500 focus:text-white"}
 		})
 	}}
 }

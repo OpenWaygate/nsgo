@@ -286,7 +286,7 @@ func TestCalendarUnavailableIsNotDisabled(t *testing.T) {
 // Min and Max stop the months and the keyboard.
 func TestCalendarStopsAtItsBounds(t *testing.T) {
 	app, day := calendarApp(t, Calendar{DefaultValue: DateValue{Start: date(2026, 3, 30)},
-		CalendarConfig: CalendarConfig{Min: date(2026, 3, 5), Max: date(2026, 4, 2)}},
+		Min: date(2026, 3, 5), Max: date(2026, 4, 2)},
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop}))
 	if app.Enabled("id:previous") || !app.Enabled("id:next") {
 		t.Error("Previous is enabled in Min's month or Next is not")
@@ -308,7 +308,7 @@ func TestCalendarStopsAtItsBounds(t *testing.T) {
 // with PageByVisible.
 func TestCalendarMonthIsTheApps(t *testing.T) {
 	var asked []time.Time
-	app, _ := calendarApp(t, Calendar{Month: func() time.Time { return date(2026, 5, 9) }, CalendarConfig: CalendarConfig{NumberOfMonths: 2, PageBy: CalendarPageByVisible},
+	app, _ := calendarApp(t, Calendar{Month: func() time.Time { return date(2026, 5, 9) }, NumberOfMonths: 2, PageBy: CalendarPageByVisible,
 		OnMonthChange: func(m time.Time, _ CalendarReason) { asked = append(asked, m) }})
 	app.Press("id:next")
 	if len(asked) != 1 || asked[0] != date(2026, 7, 1) {
@@ -383,11 +383,11 @@ func TestCalendarMirrorsRightToLeft(t *testing.T) {
 func TestCalendarTodayFollowsItsZone(t *testing.T) {
 	tokyo := time.FixedZone("JST", 9*60*60)
 	wall := func(a *nsgotest.App) { a.Clock.SetWallTime(time.Date(2026, 11, 16, 8, 0, 0, 0, tokyo)) }
-	app, day := calendarApp(t, Calendar{DefaultMonth: date(2026, 11, 1), CalendarConfig: CalendarConfig{TimeZone: time.UTC}}, wall)
+	app, day := calendarApp(t, Calendar{DefaultMonth: date(2026, 11, 1), TimeZone: time.UTC}, wall)
 	if got := cellText(app, day(date(2026, 11, 15))); got != "15t" {
 		t.Errorf("today in UTC shows %q", got)
 	}
-	app, day = calendarApp(t, Calendar{DefaultMonth: date(2026, 11, 1), CalendarConfig: CalendarConfig{Today: date(2026, 11, 3)}}, wall)
+	app, day = calendarApp(t, Calendar{DefaultMonth: date(2026, 11, 1), Today: date(2026, 11, 3)}, wall)
 	if got := cellText(app, day(date(2026, 11, 3))); got != "3t" {
 		t.Errorf("the app's today shows %q", got)
 	}

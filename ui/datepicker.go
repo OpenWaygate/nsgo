@@ -110,7 +110,7 @@ func (d DatePicker) Render(cx *core.Scope) core.Node {
 			return core.Style{Color: colors.Text(), Hover: &core.Style{Background: colors.Hover()}, Active: &core.Style{Background: colors.Pressed()}}
 		},
 		TimeStyle: core.Style{Margin: core.Edges{Top: 8}}, TimeFieldStyle: box, TimeFieldStyleFunc: look,
-		SegmentLook: base.SegmentLook{SegmentStyle: segment, SegmentStyleFunc: segmentLook, SeparatorStyle: TypeBody}, TimeFieldLabel: d.TimeLabel}
+		SegmentStyle: segment, SegmentStyleFunc: segmentLook, SeparatorStyle: TypeBody, TimeFieldLabel: d.TimeLabel}
 	if d.TimeLabel != "" {
 		b.TimeLabel = core.Text{Content: d.TimeLabel, Style: TypeBody, StyleFunc: Colored(colors.Muted)}
 	}

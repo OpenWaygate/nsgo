@@ -110,8 +110,8 @@ func lastNative(n *node) *node {
 	if n.deleted || n.hoist != nil {
 		return nil
 	}
-	for i := len(n.children) - 1; i >= 0; i-- {
-		if l := lastNative(n.children[i]); l != nil {
+	for _, v := range slices.Backward(n.children) {
+		if l := lastNative(v); l != nil {
 			return l
 		}
 	}
@@ -872,8 +872,7 @@ func (t *Tree) back() {
 	if len(t.backs) > 0 {
 		places = t.keyPlaces()
 	}
-	for i := len(t.backs) - 1; i >= 0; i-- {
-		b := t.backs[i]
+	for _, b := range slices.Backward(t.backs) {
 		if b.owner.Disposed() || !places.shows(b.owner, true) || !t.focusWithin(b.within) {
 			continue
 		}
@@ -909,8 +908,8 @@ func (t *Tree) backPreview() (moving, uncovered, scrim driver.NodeID) {
 	}
 	if host.kind != driver.KindModal {
 		places := t.keyPlaces()
-		for i := len(t.backs) - 1; i >= 0; i-- {
-			if b := t.backs[i]; !b.owner.Disposed() && places.shows(b.owner, true) && t.focusWithin(b.within) && t.backTakes(b) {
+		for _, b := range slices.Backward(t.backs) {
+			if !b.owner.Disposed() && places.shows(b.owner, true) && t.focusWithin(b.within) && t.backTakes(b) {
 				return t.handlerPreview(b)
 			}
 		}
@@ -963,8 +962,8 @@ func (t *Tree) peek(stack, below *node) {
 }
 
 func topModal(host *node) *node {
-	for i := len(host.hosted) - 1; i >= 0; i-- {
-		if n := host.hosted[i]; !n.deleted && n.kind == driver.KindModal && !n.hoist.dismissed && !hiddenIn(n) {
+	for _, n := range slices.Backward(host.hosted) {
+		if !n.deleted && n.kind == driver.KindModal && !n.hoist.dismissed && !hiddenIn(n) {
 			return n
 		}
 	}
@@ -983,8 +982,8 @@ func (t *Tree) topmostCancel(host *node) *node {
 
 // topOverlay returns the last overlay host hosts that listens for cancel.
 func (t *Tree) topOverlay(host *node) *node {
-	for i := len(host.hosted) - 1; i >= 0; i-- {
-		if n := host.hosted[i]; n.kind != driver.KindModal && t.listensForCancel(n) {
+	for _, n := range slices.Backward(host.hosted) {
+		if n.kind != driver.KindModal && t.listensForCancel(n) {
 			return n
 		}
 	}

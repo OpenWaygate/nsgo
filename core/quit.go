@@ -117,8 +117,7 @@ func (rt *runtime) requestQuit(forced bool, reply func(bool)) {
 	}
 	// A handler may dispose the owners of others, as closing a window does, so they run from a copy.
 	hs := slices.Clone(rt.quitRequests)
-	for i := len(hs) - 1; i >= 0; i-- {
-		h := hs[i]
+	for _, h := range slices.Backward(hs) {
 		if h.owner.Disposed() {
 			continue
 		}

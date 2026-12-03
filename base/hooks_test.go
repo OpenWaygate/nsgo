@@ -49,7 +49,7 @@ var partOf = map[string]func(core.Node) core.Node{
 	// The calendar's Tab stop is today's cell.
 	"CalendarCell": func(n core.Node) core.Node {
 		today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
-		return Calendar{Parts: true, CalendarConfig: CalendarConfig{Today: today}, DefaultMonth: today, Children: []core.Node{CalendarGrid{Cell: func(day func() CalendarDayState) core.Node {
+		return Calendar{Parts: true, Today: today, DefaultMonth: today, Children: []core.Node{CalendarGrid{Cell: func(day func() CalendarDayState) core.Node {
 			if day().Date == today {
 				return n
 			}
