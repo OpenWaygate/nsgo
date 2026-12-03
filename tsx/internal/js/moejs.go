@@ -393,7 +393,7 @@ func Caller(r *Runtime) (file string, line int, ok bool) {
 		return "", 0, false
 	}
 	stack := r.realm.StackTrace(engine.ObjectValue(r.realm.NewError(engine.KindError, "")))
-	for _, frame := range strings.Split(stack, "\n") {
+	for frame := range strings.SplitSeq(stack, "\n") {
 		m := position.FindStringSubmatch(frame)
 		if m == nil {
 			continue
