@@ -1108,9 +1108,13 @@ func (w *window) MountCommit(seq uint64, b *driver.MountBatch) {
 	_ = w.MountCommitErr(seq, b)
 }
 
+func (w *window) tracksWindowLoss() bool {
+	return !w.primary && !w.embedded && w.kind != driver.SurfaceTrayIcon
+}
+
 // MountCommitErr implements engine.SequencedFallibleMounter.
 func (w *window) MountCommitErr(seq uint64, b *driver.MountBatch) error {
-	if !w.primary && !w.embedded && w.kind != driver.SurfaceTrayIcon && w.windowLost.Load() && !isWindowDestroyBatch(b) {
+	if w.tracksWindowLoss() && w.windowLost.Load() && !isWindowDestroyBatch(b) {
 		var id uint32
 		if eng := w.surfaceEngine(); eng != nil {
 			id = eng.SurfaceID()
@@ -1246,7 +1250,7 @@ func (w *window) applyBatches() {
 				}
 				break
 			}
-			if !w.primary && !w.embedded && w.kind != driver.SurfaceTrayIcon && !w.closing.Load() && w.win == 0 && !isWindowDestroyBatch(b) {
+			if w.tracksWindowLoss() && !w.closing.Load() && w.win == 0 && !isWindowDestroyBatch(b) {
 				w.windowLost.Store(true)
 				for ; i < len(commits); i++ {
 					driver.ReleaseBatchDrawings(commits[i].Batch)

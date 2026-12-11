@@ -42,4 +42,16 @@ func TestLinuxBarrierCapabilitiesAndLostWindowMountErr(t *testing.T) {
 	if !isWindowDestroyBatch(destroy) {
 		t.Fatal("isWindowDestroyBatch did not recognize WindowDestroy")
 	}
+
+	// An embedded GTK4 view has primary=false and win=0; it must never be treated as a lost secondary window.
+	emb := &window{embedded: true}
+	if emb.tracksWindowLoss() {
+		t.Fatal("embedded view must not track secondary window loss")
+	}
+	emb.windowLost.Store(true)
+	// Pre-populate the batch queue so MountCommitErr does not call gIdleApply without GTK initialized.
+	emb.batches.PushCommit(1, &driver.MountBatch{})
+	if err := emb.MountCommitErr(2, &driver.MountBatch{}); err != nil {
+		t.Fatalf("MountCommitErr on embedded view = %v, want nil", err)
+	}
 }
