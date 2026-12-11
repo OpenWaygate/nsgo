@@ -253,8 +253,8 @@ func site(cx *core.Scope) core.Node {
 	host := func() string {
 		u := state.Get().URL
 		u = strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://")
-		if i := strings.Index(u, "/"); i >= 0 {
-			u = u[:i]
+		if host, _, ok := strings.Cut(u, "/"); ok {
+			u = host
 		}
 		if u == "" {
 			return "…"

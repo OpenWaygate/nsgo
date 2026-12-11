@@ -120,9 +120,7 @@ func TestPoolOSThreadAffinityUnderChurn(t *testing.T) {
 	var mismatch atomic.Int64
 
 	for w := range workers {
-		wg.Add(1)
-		go func(worker int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range iterations {
 				WithPool(func() {
 					startTID := pthreadSelf()
@@ -132,7 +130,7 @@ func TestPoolOSThreadAffinityUnderChurn(t *testing.T) {
 					}
 					// Allocate autoreleased Foundation objects while forcing
 					// goroutine scheduling churn and nested pools.
-					s := NSString(fmt.Sprintf("pool-worker-%d-iter-%d", worker, i))
+					s := NSString(fmt.Sprintf("pool-worker-%d-iter-%d", w, i))
 					runtime.Gosched()
 
 					// Channel round-trip forces this goroutine to park and resume;
@@ -151,14 +149,14 @@ func TestPoolOSThreadAffinityUnderChurn(t *testing.T) {
 					})
 
 					if got := GoString(s); !strings.HasPrefix(got, "pool-worker-") {
-						t.Errorf("worker %d iter %d: GoString corrupted = %q", worker, i, got)
+						t.Errorf("worker %d iter %d: GoString corrupted = %q", w, i, got)
 					}
 					if endTID := pthreadSelf(); endTID != startTID {
 						mismatch.Add(1)
 					}
 				})
 			}
-		}(w)
+		})
 	}
 	wg.Wait()
 	if n := mismatch.Load(); n != 0 {
@@ -204,9 +202,7 @@ func TestFFIStringLifetimeUnderAggressiveGC(t *testing.T) {
 	)
 	var wg sync.WaitGroup
 	for w := range workers {
-		wg.Add(1)
-		go func(worker int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range iterations {
 				// Heap-allocate a fresh non-constant string every iteration so
 				// KeepAlive in CFString is exercised against live GC sweeps.
@@ -215,16 +211,16 @@ func TestFFIStringLifetimeUnderAggressiveGC(t *testing.T) {
 				case 0:
 					input = ""
 				case 1:
-					input = fmt.Sprintf("ascii-worker-%d-iter-%d", worker, i)
+					input = fmt.Sprintf("ascii-worker-%d-iter-%d", w, i)
 				case 2:
-					input = fmt.Sprintf("utf8-日本語-🚀-%d-%d", worker, i)
+					input = fmt.Sprintf("utf8-日本語-🚀-%d-%d", w, i)
 				case 3:
-					input = strings.Repeat(fmt.Sprintf("%d:", (worker+i)%10), 256)
+					input = strings.Repeat(fmt.Sprintf("%d:", (w+i)%10), 256)
 				}
 
 				ref := CFString(input)
 				if ref == 0 {
-					t.Errorf("CFString returned 0 for worker %d iter %d", worker, i)
+					t.Errorf("CFString returned 0 for worker %d iter %d", w, i)
 					return
 				}
 				retained := Retain(ref)
@@ -254,7 +250,7 @@ func TestFFIStringLifetimeUnderAggressiveGC(t *testing.T) {
 					}
 				})
 			}
-		}(w)
+		})
 	}
 	wg.Wait()
 }
@@ -273,9 +269,7 @@ func TestFFIObjCBlockCallbackLifecycleUnderGC(t *testing.T) {
 	)
 	var wg sync.WaitGroup
 	for w := range workers {
-		wg.Add(1)
-		go func(worker int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range iterations {
 				WithPool(func() {
 					text := NSString("alpha\nbeta\ngamma\n")
@@ -294,11 +288,11 @@ func TestFFIObjCBlockCallbackLifecycleUnderGC(t *testing.T) {
 					text.Send(Sel("enumerateLinesUsingBlock:"), block)
 
 					if len(seen) != 2 || seen[0] != "alpha" || seen[1] != "beta" {
-						t.Errorf("worker %d iter %d: enumerated %v, want [alpha beta]", worker, i, seen)
+						t.Errorf("worker %d iter %d: enumerated %v, want [alpha beta]", w, i, seen)
 					}
 				})
 			}
-		}(w)
+		})
 	}
 	wg.Wait()
 }

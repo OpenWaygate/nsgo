@@ -222,7 +222,7 @@ func (d *document) Read(p []byte) (int, error) {
 		d.mu.Unlock()
 		return got, nil
 	}
-	if err == io.EOF {
+	if errors.Is(err, io.EOF) {
 		// The end, which the listing may not have said.
 		d.mu.Lock()
 		if d.size < 0 {
@@ -253,7 +253,7 @@ func (d *document) ReadAt(p []byte, off int64) (int, error) {
 		off += int64(got)
 		p = p[got:]
 		if err != nil {
-			if err == io.EOF && total > 0 {
+			if errors.Is(err, io.EOF) && total > 0 {
 				d.mu.Lock()
 				if d.size < 0 {
 					d.size = off

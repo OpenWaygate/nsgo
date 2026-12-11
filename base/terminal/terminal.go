@@ -6,6 +6,7 @@
 package terminal
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -224,7 +225,7 @@ func New(opts Options) (*Terminal, error) {
 	var err error
 	t.term, err = vt.NewTerminal(80, 24, vt.Effects{
 		WritePTY: func(p []byte) {
-			if t.in.pushKind(append([]byte(nil), p...), inputNormal) == pushRefused {
+			if t.in.pushKind(bytes.Clone(p), inputNormal) == pushRefused {
 				t.events.bells++
 			}
 		},
@@ -473,7 +474,7 @@ func (t *Terminal) write(p []byte) {
 	}
 	t.mu.Unlock()
 	if len(p) > 0 && t.opts.OnOutput != nil {
-		t.opts.OnOutput(append([]byte(nil), p...))
+		t.opts.OnOutput(bytes.Clone(p))
 	}
 	if ev.title && t.opts.OnTitle != nil {
 		t.opts.OnTitle(title)
@@ -712,7 +713,7 @@ func (t *Terminal) ClearScreen() bool {
 // was accepted; when the input queue is full, Send refuses data without
 // discarding earlier queued input and rings the bell.
 func (t *Terminal) Send(data []byte) bool {
-	res := t.in.pushKind(append([]byte(nil), data...), inputNormal)
+	res := t.in.pushKind(bytes.Clone(data), inputNormal)
 	if res == pushRefused {
 		t.notifyInputDropped()
 	}
@@ -788,7 +789,7 @@ func (t *Terminal) encodeKeyLocked(ev vt.KeyEvent) []byte {
 	if len(b) == 0 {
 		return nil
 	}
-	return append([]byte(nil), b...)
+	return bytes.Clone(b)
 }
 
 // Paste pastes text, bracketed when the program asks (mode 2004), so that

@@ -135,8 +135,7 @@ func (f ColorField) channel(cx *core.Scope, picker *colorState, channel ColorCha
 			return v, err == nil && isFinite(v)
 		},
 		Value: func() *float64 {
-			v := roundTo(picker.model.Get().channel(f.ColorSpace, channel), colorNumberDigits)
-			return &v
+			return new(roundTo(picker.model.Get().channel(f.ColorSpace, channel), colorNumberDigits))
 		},
 		OnChange: func(v *float64) {
 			if v != nil {

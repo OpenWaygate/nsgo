@@ -89,13 +89,10 @@ func watchBatteryPoll(interval time.Duration, changed func()) func() {
 			}
 		}
 	}()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			close(stop)
-			<-done
-		})
-	}
+	return sync.OnceFunc(func() {
+		close(stop)
+		<-done
+	})
 }
 
 // batteryChanged reports a new battery reading to the engine.

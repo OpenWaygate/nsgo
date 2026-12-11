@@ -1,6 +1,7 @@
 package android
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
@@ -699,7 +700,7 @@ func readGPUEvent(r *reader) (uint32, driver.Event) {
 		ge.Message = r.str()
 		pix := r.bytes()
 		if len(pix) > 0 {
-			ge.Pixels = append([]byte(nil), pix...)
+			ge.Pixels = bytes.Clone(pix)
 		}
 	case driver.GPUEventTextureSource:
 		ge.RequestID = r.u64()

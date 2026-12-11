@@ -10,6 +10,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,7 +21,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -146,7 +146,7 @@ func normalizePrivacyTokenList(values []string) []string {
 		seen[t] = true
 		out = append(out, t)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 
@@ -495,8 +495,7 @@ func (c *appleWebClient) createAppDataUsage(ctx context.Context, appID string, t
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, fmt.Errorf("decode created appDataUsage: %w", err)
 	}
-	u := decodeAppDataUsage(payload.Data)
-	return &u, nil
+	return new(decodeAppDataUsage(payload.Data)), nil
 }
 
 func (c *appleWebClient) updateAppDataUsage(ctx context.Context, usageID string, tuple appPrivacyTuple) (*appDataUsage, error) {
@@ -517,8 +516,7 @@ func (c *appleWebClient) updateAppDataUsage(ctx context.Context, usageID string,
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, fmt.Errorf("decode updated appDataUsage: %w", err)
 	}
-	u := decodeAppDataUsage(payload.Data)
-	return &u, nil
+	return new(decodeAppDataUsage(payload.Data)), nil
 }
 
 func (c *appleWebClient) deleteAppDataUsage(ctx context.Context, usageID string) error {
@@ -602,7 +600,7 @@ func validatePrivacyLiveCatalog(desired map[string]appPrivacyTuple, catalog appD
 		}
 	}
 	if len(problems) > 0 {
-		sort.Strings(problems)
+		slices.Sort(problems)
 		return fmt.Errorf("App Privacy declaration references unsupported Apple catalog tokens: %s", strings.Join(problems, ", "))
 	}
 	return nil
@@ -658,7 +656,7 @@ func planAppPrivacy(appID string, desired map[string]appPrivacyTuple, remoteUsag
 		remote[key] = bucket
 	}
 	for k, b := range remote {
-		sort.Strings(b.UsageIDs)
+		slices.Sort(b.UsageIDs)
 		remote[k] = b
 	}
 
@@ -697,12 +695,9 @@ func planAppPrivacy(appID string, desired map[string]appPrivacyTuple, remoteUsag
 		}
 	}
 
-	sort.Slice(adds, func(i, j int) bool { return adds[i].Key < adds[j].Key })
-	sort.Slice(deletes, func(i, j int) bool {
-		if deletes[i].Key == deletes[j].Key {
-			return deletes[i].UsageID < deletes[j].UsageID
-		}
-		return deletes[i].Key < deletes[j].Key
+	slices.SortFunc(adds, func(a, b appPrivacyChange) int { return cmp.Compare(a.Key, b.Key) })
+	slices.SortFunc(deletes, func(a, b appPrivacyChange) int {
+		return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.UsageID, b.UsageID))
 	})
 
 	updates, adds, deletes := pairPrivacyUpdates(adds, deletes)

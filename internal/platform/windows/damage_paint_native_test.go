@@ -506,9 +506,7 @@ func TestPartialRedrawOverGlassMatchesWholeFrame(t *testing.T) {
 					if d < 0 {
 						d = -d
 					}
-					if d > maxDelta {
-						maxDelta = d
-					}
+					maxDelta = max(maxDelta, d)
 					if d > 2 {
 						diff++
 					}

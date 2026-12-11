@@ -109,8 +109,7 @@ type CommitMetrics struct {
 }
 
 func ptr(v float64) *float64 {
-	r := round3(v)
-	return &r
+	return new(round3(v))
 }
 
 func round3(v float64) float64 {
@@ -208,9 +207,7 @@ func maxOf(samples []float64) *float64 {
 	}
 	m := samples[0]
 	for _, v := range samples[1:] {
-		if v > m {
-			m = v
-		}
+		m = max(m, v)
 	}
 	return ptr(m)
 }

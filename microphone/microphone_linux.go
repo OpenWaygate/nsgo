@@ -226,13 +226,10 @@ func CaptureFrom(device string, rate int, samples func([]int16)) (*Stream, error
 	if err != nil {
 		return nil, err
 	}
-	var once sync.Once
-	stop := func() {
-		once.Do(func() {
-			sess.stop()
-			end()
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		sess.stop()
+		end()
+	})
 	return &Stream{stop: stop, ended: ended}, nil
 }
 
@@ -480,20 +477,17 @@ func openPulseCaptureWith(ops pulseOps, rate, channels int, onSamples func([]int
 		}
 	}()
 
-	var stopOnce sync.Once
-	stop := func() {
-		stopOnce.Do(func() {
-			stopped.Store(true)
-			wakeMu.Lock()
-			if !closed {
-				ops.mainloopLock(ml)
-				ops.mainloopSignal(ml, 0)
-				ops.mainloopUnlock(ml)
-			}
-			wakeMu.Unlock()
-			<-done
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		stopped.Store(true)
+		wakeMu.Lock()
+		if !closed {
+			ops.mainloopLock(ml)
+			ops.mainloopSignal(ml, 0)
+			ops.mainloopUnlock(ml)
+		}
+		wakeMu.Unlock()
+		<-done
+	})
 	return &captureSession{rate: rate, channels: channels, stop: stop}, nil
 }
 
@@ -574,13 +568,10 @@ func openALSACaptureWith(ops alsaOps, rate, channels int, onSamples func([]int16
 		}
 	}()
 
-	var stopOnce sync.Once
-	stop := func() {
-		stopOnce.Do(func() {
-			stopped.Store(true)
-			<-done
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		stopped.Store(true)
+		<-done
+	})
 	return &captureSession{rate: rate, channels: channels, stop: stop}, nil
 }
 

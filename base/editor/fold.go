@@ -1,6 +1,9 @@
 package editor
 
-import "sort"
+import (
+	"cmp"
+	"slices"
+)
 
 // foldRange is lines start to end: a fold shows start and hides the rest.
 type foldRange struct{ start, end int }
@@ -41,7 +44,7 @@ func indentFolds(r *rope, tab int) []foldRange {
 		last = i
 	}
 	closeTo(-1)
-	sort.Slice(out, func(i, j int) bool { return out[i].start < out[j].start })
+	slices.SortFunc(out, func(a, b foldRange) int { return cmp.Compare(a.start, b.start) })
 	return out
 }
 
@@ -86,12 +89,12 @@ func outermost(all []foldRange) []foldRange {
 	if len(all) <= 1 {
 		return all
 	}
-	sorted := append([]foldRange(nil), all...)
-	sort.Slice(sorted, func(i, j int) bool {
-		if sorted[i].start != sorted[j].start {
-			return sorted[i].start < sorted[j].start
-		}
-		return sorted[i].end > sorted[j].end
+	sorted := slices.Clone(all)
+	slices.SortFunc(sorted, func(a, b foldRange) int {
+		return cmp.Or(
+			cmp.Compare(a.start, b.start),
+			cmp.Compare(b.end, a.end),
+		)
 	})
 	var out []foldRange
 	for _, f := range sorted {

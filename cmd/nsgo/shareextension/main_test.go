@@ -342,8 +342,7 @@ func TestNativeSilentProviderTimesOut(t *testing.T) {
 	})
 	select {
 	case err := <-done:
-		var c cancelled
-		if !errors.As(err, &c) || c.code != 256 || !strings.Contains(c.text, errTimedOut.Error()) {
+		if c, ok := errors.AsType[cancelled](err); !ok || c.code != 256 || !strings.Contains(c.text, errTimedOut.Error()) {
 			t.Fatalf("request ended with %v, want a cancellation for the provider's timeout", err)
 		}
 	case <-time.After(10 * time.Second):

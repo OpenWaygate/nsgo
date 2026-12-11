@@ -182,9 +182,9 @@ func parseDiffArg(arg string) (diffArg, error) {
 	target := arg
 	var version string
 	var hasVersion bool
-	if idx := strings.LastIndex(arg, "@"); idx > 0 {
-		target = arg[:idx]
-		version = arg[idx+1:]
+	if before, after, ok := strings.CutLast(arg, "@"); ok && before != "" {
+		target = before
+		version = after
 		hasVersion = true
 		if err := validateDiffVersionQuery(arg, version); err != nil {
 			return diffArg{}, err

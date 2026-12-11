@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"cmp"
 	"slices"
 	"sort"
 	"unicode/utf8"
@@ -89,7 +90,7 @@ func (e *ed) shapesIn(line int) []shape {
 	for _, s := range hidden {
 		out = append(out, shape{from: s.a, to: s.b, hidden: true})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].from < out[j].from })
+	slices.SortFunc(out, func(a, b shape) int { return cmp.Compare(a.from, b.from) })
 	return out
 }
 
@@ -98,7 +99,7 @@ func mergeByteSpans(list []byteSpan) []byteSpan {
 	if len(list) == 0 {
 		return nil
 	}
-	sort.Slice(list, func(i, j int) bool { return list[i].a < list[j].a })
+	slices.SortFunc(list, func(a, b byteSpan) int { return cmp.Compare(a.a, b.a) })
 	out := []byteSpan{list[0]}
 	for _, s := range list[1:] {
 		last := &out[len(out)-1]
@@ -117,7 +118,7 @@ func mergeReplSpans(list []replSpan) []replSpan {
 	if len(list) == 0 {
 		return nil
 	}
-	sort.SliceStable(list, func(i, j int) bool { return list[i].a < list[j].a })
+	slices.SortStableFunc(list, func(a, b replSpan) int { return cmp.Compare(a.a, b.a) })
 	out := []replSpan{list[0]}
 	for _, s := range list[1:] {
 		last := &out[len(out)-1]

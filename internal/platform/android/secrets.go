@@ -3,6 +3,7 @@
 package android
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"sync"
@@ -81,7 +82,7 @@ func (s *surface) secretReply(r *reader) {
 	n := r.u32()
 	a := secretAnswer{err: r.str()}
 	a.found = r.byte() != 0
-	a.value = append([]byte(nil), r.bytes()...)
+	a.value = bytes.Clone(r.bytes())
 	w := &s.secrets
 	w.mu.Lock()
 	ch := w.waiting[n]

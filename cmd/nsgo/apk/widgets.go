@@ -237,10 +237,11 @@ func parseLayoutSize(s string) (uint32, error) {
 // parseDP encodes the integral dp dimensions used by provider metadata as an
 // Android complex value, with radix 23.0 and unit DIP.
 func parseDP(s string) (uint32, error) {
-	if !strings.HasSuffix(s, "dp") {
+	raw, ok := strings.CutSuffix(s, "dp")
+	if !ok {
 		return 0, fmt.Errorf("%q is not an integral dp dimension", s)
 	}
-	n, err := strconv.ParseUint(strings.TrimSuffix(s, "dp"), 10, 23)
+	n, err := strconv.ParseUint(raw, 10, 23)
 	if err != nil {
 		return 0, err
 	}

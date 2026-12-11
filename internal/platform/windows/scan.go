@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"bytes"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -628,7 +629,7 @@ func (sc *shownScanner) onFrameArrived() {
 		return
 	}
 	sc.lastScan.Store(now)
-	decodeBuf := append([]byte(nil), packed...)
+	decodeBuf := bytes.Clone(packed)
 	go func() {
 		defer sc.reading.Store(false)
 		code := codescan.DecodeBGRA(decodeBuf, int(w), int(h), int(w)*4, sc.req)

@@ -207,15 +207,12 @@ func (w *windowsSource) Watch(onChange func()) func() {
 		}()
 		stopXInput = func() { close(done) }
 	}
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			if stopXInput != nil {
-				stopXInput()
-			}
-			stopHID()
-		})
-	}
+	return sync.OnceFunc(func() {
+		if stopXInput != nil {
+			stopXInput()
+		}
+		stopHID()
+	})
 }
 
 func (w *windowsSource) Rumble(id int, lowFreq, highFreq float32, duration time.Duration) {

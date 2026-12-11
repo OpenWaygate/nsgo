@@ -161,15 +161,12 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 	}
 	var bctx struct{ BrowserContextID string }
 	json.Unmarshal(raw, &bctx)
-	var cleanOnce sync.Once
-	cleanup := func() {
-		cleanOnce.Do(func() {
-			b.mu.Lock()
-			b.on = nil
-			b.mu.Unlock()
-			b.call("", "Target.disposeBrowserContext", map[string]any{"browserContextId": bctx.BrowserContextID})
-		})
-	}
+	cleanup := sync.OnceFunc(func() {
+		b.mu.Lock()
+		b.on = nil
+		b.mu.Unlock()
+		b.call("", "Target.disposeBrowserContext", map[string]any{"browserContextId": bctx.BrowserContextID})
+	})
 	raw, err = b.call("", "Target.createTarget", map[string]any{"url": "about:blank", "browserContextId": bctx.BrowserContextID})
 	if err != nil {
 		cleanup()

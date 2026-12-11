@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"slices"
 	"strconv"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -99,11 +100,7 @@ func (s Select[T]) render(cx *core.Scope, compact bool) core.Node {
 		options := options()
 		if s.Value != nil {
 			v := s.Value()
-			for i, o := range options {
-				if o.Value == v {
-					return i
-				}
-			}
+			return slices.IndexFunc(options, func(o Option[T]) bool { return o.Value == v })
 		}
 		return -1
 	})
@@ -135,8 +132,7 @@ func (s Select[T]) render(cx *core.Scope, compact bool) core.Node {
 	b := base.Select{Items: optionItemsFunc(options), Disabled: s.Disabled, Presentation: present, Open: open.Get, OnOpenChange: func(v bool, _ base.Reason) { open.Set(v) },
 		Value: func() *string {
 			if i := chosen.Get(); i >= 0 {
-				v := strconv.Itoa(i)
-				return &v
+				return new(strconv.Itoa(i))
 			}
 			return nil
 		},

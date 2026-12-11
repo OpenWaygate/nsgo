@@ -4,6 +4,7 @@ package windows
 
 import (
 	"encoding/json"
+	"maps"
 	"strconv"
 	"unsafe"
 
@@ -54,11 +55,9 @@ func (wv *webView) readHistory(done func(*webHistorySnapshot)) {
 		for _, entry := range history.Entries {
 			live[entry.ID] = true
 		}
-		for id := range wv.ownEntries {
-			if !live[id] {
-				delete(wv.ownEntries, id)
-			}
-		}
+		maps.DeleteFunc(wv.ownEntries, func(id int, _ *driver.WebSource) bool {
+			return !live[id]
+		})
 		done(&history)
 	})
 }

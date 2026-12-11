@@ -83,13 +83,9 @@ func measureLimited(text string, style driver.TextStyle, maxLines int, ellipsize
 		if limitH > 0 && ell.Height > limitH+0.5 {
 			return driver.Size{Width: maxWidth, Height: limitH}
 		}
-		if ell.Width > maxWidth {
-			ell.Width = maxWidth
-		}
+		ell.Width = min(ell.Width, maxWidth)
 		return ell
 	}
-	if s.Width > maxWidth {
-		s.Width = maxWidth
-	}
+	s.Width = min(s.Width, maxWidth)
 	return s
 }

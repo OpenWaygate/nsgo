@@ -251,8 +251,8 @@ func (r pinned) download(ctx context.Context, path string) (retry bool, err erro
 			return false, err
 		}
 		// Filesystem failures from writing the temporary file are not transport errors.
-		var fileErr *os.PathError
-		return !errors.As(err, &fileErr) && transientPinTransport(err), err
+		_, ok := errors.AsType[*os.PathError](err)
+		return !ok && transientPinTransport(err), err
 	}
 	if closeErr != nil {
 		return false, closeErr
@@ -370,10 +370,9 @@ func transientPinTransport(err error) bool {
 			errors.Is(err, syscall.Errno(10061))) { // WSAECONNREFUSED
 		return true
 	}
-	var dnsErr *net.DNSError
-	if errors.As(err, &dnsErr) && dnsErr.IsTemporary {
+	if dnsErr, ok := errors.AsType[*net.DNSError](err); ok && dnsErr.IsTemporary {
 		return true
 	}
-	var netErr net.Error
-	return errors.As(err, &netErr) && netErr.Timeout()
+	netErr, ok := errors.AsType[net.Error](err)
+	return ok && netErr.Timeout()
 }

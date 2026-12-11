@@ -237,11 +237,8 @@ func startInotifyTimeZoneWatcher(targetPath string, watchNames []string, onChang
 			}
 		}
 	}()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			_ = f.Close()
-			<-done
-		})
-	}, nil
+	return sync.OnceFunc(func() {
+		_ = f.Close()
+		<-done
+	}), nil
 }

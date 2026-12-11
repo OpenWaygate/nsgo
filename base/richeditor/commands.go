@@ -429,7 +429,7 @@ func NewlineInCode(s *State, dispatch func(*Transaction)) bool {
 }
 
 func defaultBlockAt(m *ContentMatch) *NodeType {
-	for i := 0; i < m.EdgeCount(); i++ {
+	for i := range m.EdgeCount() {
 		if t, _ := m.Edge(i); t.IsTextblock() && !t.hasRequiredAttrs() {
 			return t
 		}

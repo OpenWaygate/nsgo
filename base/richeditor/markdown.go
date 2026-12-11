@@ -70,7 +70,7 @@ func (m *mdReader) blocks(parent ast.Node) []*Node {
 			out = append(out, m.block("horizontalRule", nil))
 		case *ast.HTMLBlock:
 			var b bytes.Buffer
-			for i := 0; i < n.Lines().Len(); i++ {
+			for i := range n.Lines().Len() {
 				l := n.Lines().At(i)
 				b.Write(l.Value(m.src))
 			}
@@ -124,7 +124,7 @@ func (m *mdReader) splitBlocks(inline []*Node) []*Node {
 
 func (m *mdReader) code(n ast.Node, attrs Attrs) *Node {
 	var b bytes.Buffer
-	for i := 0; i < n.Lines().Len(); i++ {
+	for i := range n.Lines().Len() {
 		l := n.Lines().At(i)
 		b.Write(l.Value(m.src))
 	}

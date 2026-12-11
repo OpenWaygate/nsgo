@@ -217,10 +217,8 @@ func TestRegisterFontScopedInvalidationMultiFontTree(t *testing.T) {
 	subTree.Commit()
 
 	// Snapshot pre-registration prepare/draw counts and versions.
-	beforePrep := map[string]int{}
-	maps.Copy(beforePrep, eng.prepares)
-	beforeDraw := map[string]int{}
-	maps.Copy(beforeDraw, canvasDraws)
+	beforePrep := maps.Clone(eng.prepares)
+	beforeDraw := maps.Clone(canvasDraws)
 	beforeOffBrand, beforeOffOther := offBrand.Version(), offOther.Version()
 	beforeExactWidth := h.find("t-exact").frame.Size.Width
 	beforeOtherWidth := h.find("t-other").frame.Size.Width
@@ -355,8 +353,7 @@ func BenchmarkRegisterFontScopedVsFullMultiWindow(b *testing.B) {
 		eng := newScopedFontEngine()
 		scope, mainTree, sub := buildTree(b, eng)
 		eng.total = 0
-		b.ResetTimer()
-		for range b.N {
+		for b.Loop() {
 			if err := scope.RegisterFont(ttf); err != nil {
 				b.Fatal(err)
 			}
@@ -370,8 +367,7 @@ func BenchmarkRegisterFontScopedVsFullMultiWindow(b *testing.B) {
 		eng := newScopedFontEngine()
 		_, mainTree, sub := buildTree(b, eng)
 		eng.total = 0
-		b.ResetTimer()
-		for range b.N {
+		for b.Loop() {
 			mainTree.FontsChanged()
 			sub.FontsChanged()
 			mainTree.Commit()

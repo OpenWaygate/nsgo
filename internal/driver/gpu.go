@@ -690,10 +690,7 @@ func NormalizeFramesInFlight(n int) int {
 	if n < GPUMinFramesInFlight {
 		return GPUMinFramesInFlight
 	}
-	if n > GPUMaxFramesInFlight {
-		return GPUMaxFramesInFlight
-	}
-	return n
+	return min(n, GPUMaxFramesInFlight)
 }
 
 // GPUViewConfig is the mount configuration for a KindGPU view (ItemGPU).

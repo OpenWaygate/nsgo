@@ -88,7 +88,7 @@ func num(v any) float64 {
 
 func columnIsHeader(m *TableMap, table *Node, col int) bool {
 	header := tableNodeTypes(table.Type.Schema).header
-	for row := 0; row < m.Height; row++ {
+	for row := range m.Height {
 		if table.NodeAt(m.Map[col+row*m.Width]).Type != header {
 			return false
 		}
@@ -98,7 +98,7 @@ func columnIsHeader(m *TableMap, table *Node, col int) bool {
 
 func rowIsHeader(m *TableMap, table *Node, row int) bool {
 	header := tableNodeTypes(table.Type.Schema).header
-	for col := 0; col < m.Width; col++ {
+	for col := range m.Width {
 		if table.NodeAt(m.Map[col+row*m.Width]).Type != header {
 			return false
 		}

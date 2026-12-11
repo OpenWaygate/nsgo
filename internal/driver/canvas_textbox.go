@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -39,7 +40,7 @@ func (d *Drawing) WrapText(text string, width float32, font Font) []TextLine {
 		return []TextLine{{Text: text, End: len(text), Bounds: Bounds{Size: fit},
 			Ascender: 0.8 * size, Descender: 0.2 * size}}
 	}
-	lines := append([]TextLine(nil), ll.TextLines()...)
+	lines := slices.Clone(ll.TextLines())
 	for i := range lines {
 		s, e := min(max0(lines[i].Start), len(text)), min(max0(lines[i].End), len(text))
 		lines[i].Text = text[s:max(s, e)]

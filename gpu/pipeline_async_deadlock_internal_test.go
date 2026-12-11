@@ -172,8 +172,7 @@ func TestCreatePipelineAsyncScopeDisposalUnblocksDone(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			t.Fatalf("pipeline %d Done() deadlocked after scope disposal", i)
 		}
-		var gpuErr Error
-		if !errors.As(p.Err(), &gpuErr) || gpuErr.Code != ErrDeviceLost {
+		if gpuErr, ok := errors.AsType[Error](p.Err()); !ok || gpuErr.Code != ErrDeviceLost {
 			t.Fatalf("pipeline %d Err() = %v, want ErrDeviceLost", i, p.Err())
 		}
 	}
@@ -182,8 +181,7 @@ func TestCreatePipelineAsyncScopeDisposalUnblocksDone(t *testing.T) {
 		t.Fatalf("onReady calls = %d, want 1", got)
 	}
 	readyMu.Lock()
-	var gotReadyErr Error
-	if !errors.As(readyErr, &gotReadyErr) || gotReadyErr.Code != ErrDeviceLost {
+	if gotReadyErr, ok := errors.AsType[Error](readyErr); !ok || gotReadyErr.Code != ErrDeviceLost {
 		t.Fatalf("onReady err = %v, want ErrDeviceLost", readyErr)
 	}
 	readyMu.Unlock()
@@ -192,8 +190,7 @@ func TestCreatePipelineAsyncScopeDisposalUnblocksDone(t *testing.T) {
 		t.Fatalf("PrecompilePipelines onDone calls = %d, want 1", got)
 	}
 	precompileMu.Lock()
-	var gotPreErr Error
-	if !errors.As(precompileErr, &gotPreErr) || gotPreErr.Code != ErrDeviceLost {
+	if gotPreErr, ok := errors.AsType[Error](precompileErr); !ok || gotPreErr.Code != ErrDeviceLost {
 		t.Fatalf("PrecompilePipelines err = %v, want ErrDeviceLost", precompileErr)
 	}
 	precompileMu.Unlock()
@@ -411,8 +408,7 @@ func BenchmarkPipelineCacheColdVsWarm(b *testing.B) {
 
 	b.Run("Cold", func(b *testing.B) {
 		var translations uint64
-		b.ResetTimer()
-		for range b.N {
+		for b.Loop() {
 			cache := NewMemoryPipelineCache()
 			if _, err := compileOrLoadPipelineArtifacts(cache, key, dd, false); err != nil {
 				b.Fatalf("cold compileOrLoadPipelineArtifacts: %v", err)
@@ -428,8 +424,7 @@ func BenchmarkPipelineCacheColdVsWarm(b *testing.B) {
 			b.Fatalf("prime cache: %v", err)
 		}
 		cache.ResetStats()
-		b.ResetTimer()
-		for range b.N {
+		for b.Loop() {
 			art, err := compileOrLoadPipelineArtifacts(cache, key, dd, false)
 			if err != nil || art == nil {
 				b.Fatalf("warm compileOrLoadPipelineArtifacts: art=%v err=%v", art, err)

@@ -136,11 +136,11 @@ func lacksModule(err string) bool {
 func catalogCanImport(importer, imported string) bool {
 	parent, terminal := strings.CutSuffix(imported, "/internal")
 	if !terminal {
-		i := strings.LastIndex(imported, "/internal/")
-		if i < 0 {
+		var ok bool
+		parent, _, ok = strings.CutLast(imported, "/internal/")
+		if !ok {
 			return imported != "internal" && !strings.HasPrefix(imported, "internal/")
 		}
-		parent = imported[:i]
 	}
 	return importer == parent || strings.HasPrefix(importer, parent+"/")
 }
@@ -484,7 +484,7 @@ const catalogCacheVersion = "v3"
 
 type catalogCachedWarning struct {
 	Path string `json:"p"`
-	Line int    `json:"l,omitempty"`
+	Line int    `json:"l,omitzero"`
 	Msg  string `json:"m"`
 }
 

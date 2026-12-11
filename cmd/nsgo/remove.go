@@ -388,8 +388,8 @@ func (m *addModule) planRemove(ctx context.Context, reqs []removeRequest) (*remo
 
 	stage(ctx, "go mod tidy")
 	if _, err := m.goOutput(ctx, "mod", "tidy", modFlag); err != nil {
-		var goErr *addGoError
-		if !errors.As(err, &goErr) {
+		goErr, ok := errors.AsType[*addGoError](err)
+		if !ok {
 			return nil, fmt.Errorf("remove: %w", err)
 		}
 		needed := ""

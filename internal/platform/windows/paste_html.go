@@ -163,16 +163,15 @@ func isUTF8Boundaries(b []byte, start, end int) bool {
 }
 
 func extractCFHTMLMarkers(region []byte) (string, bool) {
-	s := bytes.Index(region, []byte(cfHTMLStartFragmentMarker))
-	if s < 0 {
+	_, after, ok := bytes.Cut(region, []byte(cfHTMLStartFragmentMarker))
+	if !ok {
 		return "", false
 	}
-	s += len(cfHTMLStartFragmentMarker)
-	e := bytes.LastIndex(region[s:], []byte(cfHTMLEndFragmentMarker))
-	if e < 0 {
+	fragment, _, ok := bytes.CutLast(after, []byte(cfHTMLEndFragmentMarker))
+	if !ok {
 		return "", false
 	}
-	return trimUTF8BOM(string(region[s : s+e])), true
+	return trimUTF8BOM(string(fragment)), true
 }
 
 func trimUTF8BOM(s string) string {

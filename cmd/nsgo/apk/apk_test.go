@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -236,6 +236,6 @@ func tool(name string) (string, error) {
 	if len(found) == 0 {
 		return "", exec.ErrNotFound
 	}
-	sort.Strings(found)
+	slices.Sort(found)
 	return found[len(found)-1], nil
 }

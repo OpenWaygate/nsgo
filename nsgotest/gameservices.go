@@ -108,9 +108,7 @@ func (f *fakeGameServices) ReportAchievement(id string, percent float64, done fu
 		err = driver.ErrGameServicesUnauthenticated
 	default:
 		prev := f.achievements[id]
-		if percent < prev.PercentComplete {
-			percent = prev.PercentComplete
-		}
+		percent = max(percent, prev.PercentComplete)
 		f.achievements[id] = core.GameAchievement{
 			ID:              id,
 			PercentComplete: percent,
@@ -139,9 +137,7 @@ func (f *fakeGameServices) SubmitScore(leaderboardID string, score int64, done f
 		f.submittedScores = append(f.submittedScores, entry)
 		entries := f.leaderboards[leaderboardID]
 		if idx := slices.IndexFunc(entries, func(e core.GameScoreEntry) bool { return e.PlayerID == f.player.ID }); idx >= 0 {
-			if score > entries[idx].Score {
-				entries[idx].Score = score
-			}
+			entries[idx].Score = max(entries[idx].Score, score)
 			if f.player.DisplayName != "" {
 				entries[idx].DisplayName = f.player.DisplayName
 			}

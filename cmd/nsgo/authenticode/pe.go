@@ -1,11 +1,13 @@
 package authenticode
 
 import (
+	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"sort"
+	"slices"
 )
 
 // A PE image is signed by appending a WIN_CERTIFICATE that holds a PKCS #7
@@ -88,7 +90,7 @@ func parsePE(data []byte) (*peHeader, error) {
 		}
 		h.sections = append(h.sections, peSection{offset, size})
 	}
-	sort.Slice(h.sections, func(i, j int) bool { return h.sections[i].offset < h.sections[j].offset })
+	slices.SortFunc(h.sections, func(a, b peSection) int { return cmp.Compare(a.offset, b.offset) })
 	// The digest reads the headers up to SizeOfHeaders, past the optional
 	// header and its certificate table entry, so headers that end before
 	// them would slice outside the image.
@@ -127,7 +129,7 @@ func imageWithoutSignature(data []byte, h *peHeader) []byte {
 	if offset == 0 {
 		return data
 	}
-	out := append([]byte(nil), data[:offset]...)
+	out := bytes.Clone(data[:offset])
 	binary.LittleEndian.PutUint32(out[h.securityDir:], 0)
 	binary.LittleEndian.PutUint32(out[h.securityDir+4:], 0)
 	return out
@@ -167,7 +169,7 @@ var zeroes [8]byte
 // addCertificate appends table, a signature's DER, to the image as its
 // certificate table, and writes the entry that names it.
 func addCertificate(data []byte, h *peHeader, table []byte) []byte {
-	out := append([]byte(nil), data...)
+	out := bytes.Clone(data)
 	for len(out)%certificateAlignment != 0 {
 		out = append(out, 0)
 	}

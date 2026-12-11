@@ -538,7 +538,7 @@ func scoreEntry(e LocaleEntry, term string) int {
 }
 
 func hasWordPrefix(s, prefix string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if s[i] == ' ' || s[i] == '-' || s[i] == '_' || s[i] == ':' {
 			if strings.HasPrefix(s[i+1:], prefix) {
 				return true

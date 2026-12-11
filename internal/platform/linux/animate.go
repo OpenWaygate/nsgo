@@ -40,8 +40,7 @@ func (v *view) shownStyle() *driver.ViewStyle {
 		s = &v.transition.shown
 	}
 	if v.animated != nil {
-		out := v.animated.Apply(*s)
-		return &out
+		return new(v.animated.Apply(*s))
 	}
 	return s
 }

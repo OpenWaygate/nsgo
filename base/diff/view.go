@@ -12,6 +12,7 @@ package diff
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math"
 	"path"
 	"runtime"
@@ -597,11 +598,9 @@ func (v *dv) load(oldText, newText, patch string) {
 			add(segment{file: file, oldNums: on, newNums: nn, starts: starts, headers: headers, patch: true,
 				lexer: syntax.Lexer(lang), app: v.appHighlighter(lang)}, splitLines(oldT), splitLines(newT), ops)
 		}
-		for path := range v.collapsed {
-			if !slices.ContainsFunc(v.segs, func(s segment) bool { return s.file.Path == path }) {
-				delete(v.collapsed, path)
-			}
-		}
+		maps.DeleteFunc(v.collapsed, func(path string, _ bool) bool {
+			return !slices.ContainsFunc(v.segs, func(s segment) bool { return s.file.Path == path })
+		})
 	}
 	v.m = &model{old: oldLines, new: newLines, hunks: hunks}
 	v.maxNum = max(len(v.m.old), len(v.m.new))
@@ -780,7 +779,7 @@ func (v *dv) textRows(rows []row, s segment, gap *int) []row {
 		if v.p.ExpandAll || top+bottom >= count-1 {
 			top, bottom = count, 0
 		}
-		for k := 0; k < min(top, count); k++ {
+		for k := range min(top, count) {
 			rows = append(rows, equal(oi+k, ni+k))
 		}
 		if hidden := count - top - bottom; hidden > 0 {
@@ -2283,8 +2282,7 @@ func stylesMemo(cx *core.Scope, styles Styles, fn func() Styles) *core.Memo[*Sty
 		if fn == nil {
 			return &styles
 		}
-		s := fn()
-		return &s
+		return new(fn())
 	}, nil)
 }
 

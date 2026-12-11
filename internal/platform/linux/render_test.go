@@ -417,7 +417,7 @@ func TestStrikethroughDrawsOnSpansAndTexts(t *testing.T) {
 		font := w.fontExtent(textStyle.Font, uiFontFamily())
 		y := int(font.Ascent - font.XHeight/2)
 		n := 0
-		for x := 0; x < int(l.width); x++ {
+		for x := range int(l.width) {
 			for dy := -2; dy <= 2; dy++ {
 				if pixelAt(data, stride, x, y+dy)[3] > 0x80 {
 					n++
@@ -547,7 +547,7 @@ func TestTextEllipsizesJustifiesAndReportsLines(t *testing.T) {
 		data, stride := drawText(t, l, 160, int(l.height)+2)
 		inked := 0
 		for x := 122; x < 160; x++ {
-			for y := 0; y < int(l.height); y++ {
+			for y := range int(l.height) {
 				if pixelAt(data, stride, x, y)[3] > 0x80 {
 					inked++
 				}

@@ -637,12 +637,8 @@ func TestCompressedBlockDecoders(t *testing.T) {
 					minClass, maxClass := 3, 0
 					for _, c := range cems {
 						cl := c >> 2
-						if cl < minClass {
-							minClass = cl
-						}
-						if cl > maxClass {
-							maxClass = cl
-						}
+						minClass = min(minClass, cl)
+						maxClass = max(maxClass, cl)
 					}
 					baseClass := max(minClass+1, maxClass)
 					if maxClass-minClass > 1 {

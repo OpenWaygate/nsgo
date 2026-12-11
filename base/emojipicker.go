@@ -571,13 +571,7 @@ func (s *emojiState) moveVert(rowDelta int) {
 	}
 	curRow := sh.flatRow[cur]
 	curCol := sh.flatCol[cur]
-	pos := -1
-	for i, r := range sh.cellRows {
-		if r == curRow {
-			pos = i
-			break
-		}
-	}
+	pos := slices.Index(sh.cellRows, curRow)
 	if pos < 0 {
 		s.setHighlight(0, true)
 		return

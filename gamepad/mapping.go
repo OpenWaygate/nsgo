@@ -558,24 +558,18 @@ func (m *controllerMapping) apply(raw rawGamepadInput, dst *driver.GamepadState)
 		case targetButton:
 			isTrigger := b.button == ButtonLT || b.button == ButtonRT
 			v := evalSourceForButton(b.src, raw, isTrigger)
-			if v > dst.Buttons[b.button] {
-				dst.Buttons[b.button] = v
-			}
+			dst.Buttons[b.button] = max(dst.Buttons[b.button], v)
 		case targetAxis:
 			switch b.targetHalf {
 			case axisFull:
 				dst.Axes[b.axis] = evalSourceForFullAxis(b.src, raw)
 			case axisPos:
 				v := evalSourceForButton(b.src, raw, true)
-				if v > axisPosAcc[b.axis] {
-					axisPosAcc[b.axis] = v
-				}
+				axisPosAcc[b.axis] = max(axisPosAcc[b.axis], v)
 				axisHasHalf[b.axis] = true
 			case axisNeg:
 				v := evalSourceForButton(b.src, raw, true)
-				if v > axisNegAcc[b.axis] {
-					axisNegAcc[b.axis] = v
-				}
+				axisNegAcc[b.axis] = max(axisNegAcc[b.axis], v)
 				axisHasHalf[b.axis] = true
 			}
 		}

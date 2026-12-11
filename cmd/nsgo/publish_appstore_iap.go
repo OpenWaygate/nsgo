@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/md5"
 	"crypto/sha256"
@@ -22,7 +23,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -787,7 +787,7 @@ func resolveAvailabilitySpec(spec *productAvailabilitySpec) *resolvedAvailabilit
 			ra.Territories = append(ra.Territories, code)
 		}
 	}
-	sort.Strings(ra.Territories)
+	slices.Sort(ra.Territories)
 	if len(ra.Territories) == 0 {
 		ra.AllTerritories = true
 	}
@@ -1123,7 +1123,7 @@ func validateProductID(id string) error {
 	if len(id) < ascProductIDMinLen || len(id) > ascProductIDMaxLen {
 		return fmt.Errorf("id %q must be %d–%d characters", id, ascProductIDMinLen, ascProductIDMaxLen)
 	}
-	for i := 0; i < len(id); i++ {
+	for i := range len(id) {
 		ch := id[i]
 		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '_' {
 			continue
@@ -1496,7 +1496,7 @@ func parseDecimalPrice(s string) (*big.Rat, bool) {
 	// Accept only digits and at most one decimal point.
 	dots := 0
 	digits := 0
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		ch := s[i]
 		if ch == '.' {
 			dots++
@@ -1656,14 +1656,12 @@ func scanAppProductIDReferences(appDir string) []appProductIDRef {
 			return true
 		})
 	}
-	sort.Slice(refs, func(i, j int) bool {
-		if refs[i].File != refs[j].File {
-			return refs[i].File < refs[j].File
-		}
-		if refs[i].Line != refs[j].Line {
-			return refs[i].Line < refs[j].Line
-		}
-		return refs[i].ProductID < refs[j].ProductID
+	slices.SortFunc(refs, func(a, b appProductIDRef) int {
+		return cmp.Or(
+			cmp.Compare(a.File, b.File),
+			cmp.Compare(a.Line, b.Line),
+			cmp.Compare(a.ProductID, b.ProductID),
+		)
 	})
 	return refs
 }
@@ -2280,7 +2278,7 @@ func resolveTerritoryList(ctx context.Context, client *appStoreClient, avail res
 			out = append(out, t.ID)
 		}
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out, nil
 }
 
@@ -2351,7 +2349,7 @@ func extractTerritoryIDs(rel ascRelationship, included []ascRichResource) []stri
 			}
 		}
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 

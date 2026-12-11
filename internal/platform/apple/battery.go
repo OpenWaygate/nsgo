@@ -310,19 +310,16 @@ func observeMacBattery(changed func()) func() {
 			cfRunLoopAddSourceBattery(cfRunLoopGetMainBattery(), batterySource, kCFRunLoopCommonModesBattery)
 		}
 	})
-	var stopOnce sync.Once
-	return func() {
-		stopOnce.Do(func() {
-			batteryHandlersMu.Lock()
-			handler.active = false
-			handler.fn = nil
-			for i, h := range batteryHandlers {
-				if h == handler {
-					batteryHandlers = slices.Delete(batteryHandlers, i, i+1)
-					break
-				}
+	return sync.OnceFunc(func() {
+		batteryHandlersMu.Lock()
+		handler.active = false
+		handler.fn = nil
+		for i, h := range batteryHandlers {
+			if h == handler {
+				batteryHandlers = slices.Delete(batteryHandlers, i, i+1)
+				break
 			}
-			batteryHandlersMu.Unlock()
-		})
-	}
+		}
+		batteryHandlersMu.Unlock()
+	})
 }

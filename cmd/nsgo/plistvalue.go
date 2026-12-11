@@ -7,7 +7,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"sort"
 	"strconv"
 
 	"github.com/nsgo-dev/nsgo/internal/appstartup"
@@ -105,11 +104,7 @@ func (*project) InfoValue(value any) (string, error) {
 			out.WriteString("<real>" + strconv.FormatFloat(v, 'g', -1, 64) + "</real>")
 		case map[string]any:
 			out.WriteString("<dict>")
-			keys := make([]string, 0, len(v))
-			for key := range v {
-				keys = append(keys, key)
-			}
-			sort.Strings(keys)
+			keys := slices.Sorted(maps.Keys(v))
 			for _, key := range keys {
 				out.WriteString("<key>")
 				if err := xml.EscapeText(&out, []byte(key)); err != nil {

@@ -294,10 +294,8 @@ func TestDBusQueueConcurrentEnqueueAndClose(t *testing.T) {
 		ran      atomic.Int64
 		wg       sync.WaitGroup
 	)
-	for g := range 4 {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
+	for range 4 {
+		wg.Go(func() {
 			for i := range 100 {
 				if q.enqueue(func() { ran.Add(1) }) {
 					enqueued.Add(1)
@@ -306,7 +304,7 @@ func TestDBusQueueConcurrentEnqueueAndClose(t *testing.T) {
 					q.enqueueCoalesced("shared", func() {})
 				}
 			}
-		}(g)
+		})
 	}
 	wg.Wait()
 	q.close()

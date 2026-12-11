@@ -16,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -294,7 +293,7 @@ func (d *appStoreDeclarations) resolveAndValidate() error {
 				seen[code] = true
 				territories = append(territories, code)
 			}
-			sort.Strings(territories)
+			slices.Sort(territories)
 			d.EULATerritories = territories
 		}
 	}
@@ -926,7 +925,7 @@ func (c *appStoreClient) listEULATerritories(ctx context.Context, eulaID string)
 		}
 		path = next
 	}
-	sort.Strings(territories)
+	slices.Sort(territories)
 	return territories, nil
 }
 

@@ -396,9 +396,7 @@ func TestPinnedDownloadMultiProcessConcurrency(t *testing.T) {
 	errs := make([]error, workers)
 	outs := make([]string, workers)
 	for i := range workers {
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
+		wg.Go(func() {
 			cmd := exec.CommandContext(t.Context(), exe, "-test.run=^TestHelperPinnedFetch$", "-test.v")
 			cmd.Env = append(os.Environ(),
 				"NSGO_TEST_HELPER_PINNED_FETCH=1",
@@ -408,9 +406,9 @@ func TestPinnedDownloadMultiProcessConcurrency(t *testing.T) {
 				"NSGO_TEST_PIN_SHA="+sum,
 			)
 			out, err := cmd.CombinedOutput()
-			outs[idx] = string(out)
-			errs[idx] = err
-		}(i)
+			outs[i] = string(out)
+			errs[i] = err
+		})
 	}
 	wg.Wait()
 
@@ -635,9 +633,7 @@ func TestSparkleFrameworkVersioningRecoveryAndMultiProcess(t *testing.T) {
 		errs := make([]error, workers)
 		outs := make([]string, workers)
 		for i := range workers {
-			wg.Add(1)
-			go func(idx int) {
-				defer wg.Done()
+			wg.Go(func() {
 				cmd := exec.CommandContext(t.Context(), exe, "-test.run=^TestHelperSparkleUnpack$", "-test.v")
 				cmd.Env = append(os.Environ(),
 					"NSGO_TEST_HELPER_SPARKLE=1",
@@ -648,9 +644,9 @@ func TestSparkleFrameworkVersioningRecoveryAndMultiProcess(t *testing.T) {
 					"NSGO_TEST_SPARKLE_MARKER="+marker,
 				)
 				out, err := cmd.CombinedOutput()
-				outs[idx] = string(out)
-				errs[idx] = err
-			}(i)
+				outs[i] = string(out)
+				errs[i] = err
+			})
 		}
 		wg.Wait()
 

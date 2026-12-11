@@ -133,8 +133,7 @@ func TestPublishVitalsPlayReadAndGate(t *testing.T) {
 				}
 				return
 			}
-			var ec *exitCodeError
-			if !errors.As(err, &ec) || ec.code != publishExitThresholdBreached {
+			if ec, ok := errors.AsType[*exitCodeError](err); !ok || ec.code != publishExitThresholdBreached {
 				t.Fatalf("error = %v, want exitCodeError(%d)", err, publishExitThresholdBreached)
 			}
 			if !rep.Breached || len(rep.Breaches) == 0 || rep.Breaches[0].Metric != tc.wantMetric {

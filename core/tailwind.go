@@ -999,10 +999,7 @@ func dataVariant(v string) (string, bool) {
 }
 
 func maxPoints(a, b Points) Points {
-	if a > b {
-		return a
-	}
-	return b
+	return max(a, b)
 }
 
 // arbitrary returns the value of `[value]`, underscores as spaces.

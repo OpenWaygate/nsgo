@@ -507,8 +507,7 @@ func (c *appStoreClient) lookupAppStoreVersion(ctx context.Context, appID, platf
 	if len(resp.Data) == 0 {
 		return nil, nil
 	}
-	v := resp.Data[0].toVersion(platform, version)
-	return &v, nil
+	return new(resp.Data[0].toVersion(platform, version)), nil
 }
 
 func (c *appStoreClient) findAppStoreVersion(ctx context.Context, target appStoreTarget) (appStoreVersion, error) {

@@ -34,11 +34,11 @@ func zoneNameFromSymlink(target string) string {
 		return ""
 	}
 	const marker = "zoneinfo/"
-	idx := strings.LastIndex(target, marker)
-	if idx < 0 {
+	_, rest, ok := strings.CutLast(target, marker)
+	if !ok {
 		return ""
 	}
-	name := strings.TrimPrefix(target[idx+len(marker):], "/")
+	name := strings.TrimPrefix(rest, "/")
 	for _, prefix := range []string{"posix/", "right/"} {
 		name = strings.TrimPrefix(name, prefix)
 	}
@@ -172,7 +172,7 @@ func (t *linuxZoneTracker) seed() {
 	if !t.seeded {
 		t.lastName = name
 		t.lastDiskName = name
-		t.lastDiskData = append([]byte(nil), data...)
+		t.lastDiskData = bytes.Clone(data)
 		t.seeded = true
 	}
 	t.mu.Unlock()
@@ -194,7 +194,7 @@ func (t *linuxZoneTracker) refresh() bool {
 	}
 	t.lastName = name
 	t.lastDiskName = name
-	t.lastDiskData = append([]byte(nil), data...)
+	t.lastDiskData = bytes.Clone(data)
 	t.seeded = true
 	t.mu.Unlock()
 

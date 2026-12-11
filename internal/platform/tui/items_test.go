@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 
@@ -126,7 +126,7 @@ func TestItemCoverage(t *testing.T) {
 			unregistered = append(unregistered, n)
 		}
 	}
-	sort.Strings(unregistered)
+	slices.Sort(unregistered)
 	if len(unregistered) > 0 {
 		t.Errorf("%d driver.ItemKind values neither handled in tree.go nor classified in unsupportedItems: %s",
 			len(unregistered), strings.Join(unregistered, ", "))

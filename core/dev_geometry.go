@@ -121,7 +121,7 @@ func (t *Tree) acceptDevGeometry(snapshot driver.GeometrySnapshot) {
 			return
 		}
 		sig.Update(func(boxes []highlightBox) []highlightBox {
-			out := append([]highlightBox(nil), boxes...)
+			out := slices.Clone(boxes)
 			for i := range out {
 				if n := out[i].target; n != nil && !n.deleted && t.node(n.id) == n {
 					out[i].bounds = transformBounds(space, app[n.id])

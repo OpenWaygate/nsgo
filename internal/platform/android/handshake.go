@@ -237,9 +237,7 @@ func (f *surfaceFence) detach(id uint32, generation uint64) {
 		st = &surfaceGenState{}
 		f.state[id] = st
 	}
-	if generation > st.active {
-		st.active = generation
-	}
+	st.active = max(st.active, generation)
 	st.detached = true
 }
 

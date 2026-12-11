@@ -2854,24 +2854,21 @@ func (r *gpuRender) commit(cb objc.ID, done func(), sampleBuf metalSampleBuf, ti
 	}
 	baseCPU, baseGPU := r.calCPU, r.calGPU
 	r.inflight.Add(1)
-	var finishOnce sync.Once
-	finish := func() {
-		finishOnce.Do(func() {
-			if dev != 0 {
-				dev.Send(selRelease)
-			}
-			if sampleBuf.buf != 0 {
-				r.releaseSampleBuffer(sampleBuf)
-			}
-			if len(stagingChunks) > 0 {
-				r.releaseStagingChunks(stagingChunks)
-			}
-			if done != nil {
-				done()
-			}
-			r.inflight.Done()
-		})
-	}
+	finish := sync.OnceFunc(func() {
+		if dev != 0 {
+			dev.Send(selRelease)
+		}
+		if sampleBuf.buf != 0 {
+			r.releaseSampleBuffer(sampleBuf)
+		}
+		if len(stagingChunks) > 0 {
+			r.releaseStagingChunks(stagingChunks)
+		}
+		if done != nil {
+			done()
+		}
+		r.inflight.Done()
+	})
 	completed := objcblock.NewWithCleanup(func(_ objc.Block, buffer objc.ID) {
 		defer finish()
 		status := buffer.Send(sel("status"))

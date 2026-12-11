@@ -212,8 +212,7 @@ func loadPlayBundleConfig(dir string, p *project, pkg, track string) (playBundle
 	listings, err := loadStoreListings(dir, p)
 	if err != nil {
 		if optional && errors.Is(err, os.ErrNotExist) {
-			var pathErr *os.PathError
-			if errors.As(err, &pathErr) && pathErr.Path == filepath.Join(dir, "listing.yaml") {
+			if pathErr, ok := errors.AsType[*os.PathError](err); ok && pathErr.Path == filepath.Join(dir, "listing.yaml") {
 				return playBundleConfig{listingsDir: dir}, nil
 			}
 		}
@@ -260,8 +259,10 @@ func ensureGooglePlayTrack(ctx context.Context, c *googlePlayClient, editPath, t
 	if err == nil {
 		return current, false, nil
 	}
-	var response *googlePlayError
-	if !createClosed || !isCustomClosedTrack(track) || !errors.As(err, &response) || response.StatusCode != http.StatusNotFound {
+	if !createClosed || !isCustomClosedTrack(track) {
+		return playTrack{}, false, err
+	}
+	if response, ok := errors.AsType[*googlePlayError](err); !ok || response.StatusCode != http.StatusNotFound {
 		return playTrack{}, false, err
 	}
 	created, err := c.createClosedTrack(ctx, editPath, track)
@@ -297,8 +298,7 @@ func (c *googlePlayClient) createClosedTrack(ctx context.Context, editPath, trac
 func (c *googlePlayClient) readTesters(ctx context.Context, editPath, track string) (playTesters, error) {
 	var current playTesters
 	err := c.doJSON(ctx, http.MethodGet, editPath+"/testers/"+url.PathEscape(track), nil, &current)
-	var response *googlePlayError
-	if errors.As(err, &response) && response.StatusCode == http.StatusNotFound {
+	if response, ok := errors.AsType[*googlePlayError](err); ok && response.StatusCode == http.StatusNotFound {
 		return playTesters{GoogleGroups: []string{}}, nil
 	}
 	if err != nil {

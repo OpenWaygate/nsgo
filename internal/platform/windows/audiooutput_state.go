@@ -255,7 +255,7 @@ func (s *wasapiState) prunePlayed() {
 func (s *wasapiState) pendingFrames() int {
 	var pending int64
 	heard := s.runFrames
-	for i := 0; i < s.count; i++ {
+	for i := range s.count {
 		c := s.chunks[(s.head+i)%len(s.chunks)]
 		if heard >= c.start+c.frames {
 			continue

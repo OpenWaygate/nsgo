@@ -768,8 +768,7 @@ func parseReviewDate(raw string, endOfDay bool) (*time.Time, error) {
 	if err != nil {
 		return nil, errors.New("use YYYY-MM-DD or RFC 3339 (e.g. 2026-12-01 or 2026-12-01T00:00:00Z)")
 	}
-	u := t.UTC()
-	return &u, nil
+	return new(t.UTC()), nil
 }
 
 func (f parsedReviewsFilter) matches(r storeReview) bool {

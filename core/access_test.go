@@ -107,8 +107,7 @@ func TestAccessRefusesServices(t *testing.T) {
 	cx.OpenURL("https://example.com", func(ok bool) { opened = append(opened, ok) })
 	cx.SetStatusBar(StatusBarSetting{Hidden: ToggleOn})
 	err := cx.CheckAccess(AccessRequest{Permission: AccessClipboard})
-	var coded *Error
-	if !errors.As(err, &coded) || coded.Code != CodeAccessDenied || coded.Permission != AccessClipboard {
+	if coded, ok := errors.AsType[*Error](err); !ok || coded.Code != CodeAccessDenied || coded.Permission != AccessClipboard {
 		t.Fatalf("CheckAccess = %v", err)
 	}
 	b := h.commit()

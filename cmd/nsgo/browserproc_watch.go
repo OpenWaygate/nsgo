@@ -48,8 +48,7 @@ func init() {
 	}
 	killedByOwner, err := runWatchedChild(cmd, kind)
 	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) && exit.ExitCode() != -1 {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() != -1 {
 			os.Exit(exit.ExitCode())
 		}
 		if !killedByOwner {

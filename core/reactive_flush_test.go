@@ -193,8 +193,7 @@ func TestFlushAbortResetsQueuedAndDirtyState(t *testing.T) {
 		if len(reported) == 0 {
 			t.Fatal("expected flush budget error to be reported")
 		}
-		var cycleErr *CycleError
-		if !errors.As(reported[0], &cycleErr) || !cycleErr.BudgetExceeded {
+		if cycleErr, ok := errors.AsType[*CycleError](reported[0]); !ok || !cycleErr.BudgetExceeded {
 			t.Fatalf("reported[0] = %v, want *CycleError with BudgetExceeded=true", reported[0])
 		}
 		if len(otherSeen) == 0 || otherSeen[len(otherSeen)-1] != 2 {

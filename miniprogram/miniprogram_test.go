@@ -202,8 +202,7 @@ func TestLaunchShowAndShare(t *testing.T) {
 	var menuErr error
 	ShowShareMenu(cx, true, func(err error) { menuErr = err })
 	app.Settle()
-	var he *HostError
-	if !h.ticket || !errors.As(menuErr, &he) || he.Code != 1 {
+	if he, ok := errors.AsType[*HostError](menuErr); !h.ticket || !ok || he.Code != 1 {
 		t.Fatalf("ShowShareMenu = %v, ticket %v", menuErr, h.ticket)
 	}
 	var info ShareInfo

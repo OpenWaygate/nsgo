@@ -1,9 +1,9 @@
 package base
 
 import (
+	"cmp"
 	"math"
 	"slices"
-	"sort"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -156,7 +156,7 @@ func (c *carouselCtl) makeTrack() carouselTrack {
 	if len(frames) == 0 || len(frames) != len(c.slides) {
 		return carouselTrack{}
 	}
-	sort.Slice(frames, func(i, j int) bool { return frames[i][0] < frames[j][0] })
+	slices.SortFunc(frames, func(a, b [2]float64) int { return cmp.Compare(a[0], b[0]) })
 	first := frames[0][0]
 	last := frames[len(frames)-1]
 	gap := 0.0

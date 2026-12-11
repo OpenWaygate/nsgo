@@ -405,7 +405,7 @@ func children(n *Node, start int) []entry {
 		for r, pos := 0, start; r < n.ChildCount(); r++ {
 			row := n.Child(r)
 			cellPos := pos + 1
-			for c := 0; c < row.ChildCount(); c++ {
+			for c := range row.ChildCount() {
 				out = append(out, entry{row.Child(c), cellPos})
 				cellPos += row.Child(c).NodeSize()
 			}
@@ -468,9 +468,7 @@ func (v *rv) indexDecos(st *State) {
 	if len(v.inlineDecos) > 0 {
 		maxTo := v.inlineDecos[0].To
 		for _, d := range v.inlineDecos {
-			if d.To > maxTo {
-				maxTo = d.To
-			}
+			maxTo = max(maxTo, d.To)
 			v.inlineMaxTo = append(v.inlineMaxTo, maxTo)
 		}
 	}

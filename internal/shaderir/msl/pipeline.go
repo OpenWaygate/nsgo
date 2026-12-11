@@ -373,9 +373,7 @@ func (w *pipeWriter) emitStructDecl(name string, st shaderir.Type) []string {
 		} else {
 			curOff = alignedOff
 		}
-		if mslAlign > maxNaturalAlign {
-			maxNaturalAlign = mslAlign
-		}
+		maxNaturalAlign = max(maxNaturalAlign, mslAlign)
 		if packed, _, ok := packedVec3TypeName(m.Main); ok {
 			members = append(members, fmt.Sprintf("\t%s M%d;", packed, j))
 		} else {

@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"slices"
 	"syscall"
 	"unicode/utf16"
 	"unsafe"
@@ -320,12 +321,9 @@ func (p *painter) strokeRounded(r rectF, radius, width float32, c driver.Color) 
 
 // buttonAt returns the button under p, -1 for none.
 func (s *shownAlert) buttonAt(p driver.Point) int {
-	for i, r := range s.buttons {
-		if float32(p.X) >= r.left && float32(p.X) < r.right && float32(p.Y) >= r.top && float32(p.Y) < r.bottom {
-			return i
-		}
-	}
-	return -1
+	return slices.IndexFunc(s.buttons, func(r rectF) bool {
+		return float32(p.X) >= r.left && float32(p.X) < r.right && float32(p.Y) >= r.top && float32(p.Y) < r.bottom
+	})
 }
 
 // alertMouse takes the pointer while an alert shows; it reports whether

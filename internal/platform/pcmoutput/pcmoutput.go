@@ -148,9 +148,7 @@ func newWithClock(dev Device, conf driver.AudioOutputConfig, now func() time.Tim
 	if buffer <= 0 {
 		buffer = period * 4
 	}
-	if period > buffer {
-		period = buffer
-	}
+	period = min(period, buffer)
 	wait := Duration(int64(period), conf.SampleRate) / 2
 	if wait < time.Millisecond {
 		wait = time.Millisecond

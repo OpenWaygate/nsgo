@@ -290,7 +290,7 @@ func (e *ed) follow() {
 						e.st.appFolds = append(e.st.appFolds, foldRange{f.StartLine, f.EndLine})
 					}
 				}
-				sort.Slice(e.st.appFolds, func(i, j int) bool { return e.st.appFolds[i].start < e.st.appFolds[j].start })
+				slices.SortFunc(e.st.appFolds, func(a, b foldRange) int { return cmp.Compare(a.start, b.start) })
 				e.textRev.Update(inc)
 			})
 		})
@@ -402,7 +402,7 @@ func (e *ed) changed(changes []change, report bool) {
 	prevMarks := len(e.marks)
 	e.dropDeletedInlays(changes)
 	marksMoved := len(e.marks) != prevMarks
-	for i := 0; i < len(e.marks); i++ {
+	for i := range len(e.marks) {
 		m := &e.marks[i]
 		before := true
 		if m.deco != nil && m.deco.Inlay != "" && m.deco.InlaySide == InlayAfter {
@@ -1552,9 +1552,7 @@ func (e *ed) indexMarks() {
 	for i := range e.marks {
 		if span := e.marks[i].to.line - e.marks[i].from.line; span > 0 {
 			e.multiMarks = append(e.multiMarks, i)
-			if span > reach {
-				reach = span
-			}
+			reach = max(reach, span)
 		}
 	}
 	e.markReach = reach
@@ -1915,7 +1913,7 @@ func subsequence(text, q string) ([]int, int, bool) {
 	}
 	var best []int
 	bestGaps := -1
-	for start := 0; start < len(text); start++ {
+	for start := range len(text) {
 		if r, _ := utf8.DecodeRuneInString(text[start:]); r != firstRune(q) {
 			continue
 		}

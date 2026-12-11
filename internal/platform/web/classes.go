@@ -112,7 +112,7 @@ func (c *classSheet) class(css string) (*classRule, bool) {
 		c.sweep()
 	}
 	h := uint32(2166136261)
-	for i := 0; i < len(css); i++ {
+	for i := range len(css) {
 		h = (h ^ uint32(css[i])) * 16777619
 	}
 	hex := strconv.FormatUint(uint64(h)|1<<32, 16)[1:]

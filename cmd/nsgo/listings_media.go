@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -17,7 +18,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -70,11 +70,11 @@ func combineMediaDims(groups ...[]mediaDimension) []mediaDimension {
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Width == out[j].Width {
-			return out[i].Height < out[j].Height
+	slices.SortFunc(out, func(a, b mediaDimension) int {
+		if c := cmp.Compare(a.Width, b.Width); c != 0 {
+			return c
 		}
-		return out[i].Width < out[j].Width
+		return cmp.Compare(a.Height, b.Height)
 	})
 	return out
 }

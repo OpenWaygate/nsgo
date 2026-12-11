@@ -369,11 +369,11 @@ func stripELF(path string) string {
 	for _, p := range f.Progs {
 		end = max(end, p.Off+p.Filesz)
 	}
-	out := append([]byte(nil), data[:end]...)
+	out := bytes.Clone(data[:end])
 	le := binary.LittleEndian
 	shoff := le.Uint64(data[0x28:])
 	shentsize, shnum := uint64(le.Uint16(data[0x3a:])), uint64(le.Uint16(data[0x3c:]))
-	headers := append([]byte(nil), data[shoff:shoff+shentsize*shnum]...)
+	headers := bytes.Clone(data[shoff : shoff+shentsize*shnum])
 	for i, s := range f.Sections {
 		h := headers[uint64(i)*shentsize:]
 		if s.Type == elf.SHT_NULL || s.Type == elf.SHT_NOBITS || s.Flags&elf.SHF_ALLOC != 0 || s.Offset < end {

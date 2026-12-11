@@ -180,11 +180,10 @@ func addPeriod(t time.Time, p core.SubscriptionPeriod) time.Time {
 
 // purchaseErrorCode is what the platform answers a failure with: a core.PurchaseError's code, else failed with the error's words, those after PurchaseFailed's own where it wraps it.
 func purchaseErrorCode(err error) (code, message string) {
-	var e core.PurchaseError
-	if errors.As(err, &e) && e != core.PurchaseFailed {
+	if e, ok := errors.AsType[core.PurchaseError](err); ok && e != core.PurchaseFailed {
 		return string(e), ""
 	}
-	if err == error(core.PurchaseFailed) {
+	if errors.Is(err, core.PurchaseFailed) {
 		return driver.PurchaseFailed, ""
 	}
 	return driver.PurchaseFailed, strings.TrimPrefix(err.Error(), core.PurchaseFailed.Error()+": ")

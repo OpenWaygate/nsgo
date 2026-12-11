@@ -1,6 +1,7 @@
 package base
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"time"
@@ -2038,10 +2039,7 @@ func (e *tokenInput) view() core.Node {
 	// Without a SelectionColor, the selection is the text color at 30%, as base has no theme to take one from.
 	selHighlight := func() core.Style {
 		s := e.resolvedStyle()
-		c := s.SelectionColor
-		if c == 0 {
-			c = s.Color
-		}
+		c := cmp.Or(s.SelectionColor, s.Color)
 		if c == 0 {
 			return core.Style{Background: core.CurrentColor, Opacity: core.Alpha(0.3)}
 		}

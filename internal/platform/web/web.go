@@ -1653,9 +1653,7 @@ func (s *surface) MountCommit(seq uint64, b *driver.MountBatch) {
 }
 
 func (s *surface) schedulePresent(seq uint64) {
-	if seq > s.pendingPresent {
-		s.pendingPresent = seq
-	}
+	s.pendingPresent = max(s.pendingPresent, seq)
 	if s.presentScheduled {
 		return
 	}

@@ -62,7 +62,7 @@ func isColor(p []byte, rgb uint32) bool {
 
 // firstX returns the first x in row y whose pixel is rgb, or -1.
 func firstX(p pixels, y int, rgb uint32) int {
-	for x := 0; x < min(p.width, 130); x++ {
+	for x := range min(p.width, 130) {
 		if isColor(p.at(x, y), rgb) {
 			return x
 		}

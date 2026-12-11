@@ -4,6 +4,7 @@ package core
 
 import (
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -598,7 +599,7 @@ func DevDisposals(cx *Scope, limit int) []DisposalRecord {
 	records := cx.rt.causal.disposals.recent(limit)
 	for i := range records {
 		if len(records[i].Cleanups) > 0 {
-			records[i].Cleanups = append([]CleanupRecord(nil), records[i].Cleanups...)
+			records[i].Cleanups = slices.Clone(records[i].Cleanups)
 		}
 	}
 	return records

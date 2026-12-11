@@ -283,8 +283,7 @@ func loadAndroidStoreReleaseNotes(notesFile, listingsDir string, p *project) (an
 	listings, err := loadStoreListings(dir, p)
 	if err != nil {
 		if optional && errors.Is(err, os.ErrNotExist) {
-			var pathErr *os.PathError
-			if errors.As(err, &pathErr) && pathErr.Path == filepath.Join(dir, "listing.yaml") {
+			if pathErr, ok := errors.AsType[*os.PathError](err); ok && pathErr.Path == filepath.Join(dir, "listing.yaml") {
 				return androidStoreReleaseNotes{}, nil
 			}
 		}
@@ -1229,8 +1228,8 @@ func doStoreJSON(client *http.Client, req *http.Request, op string, dst any) err
 }
 
 func scrubStoreURLError(err error) error {
-	var urlErr *url.Error
-	if !errors.As(err, &urlErr) || urlErr.URL == "" {
+	urlErr, ok := errors.AsType[*url.Error](err)
+	if !ok || urlErr.URL == "" {
 		return err
 	}
 	parsed, parseErr := url.Parse(urlErr.URL)

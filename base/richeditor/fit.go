@@ -245,7 +245,7 @@ func (f *fitter) placeNodes(fit *fittable) bool {
 		f.closeFrontierNode()
 	}
 	cur := fragment
-	for i := 0; i < openEndCount; i++ {
+	for range openEndCount {
 		node := cur.LastChild()
 		f.frontier = append(f.frontier, frontierLevel{node.Type, node.contentMatchAt(node.ChildCount())})
 		cur = node.Content

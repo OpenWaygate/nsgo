@@ -309,17 +309,9 @@ func (x *x11HotKeys) match(ev unsafe.Pointer) (uint32, bool) {
 }
 
 // portalQueue runs the portal's calls in order, off the main thread: the bus starts the portal as the first call reaches it, which can take seconds.
-var (
-	portalQueueOnce sync.Once
-	portalQueueVal  *dbusQueue
-)
-
-func portalQueue() *dbusQueue {
-	portalQueueOnce.Do(func() {
-		portalQueueVal = newDBusQueue()
-	})
-	return portalQueueVal
-}
+var portalQueue = sync.OnceValue(func() *dbusQueue {
+	return newDBusQueue()
+})
 
 var (
 	portalBusOnce sync.Once

@@ -40,7 +40,7 @@ type testSurface struct{}
 var _ surface = (*testSurface)(nil)
 `,
 	})
-	err := checkTargets(context.Background(), p, "harmonyos", 0)
+	err := checkTargets(t.Context(), p, "harmonyos", 0)
 	if err == nil || !strings.Contains(err.Error(), "ChooseDockMenu") {
 		t.Fatalf("a broken test host passed the target check: %v", err)
 	}
@@ -52,7 +52,7 @@ var _ surface = (*testSurface)(nil)
 	if err := os.WriteFile(file, append(source, []byte("\nfunc (*testSurface) ChooseDockMenu(uint32) error { return nil }\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkTargets(context.Background(), p, "harmonyos", 0); err != nil {
+	if err := checkTargets(t.Context(), p, "harmonyos", 0); err != nil {
 		t.Fatalf("a complete test host failed the target check: %v", err)
 	}
 }

@@ -112,7 +112,7 @@ func TestInputsDrawTheirTextAsTextDoes(t *testing.T) {
 	ink := func(p pixels, y int) (width, height int) {
 		minX, maxX, minY, maxY := p.width, -1, y+40, -1
 		for yy := y; yy < y+40 && yy < p.height; yy++ {
-			for x := 0; x < p.width; x++ {
+			for x := range p.width {
 				if px := p.at(x, yy); int(px[0])+int(px[1])+int(px[2]) < 3*128 {
 					minX, maxX, minY, maxY = min(minX, x), max(maxX, x), min(minY, yy), max(maxY, yy)
 				}

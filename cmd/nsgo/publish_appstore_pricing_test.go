@@ -12,7 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -304,7 +304,7 @@ func (f *fakeASCPricingServer) handle(w http.ResponseWriter, r *http.Request) {
 		for k := range f.territoryAvailabilities {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		slices.Sort(keys)
 		data := make([]map[string]any, 0, len(keys))
 		for _, k := range keys {
 			ta := f.territoryAvailabilities[k]

@@ -1068,9 +1068,7 @@ func (w *window) surfaceEngine() *engine.Engine {
 }
 
 func (w *window) markApplied(seq uint64) {
-	if seq > w.appliedSeq {
-		w.appliedSeq = seq
-	}
+	w.appliedSeq = max(w.appliedSeq, seq)
 	if seq == 0 {
 		return
 	}

@@ -237,11 +237,10 @@ func impersonatedServiceAccountEmail(rawURL string) string {
 		return ""
 	}
 	const marker = "/serviceAccounts/"
-	idx := strings.Index(u.Path, marker)
-	if idx < 0 {
+	_, rest, ok := strings.Cut(u.Path, marker)
+	if !ok {
 		return ""
 	}
-	rest := u.Path[idx+len(marker):]
 	if slash := strings.IndexByte(rest, '/'); slash >= 0 {
 		rest = rest[:slash]
 	}

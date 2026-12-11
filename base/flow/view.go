@@ -1,6 +1,7 @@
 package flow
 
 import (
+	"maps"
 	"math"
 	"time"
 
@@ -447,11 +448,10 @@ func (v *view) update(data Data, direction Direction) {
 		}
 		nodes = append(nodes, rn)
 	}
-	for id := range v.s.sizes {
-		if _, ok := index[id]; !ok {
-			delete(v.s.sizes, id)
-		}
-	}
+	maps.DeleteFunc(v.s.sizes, func(id string, _ core.Size) bool {
+		_, ok := index[id]
+		return !ok
+	})
 	for id, a := range v.anims {
 		if _, ok := index[id]; !ok {
 			a.scope.Dispose()
@@ -597,7 +597,7 @@ func (h *hasher) uint(v uint64) {
 }
 
 func (h *hasher) string(s string) {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		h.byte(s[i])
 	}
 	h.byte(0)

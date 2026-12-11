@@ -2,6 +2,7 @@ package flow
 
 import (
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -195,9 +196,9 @@ func (r *route) draw(d *core.Drawing, width float32, c ink, dashed bool) {
 	}
 	ux, uy := dx/length, dy/length
 	head := math.Min(arrowLength, length)
-	line := append([]point(nil), points...)
+	line := slices.Clone(points)
 	line[n-1] = point{end.x - ux*head*.8, end.y - uy*head*.8}
-	weights := append([]float64(nil), r.weights...)
+	weights := slices.Clone(r.weights)
 	r.shifted(d, 0, func() {
 		c.stroke(d)
 		d.SetLineWidth(width)

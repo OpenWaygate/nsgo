@@ -112,9 +112,9 @@ func resolveCopyOrAddSpecs(m *addModule, args []string, idx *registryIndex) ([]a
 			var version string
 			var hasVersion bool
 			if info, err := os.Lstat(arg); err != nil || !info.IsDir() {
-				if idxAt := strings.LastIndex(arg, "@"); idxAt > 0 {
-					target = arg[:idxAt]
-					version = arg[idxAt+1:]
+				if before, after, ok := strings.CutLast(arg, "@"); ok {
+					target = before
+					version = after
 					hasVersion = true
 				}
 			}

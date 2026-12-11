@@ -339,9 +339,7 @@ func formatDiffStat(diffs []fileDiff) string {
 		}
 		if !d.Binary {
 			changes := d.Insertions + d.Deletions
-			if changes > maxChanges {
-				maxChanges = changes
-			}
+			maxChanges = max(maxChanges, changes)
 			totalIns += d.Insertions
 			totalDel += d.Deletions
 		}

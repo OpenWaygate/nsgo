@@ -186,9 +186,7 @@ func (w *surface) surfaceEngine() *engine.Engine {
 }
 
 func (w *surface) markApplied(seq uint64) {
-	if seq > w.appliedSeq {
-		w.appliedSeq = seq
-	}
+	w.appliedSeq = max(w.appliedSeq, seq)
 	if seq == 0 {
 		return
 	}

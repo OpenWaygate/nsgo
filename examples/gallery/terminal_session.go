@@ -3,8 +3,9 @@ package main
 import (
 	"fmt"
 	"io"
+	"maps"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -178,11 +179,7 @@ func (s *demoSession) run(line string) {
 	case "help":
 		s.print("Commands: help, ls, cat FILE, echo TEXT, title TEXT, colors, size, date, top, clear, exit\r\n")
 	case "ls":
-		names := make([]string, 0, len(demoFiles))
-		for n := range demoFiles {
-			names = append(names, n)
-		}
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(demoFiles))
 		s.print("%s\r\n", strings.Join(names, "  "))
 	case "cat":
 		text, ok := demoFiles[arg]

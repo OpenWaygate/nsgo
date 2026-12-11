@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"slices"
 	"strings"
 	"unsafe"
 
@@ -137,10 +138,8 @@ func isTestWebInputEvent(event uintptr) bool {
 	if event == 0 || testWebInput.display == 0 {
 		return false
 	}
-	for _, approved := range testWebInput.approved {
-		if event == approved {
-			return true
-		}
+	if slices.Contains(testWebInput.approved[:], event) {
+		return true
 	}
 	kind := gdkEventGetEventType(event)
 	var detail uint32

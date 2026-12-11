@@ -275,8 +275,7 @@ func TestAudioHeldToAccess(t *testing.T) {
 		t.Fatalf("errors %v", errs)
 	}
 	for _, err := range errs {
-		var refusal *Error
-		if !errors.Is(err, AudioNotAllowed) || !errors.As(err, &refusal) || refusal.Code != CodeAccessDenied {
+		if refusal, ok := errors.AsType[*Error](err); !errors.Is(err, AudioNotAllowed) || !ok || refusal.Code != CodeAccessDenied {
 			t.Fatalf("%v is no refusal", err)
 		}
 	}

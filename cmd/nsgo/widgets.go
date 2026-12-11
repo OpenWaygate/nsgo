@@ -590,7 +590,10 @@ func extractIntents(ctx context.Context, t widgetTarget, sdk, tmp, module string
 	if err != nil {
 		return err
 	}
-	build := xcode[strings.LastIndex(xcode, " ")+1:]
+	_, build, ok := strings.CutLast(xcode, " ")
+	if !ok {
+		build = xcode
+	}
 	list := func(name string, lines []string) (string, error) {
 		path := filepath.Join(tmp, module+"."+name)
 		return path, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)

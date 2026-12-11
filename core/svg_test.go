@@ -251,12 +251,9 @@ func runIconLazyFirstFrame(t *testing.T, mode string) {
 		t.Fatal("expected iconMountHook to start nil in a fresh process")
 	}
 	newLazy := func(src string) func() *SVG {
-		var once sync.Once
-		var svg *SVG
-		return func() *SVG {
-			once.Do(func() { svg = MustParseSVG([]byte(src)) })
-			return svg
-		}
+		return sync.OnceValue(func() *SVG {
+			return MustParseSVG([]byte(src))
+		})
 	}
 	canvasDrawing := func(b *driver.MountBatch, id NodeID) *Drawing {
 		for _, it := range b.Items {

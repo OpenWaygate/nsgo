@@ -85,8 +85,8 @@ func ingestNSGoFPSLog(data []byte, profile, workload, markFilter string, refresh
 				continue
 			}
 			s.mark = currentMark
-			if markFilter != "" && strings.HasPrefix(currentMark, markFilter+":") {
-				s.phase = strings.TrimPrefix(currentMark, markFilter+":")
+			if phase, ok := strings.CutPrefix(currentMark, markFilter+":"); markFilter != "" && ok {
+				s.phase = phase
 			} else if _, phase, ok := strings.Cut(currentMark, ":"); ok {
 				s.phase = phase
 			}
@@ -459,33 +459,37 @@ func aggregateNSGoSamples(samples []nsgoPerfSample) ReportMetrics {
 }
 
 func parseMsToken(tok string) (float64, bool) {
-	if !strings.HasSuffix(tok, "ms") {
+	num, ok := strings.CutSuffix(tok, "ms")
+	if !ok {
 		return 0, false
 	}
-	v, err := strconv.ParseFloat(strings.TrimSuffix(tok, "ms"), 64)
+	v, err := strconv.ParseFloat(num, 64)
 	return v, err == nil
 }
 
 func parsePctToken(tok string) (float64, bool) {
-	if !strings.HasSuffix(tok, "%") {
+	num, ok := strings.CutSuffix(tok, "%")
+	if !ok {
 		return 0, false
 	}
-	v, err := strconv.ParseFloat(strings.TrimSuffix(tok, "%"), 64)
+	v, err := strconv.ParseFloat(num, 64)
 	return v, err == nil
 }
 
 func parseRateToken(tok string) (float64, bool) {
-	if !strings.HasSuffix(tok, "/s") {
+	num, ok := strings.CutSuffix(tok, "/s")
+	if !ok {
 		return 0, false
 	}
-	v, err := strconv.ParseFloat(strings.TrimSuffix(tok, "/s"), 64)
+	v, err := strconv.ParseFloat(num, 64)
 	return v, err == nil
 }
 
 func parseMBToken(tok string) (float64, bool) {
-	if !strings.HasSuffix(tok, "MB") {
+	num, ok := strings.CutSuffix(tok, "MB")
+	if !ok {
 		return 0, false
 	}
-	v, err := strconv.ParseFloat(strings.TrimSuffix(tok, "MB"), 64)
+	v, err := strconv.ParseFloat(num, 64)
 	return v, err == nil
 }

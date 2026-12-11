@@ -1052,9 +1052,7 @@ func TestFetchSteamCMDForMultiProcessConcurrency(t *testing.T) {
 	errs := make([]error, workers)
 	outs := make([]string, workers)
 	for i := range workers {
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
+		wg.Go(func() {
 			cmd := exec.CommandContext(t.Context(), exe, "-test.run=^TestHelperSteamCMDFetch$", "-test.v")
 			cmd.Env = append(os.Environ(),
 				"NSGO_TEST_HELPER_STEAMCMD=1",
@@ -1063,9 +1061,9 @@ func TestFetchSteamCMDForMultiProcessConcurrency(t *testing.T) {
 				"NSGO_TEST_STEAM_SHA="+sum,
 			)
 			out, err := cmd.CombinedOutput()
-			outs[idx] = string(out)
-			errs[idx] = err
-		}(i)
+			outs[i] = string(out)
+			errs[i] = err
+		})
 	}
 	wg.Wait()
 

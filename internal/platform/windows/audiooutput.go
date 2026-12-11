@@ -510,8 +510,8 @@ func (e wasapiDeviceError) Error() string {
 }
 
 func isInvalidatedErr(err error) bool {
-	var de wasapiDeviceError
-	return errors.As(err, &de) && wasapiIsDeviceError(de.hr)
+	de, ok := errors.AsType[wasapiDeviceError](err)
+	return ok && wasapiIsDeviceError(de.hr)
 }
 
 func (o *wasapiOutput) renderAvailable() error {

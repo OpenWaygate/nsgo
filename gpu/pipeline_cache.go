@@ -213,7 +213,7 @@ func (c *PipelineCache) PutBackendBlob(key, backend string, data []byte) error {
 	if safeBackend == "" {
 		return Error{Code: ErrInvalidDescriptor, Message: "invalid backend cache token"}
 	}
-	cp := append([]byte(nil), data...)
+	cp := bytes.Clone(data)
 	bk := key + "." + safeBackend
 	c.mu.Lock()
 	c.blobs[bk] = cp
@@ -240,7 +240,7 @@ func (c *PipelineCache) GetBackendBlob(key, backend string) ([]byte, bool) {
 	dir := c.dir
 	c.mu.RUnlock()
 	if ok {
-		return append([]byte(nil), b...), true
+		return bytes.Clone(b), true
 	}
 	if dir == "" {
 		return nil, false
@@ -252,7 +252,7 @@ func (c *PipelineCache) GetBackendBlob(key, backend string) ([]byte, bool) {
 	c.mu.Lock()
 	c.blobs[bk] = raw
 	c.mu.Unlock()
-	return append([]byte(nil), raw...), true
+	return bytes.Clone(raw), true
 }
 
 func sanitizeCacheToken(s string) string {

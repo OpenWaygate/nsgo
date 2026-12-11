@@ -89,13 +89,10 @@ func TestHandleSpeakLifecycleAndAudioSession(t *testing.T) {
 			return nil, sessionErr
 		}
 		activeHolds++
-		var once sync.Once
-		return func() {
-			once.Do(func() {
-				releases++
-				activeHolds--
-			})
-		}, nil
+		return sync.OnceFunc(func() {
+			releases++
+			activeHolds--
+		}), nil
 	}
 	synthSpeak = func(u objc.ID) { spokenIDs = append(spokenIDs, u) }
 	synthStop = func() { stopCalls++ }

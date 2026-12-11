@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -110,7 +111,7 @@ func (cx *Scope) WatchGeofences(opts GeofenceOptions, sample func(GeofenceSample
 		}
 	}
 	// Keep the request independent from subsequent app edits to its slice.
-	opts.Regions = append([]GeofenceRegion(nil), opts.Regions...)
+	opts.Regions = slices.Clone(opts.Regions)
 	s, err := cx.newSensor(driver.SensorRequest{Kind: driver.SensorGeofences, Command: driver.SensorWatchGeofences, Geofences: opts})
 	if err != nil {
 		return nil, err

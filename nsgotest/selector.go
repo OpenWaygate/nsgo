@@ -68,8 +68,7 @@ func parseText(s string, whole bool, source string) (textMatch, error) {
 		return textMatch{want: strings.TrimSpace(s[1 : len(s)-1]), whole: true, quoted: true}, nil
 	}
 	if rest, ok := strings.CutPrefix(s, "/"); ok {
-		if end := strings.LastIndex(rest, "/"); end >= 0 {
-			pattern, flags := rest[:end], rest[end+1:]
+		if pattern, flags, ok := strings.CutLast(rest, "/"); ok {
 			var inline strings.Builder
 			for _, f := range flags {
 				switch f {

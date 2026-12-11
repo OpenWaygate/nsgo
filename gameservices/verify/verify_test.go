@@ -485,7 +485,7 @@ func TestPlayGamesVerifier(t *testing.T) {
 		HTTPClient:   srv.Client(),
 	}
 
-	player, err := v.Verify(context.Background(), "valid-auth-code")
+	player, err := v.Verify(t.Context(), "valid-auth-code")
 	if err != nil {
 		t.Fatalf("Verify valid auth code: %v", err)
 	}
@@ -493,13 +493,13 @@ func TestPlayGamesVerifier(t *testing.T) {
 		t.Fatalf("player = %+v, want g-player-42 / Ada", player)
 	}
 
-	if _, err := v.Verify(context.Background(), ""); !errors.Is(err, verify.ErrInvalidProof) {
+	if _, err := v.Verify(t.Context(), ""); !errors.Is(err, verify.ErrInvalidProof) {
 		t.Fatalf("empty code: got %v, want ErrInvalidProof", err)
 	}
-	if _, err := v.Verify(context.Background(), "expired-code"); err == nil {
+	if _, err := v.Verify(t.Context(), "expired-code"); err == nil {
 		t.Fatal("expected error for invalid_grant")
 	}
-	if _, err := v.Verify(context.Background(), "no-token-code"); !errors.Is(err, verify.ErrInvalidProof) {
+	if _, err := v.Verify(t.Context(), "no-token-code"); !errors.Is(err, verify.ErrInvalidProof) {
 		t.Fatalf("missing access_token: got %v, want ErrInvalidProof", err)
 	}
 	if _, err := v.Verify(context.Background(), "bad-player-code"); err == nil {

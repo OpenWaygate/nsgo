@@ -313,11 +313,11 @@ func cookieDefaultPath(requestPath string) string {
 	if requestPath == "" || !strings.HasPrefix(requestPath, "/") {
 		return "/"
 	}
-	idx := strings.LastIndex(requestPath, "/")
-	if idx <= 0 {
+	before, _, ok := strings.CutLast(requestPath, "/")
+	if !ok || before == "" {
 		return "/"
 	}
-	return requestPath[:idx]
+	return before
 }
 
 func cookieTrackingKey(u *url.URL, domain, path, name string) string {

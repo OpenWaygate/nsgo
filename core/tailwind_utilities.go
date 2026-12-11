@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strconv"
@@ -963,11 +964,7 @@ func initUtilityFamilies() {
 }
 
 func cmpOr[T comparable](a, b T) T {
-	var zero T
-	if a != zero {
-		return a
-	}
-	return b
+	return cmp.Or(a, b)
 }
 
 // envSpacing reads an arbitrary padding or margin of CSS's environment

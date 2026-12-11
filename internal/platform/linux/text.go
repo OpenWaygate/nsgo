@@ -1077,7 +1077,7 @@ func (p *preparedText) placeBackgrounds(l *textLayout) {
 				continue
 			}
 			xs := unsafe.Slice((*int32)(cPointer(ranges)), 2*n)
-			for i := 0; i < int(n); i++ {
+			for i := range int(n) {
 				x0, x1 := fromPango(xs[2*i]), fromPango(xs[2*i+1])
 				if x1 <= x0 {
 					continue
@@ -1206,7 +1206,7 @@ func (p *preparedText) placeDecorations(l *textLayout) {
 				continue
 			}
 			xs := unsafe.Slice((*int32)(cPointer(ranges)), 2*n)
-			for i := 0; i < int(n); i++ {
+			for i := range int(n) {
 				x0, x1 := float64(fromPango(xs[2*i])), float64(fromPango(xs[2*i+1]))
 				if x1 <= x0 {
 					continue

@@ -42,17 +42,9 @@ var (
 )
 
 // inputSources takes the requests of setInputSource without blocking the main thread.
-var (
-	inputSourcesOnce sync.Once
-	inputSourcesVal  *inputSourceWorker
-)
-
-func inputSources() *inputSourceWorker {
-	inputSourcesOnce.Do(func() {
-		inputSourcesVal = newInputSourceWorker(inputMethods)
-	})
-	return inputSourcesVal
-}
+var inputSources = sync.OnceValue(func() *inputSourceWorker {
+	return newInputSourceWorker(inputMethods)
+})
 
 // setInputSource selects the input source id, or with none goes back to
 // the one selected before, unless the user chose another since.

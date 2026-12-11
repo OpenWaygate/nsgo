@@ -142,11 +142,11 @@ func parsePatch(text string) ([]filePatch, error) {
 			if f == nil {
 				return nil, fmt.Errorf("line %d: a hunk before any file", n+1)
 			}
-			end := strings.Index(line[3:], " @@")
-			if end < 0 {
+			rangeText, after, ok := strings.Cut(line[3:], " @@")
+			if !ok {
 				return nil, fmt.Errorf("line %d: a hunk header without its closing @@", n+1)
 			}
-			ranges := strings.Fields(line[3 : 3+end])
+			ranges := strings.Fields(rangeText)
 			if len(ranges) != 2 {
 				return nil, fmt.Errorf("line %d: a hunk header needs two ranges", n+1)
 			}
@@ -157,9 +157,9 @@ func parsePatch(text string) ([]filePatch, error) {
 			}
 			// The text after the second @@, a function's name; the ranges
 			// without one.
-			header := strings.TrimSpace(line[3+end+3:])
+			header := strings.TrimSpace(after)
 			if header == "" {
-				header = line[:3+end+3]
+				header = "@@ " + rangeText + " @@"
 			}
 			f.hunks = append(f.hunks, patchHunk{oldStart: os, newStart: ns, header: header})
 			h = &f.hunks[len(f.hunks)-1]

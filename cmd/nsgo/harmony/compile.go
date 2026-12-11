@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -138,7 +138,7 @@ func hostKey(bundle string) (string, error) {
 func sdkStamp() string {
 	root := os.Getenv("OHOS_BASE_SDK_HOME")
 	matches, _ := filepath.Glob(filepath.Join(root, "*", "ets", "oh-uni-package.json"))
-	sort.Strings(matches)
+	slices.Sort(matches)
 	for _, m := range matches {
 		if data, err := os.ReadFile(m); err == nil {
 			return string(data)

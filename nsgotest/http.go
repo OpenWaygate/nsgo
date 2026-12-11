@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -36,11 +37,7 @@ type httpRoute struct {
 // The first matching route is selected in map iteration order only when route
 // keys overlap, so callers should avoid overlapping patterns.
 func NewHTTPTransport(routes map[string]HTTPHandler) *HTTPTransport {
-	keys := make([]string, 0, len(routes))
-	for route := range routes {
-		keys = append(keys, route)
-	}
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(routes))
 	ordered := make([]httpRoute, 0, len(keys))
 	for _, route := range keys {
 		ordered = append(ordered, httpRoute{pattern: route, handler: routes[route]})
@@ -99,11 +96,11 @@ func wildcardMatch(pattern, value string) bool {
 		if part == "" {
 			continue
 		}
-		i := strings.Index(value, part)
-		if i < 0 {
+		_, rest, ok := strings.Cut(value, part)
+		if !ok {
 			return false
 		}
-		value = value[i+len(part):]
+		value = rest
 	}
 	return strings.HasSuffix(pattern, "*") || value == ""
 }

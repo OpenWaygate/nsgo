@@ -73,8 +73,8 @@ func TestQuickLookWithSushi(t *testing.T) {
 			im := captureSushi(t)
 			var counts [4]int
 			if im != nil {
-				for y := 0; y < im.Bounds().Dy(); y++ {
-					for x := 0; x < im.Bounds().Dx(); x++ {
+				for y := range im.Bounds().Dy() {
+					for x := range im.Bounds().Dx() {
 						switch im.RGBAAt(x, y) {
 						case color.RGBA{R: 255, A: 255}:
 							counts[0]++

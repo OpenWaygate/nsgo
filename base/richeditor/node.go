@@ -11,7 +11,7 @@ import (
 
 func utf16Len(s string) int {
 	n := 0
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		switch {
 		case c < 0x80, c >= 0xC0 && c < 0xF0:

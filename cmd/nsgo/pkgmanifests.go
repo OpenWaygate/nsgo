@@ -412,7 +412,7 @@ func startsWithCaskName(desc, name string) bool {
 // literal, preventing backslash, quote and interpolation injection.
 func rubyEscape(s string) string {
 	var b strings.Builder
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		switch s[i] {
 		case '\\':
 			b.WriteString(`\\`)

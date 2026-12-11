@@ -5,6 +5,7 @@ package main
 // Copyright (c) 2026 Rudrank Riyam, licensed under the MIT License (NOTICE).
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -15,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -359,10 +359,7 @@ func publishAppStoreReviewWithOptions(ctx context.Context, o appStoreReviewOptio
 }
 
 func cancelAppStoreReviewSubmission(ctx context.Context, client *appStoreClient, openSub, draftSub *ascReviewSubmission, label, version, platform string, dryRun bool) error {
-	target := openSub
-	if target == nil {
-		target = draftSub
-	}
+	target := cmp.Or(openSub, draftSub)
 	if target == nil {
 		return fmt.Errorf("publish review: no active App Store review submission found for %s %s (%s)", label, version, platform)
 	}
@@ -899,7 +896,7 @@ func (c *appStoreClient) listVersionLocalizationsFull(ctx context.Context, versi
 			WhatsNew:    strings.TrimSpace(item.Attributes.WhatsNew),
 		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Locale < out[j].Locale })
+	slices.SortFunc(out, func(a, b ascVersionLocalization) int { return cmp.Compare(a.Locale, b.Locale) })
 	return out, nil
 }
 

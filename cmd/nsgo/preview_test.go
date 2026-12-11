@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,7 +40,7 @@ func TestPreviewHostOnlyUsesTaggedFixtures(t *testing.T) {
 		t.Fatalf("preview tags = %v", p.Build.Tags)
 	}
 	p.Dev.Target = "web"
-	if err := ps.writeHost(context.Background(), p, "zh-Hans"); err != nil {
+	if err := ps.writeHost(t.Context(), p, "zh-Hans"); err != nil {
 		t.Fatal(err)
 	}
 	generated, err := os.ReadFile(filepath.Join(host, "main.go"))
@@ -62,7 +61,7 @@ func TestPreviewHostOnlyUsesTaggedFixtures(t *testing.T) {
 	if err := os.WriteFile(file, []byte("//go:build nsgopreview\n\npackage components\nfunc PreviewReplacement() {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := ps.writeHost(context.Background(), p, ""); err != nil {
+	if err := ps.writeHost(t.Context(), p, ""); err != nil {
 		t.Fatal(err)
 	}
 	generated, err = os.ReadFile(filepath.Join(host, "main.go"))

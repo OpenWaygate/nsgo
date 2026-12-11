@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -264,15 +265,13 @@ func serveSite(ctx context.Context, dir string) error {
 		}
 		files.ServeHTTP(w, r)
 	})}
-	go func() {
-		<-ctx.Done()
-		srv.Close()
-	}()
+	stop := context.AfterFunc(ctx, func() { srv.Close() })
+	defer stop()
 	url := fmt.Sprintf("http://%s/", ln.Addr())
 	note("%s (interrupt to stop)", link(url))
 	name, args := openCommand(url)
 	exec.Command(name, args...).Start()
-	if err := srv.Serve(ln); err != http.ErrServerClosed {
+	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil

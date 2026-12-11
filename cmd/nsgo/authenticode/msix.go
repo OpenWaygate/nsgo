@@ -245,7 +245,7 @@ func msixZIP64(data []byte) ([]byte, error) {
 		return nil, err
 	}
 	end := offset + size
-	out := append([]byte(nil), data[:end]...)
+	out := bytes.Clone(data[:end])
 	record := make([]byte, 56+20+22)
 	put16 := func(i int, n uint16) { binary.LittleEndian.PutUint16(record[i:], n) }
 	put32 := func(i int, n uint32) { binary.LittleEndian.PutUint32(record[i:], n) }

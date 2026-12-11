@@ -494,9 +494,7 @@ var spinnerOnce sync.Once
 func spin() {
 	spinnerOnce.Do(func() {
 		go func() {
-			tick := time.NewTicker(80 * time.Millisecond)
-			defer tick.Stop()
-			for range tick.C {
+			for range time.Tick(80 * time.Millisecond) {
 				out.Lock()
 				if len(out.steps) > 0 {
 					out.frame++

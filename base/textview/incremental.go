@@ -742,7 +742,7 @@ func parseCodePrefix(source string, opts Options, ext []Extension) (Block, *code
 	}
 	next := end + 1
 	cache := &codePrefix{
-		source:   append([]byte(nil), source[:next]...),
+		source:   []byte(source[:next]),
 		tmpl:     tmpl,
 		marker:   ch,
 		fenceLen: fenceLen,
@@ -1284,9 +1284,7 @@ func (e *editState) apply(text string, opts Options, ext []Extension) (parsedDoc
 	for last < len(spans) && spans[last].startOff < changed {
 		last++
 	}
-	if last < first {
-		last = first
-	}
+	last = max(last, first)
 	for last < len(spans) && !starts(last) {
 		last++
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/md5"
@@ -20,7 +21,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -499,10 +499,7 @@ func runAppStoreAnalyticsReports(ctx context.Context, o publishReportsOptions, d
 		processingDate = parsed.Format("2006-01-02")
 	}
 
-	appRef := strings.TrimSpace(o.app)
-	if appRef == "" {
-		appRef = strings.TrimSpace(os.Getenv(appStoreAppIDEnvVar))
-	}
+	appRef := cmp.Or(strings.TrimSpace(o.app), strings.TrimSpace(os.Getenv(appStoreAppIDEnvVar)))
 	if appRef == "" {
 		cfgAppID, cfgBundleID, _, cfgErr := resolveReportProjectContext(dir, o.listings)
 		if cfgErr != nil {
@@ -581,11 +578,8 @@ func runAppStoreAnalyticsReports(ctx context.Context, o publishReportsOptions, d
 		if len(instances) == 0 {
 			continue
 		}
-		sort.Slice(instances, func(i, j int) bool {
-			if instances[i].ProcessingDate != instances[j].ProcessingDate {
-				return instances[i].ProcessingDate < instances[j].ProcessingDate
-			}
-			return instances[i].ID < instances[j].ID
+		slices.SortFunc(instances, func(a, b ascAnalyticsReportInstance) int {
+			return cmp.Or(cmp.Compare(a.ProcessingDate, b.ProcessingDate), cmp.Compare(a.ID, b.ID))
 		})
 		all = append(all, reportWithInstances{report: r, instances: instances})
 		for _, inst := range instances {
@@ -1519,7 +1513,7 @@ func extractAvailableMonths(objects []gcsObject) []string {
 			}
 		}
 	}
-	sort.Strings(months)
+	slices.Sort(months)
 	if len(months) > 6 {
 		months = months[len(months)-6:]
 	}
@@ -1671,7 +1665,7 @@ func downloadPlayFinancialReport(ctx context.Context, c *googlePlayClient, bucke
 		}
 		return reportOutputResult{}, fmt.Errorf("no Google Play %q report found for %s in bucket %q (current-month reports publish after the month ends)", reportType, month, bucket)
 	}
-	sort.Slice(matches, func(i, j int) bool { return matches[i].Name < matches[j].Name })
+	slices.SortFunc(matches, func(a, b gcsObject) int { return cmp.Compare(a.Name, b.Name) })
 	chosen := matches[len(matches)-1]
 	raw, err := downloadGCSObject(ctx, c, bucket, chosen.Name)
 	if err != nil {
@@ -1749,15 +1743,14 @@ func downloadPlayStatsReport(ctx context.Context, c *googlePlayClient, bucket, r
 			seen := map[string]bool{}
 			marker := token + "_"
 			for _, obj := range objects {
-				if idx := strings.LastIndex(obj.Name, marker); idx >= 0 && strings.HasSuffix(obj.Name, ".csv") {
-					d := strings.TrimSuffix(obj.Name[idx+len(marker):], ".csv")
-					if d != "" && !seen[d] {
+				if _, after, ok := strings.CutLast(obj.Name, marker); ok {
+					if d, ok := strings.CutSuffix(after, ".csv"); ok && d != "" && !seen[d] {
 						seen[d] = true
 						dims = append(dims, d)
 					}
 				}
 			}
-			sort.Strings(dims)
+			slices.Sort(dims)
 			if len(dims) > 0 {
 				return reportOutputResult{}, fmt.Errorf("no Google Play %q report found for %s (%s, dimension %q) in bucket %q; available dimensions: %s", reportType, pkg, month, dimension, bucket, strings.Join(dims, ", "))
 			}

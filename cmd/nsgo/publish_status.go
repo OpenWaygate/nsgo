@@ -22,7 +22,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 )
@@ -383,9 +382,7 @@ func runPublishStatus(ctx context.Context, o publishStatusOptions, dir string, s
 				}
 				return finishStatusTimeout(stdout, lastReport, until, lastCheck, polls, o.jsonOut)
 			}
-			if rem < waitDur {
-				waitDur = rem
-			}
+			waitDur = min(waitDur, rem)
 		}
 
 		select {
@@ -978,15 +975,12 @@ func isInFlightReviewSubmissionState(state string) bool {
 }
 
 func selectLatestResourceByDate(items []ascStatusResource, dateAttr string) ascStatusResource {
-	best := items[0]
-	for _, item := range items[1:] {
-		if cmpRFC3339(ascStringAttr(item.Attributes, dateAttr), ascStringAttr(best.Attributes, dateAttr)) > 0 {
-			best = item
-		} else if cmpRFC3339(ascStringAttr(item.Attributes, dateAttr), ascStringAttr(best.Attributes, dateAttr)) == 0 && item.ID > best.ID {
-			best = item
-		}
-	}
-	return best
+	return slices.MaxFunc(items, func(a, b ascStatusResource) int {
+		return cmp.Or(
+			cmpRFC3339(ascStringAttr(a.Attributes, dateAttr), ascStringAttr(b.Attributes, dateAttr)),
+			cmp.Compare(a.ID, b.ID),
+		)
+	})
 }
 
 func selectLatestReviewSubmissionResource(items []ascStatusResource) ascStatusResource {
@@ -1103,12 +1097,8 @@ func fetchGooglePlayStatus(ctx context.Context, client *googlePlayClient, pkg, t
 		tracks = list.Tracks
 	}
 
-	sort.Slice(tracks, func(i, j int) bool {
-		ri, rj := playTrackRank(tracks[i].ID), playTrackRank(tracks[j].ID)
-		if ri != rj {
-			return ri < rj
-		}
-		return tracks[i].ID < tracks[j].ID
+	slices.SortFunc(tracks, func(a, b playTrack) int {
+		return cmp.Or(cmp.Compare(playTrackRank(a.ID), playTrackRank(b.ID)), cmp.Compare(a.ID, b.ID))
 	})
 
 	report := &playStatusReport{

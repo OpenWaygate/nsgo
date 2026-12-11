@@ -1,6 +1,7 @@
 package richeditor
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -85,15 +86,11 @@ func splitChar(name string) (mods, char string, ok bool) {
 }
 
 // MergeBindings joins keymaps, a key's commands running in the given order.
-func MergeBindings(maps ...map[string]Command) map[string]Command {
+func MergeBindings(bindings ...map[string]Command) map[string]Command {
 	out := map[string]Command{}
 	order := map[string][]Command{}
-	for _, m := range maps {
-		names := make([]string, 0, len(m))
-		for n := range m {
-			names = append(names, n)
-		}
-		slices.Sort(names)
+	for _, m := range bindings {
+		names := slices.Sorted(maps.Keys(m))
 		for _, n := range names {
 			k := normalizeKey(n)
 			order[k] = append(order[k], m[n])

@@ -299,8 +299,7 @@ func downloadInitModule(ctx context.Context, query string) (dir, version string,
 		if result.Error != "" {
 			return "", "", fmt.Errorf("init: download template %s: %s", query, result.Error)
 		}
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) && len(exitErr.Stderr) != 0 {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && len(exitErr.Stderr) != 0 {
 			return "", "", fmt.Errorf("init: download template %s: %s", query, strings.TrimSpace(string(exitErr.Stderr)))
 		}
 		return "", "", fmt.Errorf("init: download template %s: %w", query, err)

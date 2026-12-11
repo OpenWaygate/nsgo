@@ -129,7 +129,7 @@ func TestIOSVideoSeekWithSeparateAudio(t *testing.T) {
 				continue
 			}
 			layers := v.native.Send(sel("layer")).Send(sel("sublayers"))
-			for i := 0; i < objc.Send[int](layers, sel("count")); i++ {
+			for i := range objc.Send[int](layers, sel("count")) {
 				layer := layers.Send(sel("objectAtIndex:"), i)
 				if objc.Send[bool](layer, sel("isKindOfClass:"), objc.ID(apple.Class("AVPlayerLayer"))) {
 					asset := layer.Send(sel("player")).Send(sel("currentItem")).Send(sel("asset"))

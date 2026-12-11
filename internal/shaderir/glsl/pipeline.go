@@ -574,7 +574,7 @@ func (w *pipeWriter) emitInitTarget(indent, target string, t shaderir.Type, dept
 			return lines
 		}
 		var lines []string
-		for i := 0; i < t.Length; i++ {
+		for i := range t.Length {
 			lines = append(lines, w.emitInitTarget(indent, fmt.Sprintf("%s[%d]", target, i), t.Sub[0], depth+1)...)
 		}
 		return lines

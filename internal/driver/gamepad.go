@@ -245,14 +245,11 @@ func WatchPlatformGamepads(fn func()) func() {
 	id := platformGamepads.nextID
 	platformGamepads.watchers[id] = fn
 	platformGamepads.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			platformGamepads.mu.Lock()
-			delete(platformGamepads.watchers, id)
-			platformGamepads.mu.Unlock()
-		})
-	}
+	return sync.OnceFunc(func() {
+		platformGamepads.mu.Lock()
+		delete(platformGamepads.watchers, id)
+		platformGamepads.mu.Unlock()
+	})
 }
 
 func snapshotGamepadWatchersLocked() []func() {

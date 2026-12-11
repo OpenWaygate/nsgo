@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"encoding/xml"
 	"slices"
-	"sort"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -125,7 +124,7 @@ func sortedConfigs(configs map[string][]byte) [][]byte {
 	for key := range configs {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	out := make([][]byte, 0, len(keys))
 	for _, key := range keys {
 		out = append(out, configs[key])

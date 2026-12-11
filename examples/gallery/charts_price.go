@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -546,15 +547,7 @@ const (
 
 var (
 	equityTrough = slices.MinFunc(equity, func(a, b equityDay) int { return cmpFloat(a.drawdown, b.drawdown) })
-	equityPeak   = func() equityDay {
-		best := equity[0]
-		for _, d := range equity[:equityTrough.day+1] {
-			if d.value > best.value {
-				best = d
-			}
-		}
-		return best
-	}()
+	equityPeak   = slices.MaxFunc(equity[:equityTrough.day+1], func(a, b equityDay) int { return cmp.Compare(a.value, b.value) })
 	// worstRun is the days of the worst run, from its high to its low.
 	worstRun  = equity[equityPeak.day : equityTrough.day+1]
 	recovered = func() int {

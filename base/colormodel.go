@@ -349,8 +349,8 @@ func parseColorText(m colorModel, text string) (colorModel, bool) {
 	alpha := 1.0
 	if hasAlpha {
 		a := strings.TrimSpace(alphaText)
-		percent := strings.HasSuffix(a, "%")
-		v, err := strconv.ParseFloat(strings.TrimSuffix(a, "%"), 64)
+		text, percent := strings.CutSuffix(a, "%")
+		v, err := strconv.ParseFloat(text, 64)
 		if err != nil || !isFinite(v) {
 			return m, false
 		}

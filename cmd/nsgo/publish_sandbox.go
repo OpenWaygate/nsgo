@@ -24,7 +24,7 @@ import (
 	"net/mail"
 	"net/url"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"unicode/utf8"
@@ -269,7 +269,7 @@ func (c *appStoreClient) findSandboxTesterIDByEmail(ctx context.Context, email s
 		for _, t := range testers {
 			ids = append(ids, t.ID)
 		}
-		sort.Strings(ids)
+		slices.Sort(ids)
 		return "", fmt.Errorf("multiple sandbox testers match %q (%s); pass -id to select one", strings.TrimSpace(email), strings.Join(ids, ", "))
 	}
 }
@@ -557,7 +557,7 @@ func normalizeSandboxRenewalRate(raw string) (sandboxRenewalRate, error) {
 	for k := range validSandboxRenewalRates {
 		allowed = append(allowed, k)
 	}
-	sort.Strings(allowed)
+	slices.Sort(allowed)
 	return "", fmt.Errorf("-subscription-renewal-rate must be one of: %s", strings.Join(allowed, ", "))
 }
 

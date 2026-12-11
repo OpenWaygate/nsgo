@@ -1454,15 +1454,13 @@ func TestD3DHLSLBytecodeCacheAcrossDevices(t *testing.T) {
 	var wg sync.WaitGroup
 	results := make([][]byte, workers)
 	for i := range workers {
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
+		wg.Go(func() {
 			bc, d := cache.GetOrCompile(concurrentSrc, "vs_par", "vs_5_0", 0, nil, slowCompile)
 			if d != "" {
-				t.Errorf("worker %d failed: %s", idx, d)
+				t.Errorf("worker %d failed: %s", i, d)
 			}
-			results[idx] = bc
-		}(i)
+			results[i] = bc
+		})
 	}
 	<-started
 	time.Sleep(15 * time.Millisecond)

@@ -79,7 +79,7 @@ func TestIOSVideoAlphaLayerAndRefusesWebM(t *testing.T) {
 				continue
 			}
 			if layers := v.native.Send(sel("layer")).Send(sel("sublayers")); layers != 0 {
-				for i := 0; i < objc.Send[int](layers, sel("count")); i++ {
+				for i := range objc.Send[int](layers, sel("count")) {
 					layer := layers.Send(sel("objectAtIndex:"), i)
 					if objc.Send[bool](layer, sel("isKindOfClass:"), avPlayerLayer) {
 						foundLayer = true

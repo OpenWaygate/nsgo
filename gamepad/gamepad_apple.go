@@ -359,15 +359,12 @@ func (a *appleSource) Watch(onChange func()) func() {
 		}
 	}
 	block.Release()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			for _, tok := range tokens {
-				center.Send(selRemoveObserver, tok)
-				tok.Send(selRelease)
-			}
-		})
-	}
+	return sync.OnceFunc(func() {
+		for _, tok := range tokens {
+			center.Send(selRemoveObserver, tok)
+			tok.Send(selRelease)
+		}
+	})
 }
 
 func (a *appleSource) findCtrlLocked(id int) objc.ID {
@@ -420,10 +417,7 @@ func (a *appleSource) Rumble(id int, lowFreq, highFreq float32, duration time.Du
 		}
 		return
 	}
-	intensity := lowFreq
-	if highFreq > intensity {
-		intensity = highFreq
-	}
+	intensity := max(lowFreq, highFreq)
 	sharpness := float32(0.5)
 	if sum := lowFreq + highFreq; sum > 0 {
 		sharpness = highFreq / sum

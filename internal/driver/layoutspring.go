@@ -24,9 +24,7 @@ func (tr *LayoutTransition) springParams() (responseSec, zeta float64) {
 	if zeta <= 0 {
 		zeta = 1
 	}
-	if zeta < minSpringDampingRatio {
-		zeta = minSpringDampingRatio
-	}
+	zeta = max(zeta, minSpringDampingRatio)
 	var resp time.Duration
 	switch {
 	case tr.Response > 0:
@@ -50,9 +48,7 @@ func (tr *LayoutTransition) springParams() (responseSec, zeta float64) {
 	default:
 		resp = defaultSpringResponse
 	}
-	if resp < minSpringResponse {
-		resp = minSpringResponse
-	}
+	resp = max(resp, minSpringResponse)
 	return resp.Seconds(), zeta
 }
 

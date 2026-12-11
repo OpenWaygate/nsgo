@@ -27,8 +27,8 @@ const (
 )
 
 func adbDeviceDisconnected(err error) bool {
-	var exit *exec.ExitError
-	return errors.As(err, &exit) && exit.ExitCode() == 255
+	exit, ok := errors.AsType[*exec.ExitError](err)
+	return ok && exit.ExitCode() == 255
 }
 
 // readAndroidTestScreen reads AOSP's power, keyguard and trust dumps. Unknown output is an error rather than permission to run behind a lock screen.

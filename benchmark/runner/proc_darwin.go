@@ -155,7 +155,7 @@ func compositorCPU() (time.Duration, error) {
 	}
 	// [hours:]minutes:seconds.hundredths
 	var d time.Duration
-	for _, part := range strings.Split(strings.TrimSpace(string(out)), ":") {
+	for part := range strings.SplitSeq(strings.TrimSpace(string(out)), ":") {
 		v, err := strconv.ParseFloat(part, 64)
 		if err != nil {
 			return 0, err

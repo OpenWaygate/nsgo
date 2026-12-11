@@ -24,19 +24,11 @@ func displayWideColor(displays []driver.DisplayInfo, displayID string) bool {
 	return false
 }
 
-var (
-	displayP3ICCOnce sync.Once
-	displayP3ICCData []byte
-)
-
 // displayP3ICCProfile returns a self-contained ICC v2.1.0 Display P3 RGB
 // matrix/TRC profile for ID2D1DeviceContext::CreateColorContext.
-func displayP3ICCProfile() []byte {
-	displayP3ICCOnce.Do(func() {
-		displayP3ICCData = buildDisplayP3ICCProfile()
-	})
-	return displayP3ICCData
-}
+var displayP3ICCProfile = sync.OnceValue(func() []byte {
+	return buildDisplayP3ICCProfile()
+})
 
 func buildDisplayP3ICCProfile() []byte {
 	type iccTag struct {

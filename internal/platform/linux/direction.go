@@ -6,17 +6,9 @@ import "sync"
 
 // systemDirection is GTK's default direction as the app started, the
 // system's, before the app's replaced it.
-var (
-	systemDirectionOnce sync.Once
-	systemDirectionVal  int32
-)
-
-func systemDirection() int32 {
-	systemDirectionOnce.Do(func() {
-		systemDirectionVal = func() int32 { return gtkWidgetGetDefaultDirection() }()
-	})
-	return systemDirectionVal
-}
+var systemDirection = sync.OnceValue(func() int32 {
+	return gtkWidgetGetDefaultDirection()
+})
 
 // gtkTextDir returns GTK's GtkTextDirection for rtl.
 func gtkTextDir(rtl bool) int32 {

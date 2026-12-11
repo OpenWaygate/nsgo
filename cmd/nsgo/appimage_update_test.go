@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"debug/elf"
 	"encoding/binary"
 	"os"
@@ -15,27 +14,27 @@ func TestAppImageUpdateLocator(t *testing.T) {
 	p := &project{Name: "Hello World", Version: "1.2.0", Dir: t.TempDir()}
 	p.Releases.GitHub = "example/hello"
 	for _, arch := range []string{"amd64", "arm64"} {
-		got, err := p.appImageUpdate(context.Background(), arch)
+		got, err := p.appImageUpdate(t.Context(), arch)
 		want := "gh-releases-zsync|example|hello|latest|hello-world-*-linux-" + goArchName(arch) + ".AppImage.zsync"
 		if err != nil || got != want {
 			t.Fatalf("%s locator = %q, %v; want %q", arch, got, err, want)
 		}
 		p.Version = "2.0.0"
-		if next, _ := p.appImageUpdate(context.Background(), arch); next != got {
+		if next, _ := p.appImageUpdate(t.Context(), arch); next != got {
 			t.Errorf("version changed the update locator: %q", next)
 		}
 	}
 	custom := "zsync|https://example.invalid/latest.AppImage.zsync"
 	p.Linux.AppImageUpdate = &custom
-	if got, err := p.appImageUpdate(context.Background(), "amd64"); err != nil || got != custom {
+	if got, err := p.appImageUpdate(t.Context(), "amd64"); err != nil || got != custom {
 		t.Fatalf("custom locator = %q, %v", got, err)
 	}
 	custom = ""
-	if got, err := p.appImageUpdate(context.Background(), "amd64"); err != nil || got != "" {
+	if got, err := p.appImageUpdate(t.Context(), "amd64"); err != nil || got != "" {
 		t.Fatalf("disabled locator = %q, %v", got, err)
 	}
 	p.Linux.AppImageUpdate, p.Releases.GitHub = nil, ""
-	if got, err := p.appImageUpdate(context.Background(), "amd64"); err != nil || got != "" {
+	if got, err := p.appImageUpdate(t.Context(), "amd64"); err != nil || got != "" {
 		t.Fatalf("locator without a release repository = %q, %v", got, err)
 	}
 }

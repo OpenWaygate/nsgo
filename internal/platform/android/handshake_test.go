@@ -272,10 +272,8 @@ func TestSurfaceGenerationFenceAndEventTagging(t *testing.T) {
 	// Concurrent stress under -race.
 	var wg sync.WaitGroup
 	for g := range 8 {
-		wg.Add(1)
-		go func(id uint32) {
-			defer wg.Done()
-			sid := surfaceClientBase + 100 + id
+		wg.Go(func() {
+			sid := surfaceClientBase + 100 + uint32(g)
 			for step := uint64(1); step <= 50; step += 2 {
 				f.attach(sid, step)
 				_ = f.permits(sid, 1, step)
@@ -284,7 +282,7 @@ func TestSurfaceGenerationFenceAndEventTagging(t *testing.T) {
 				_ = f.permits(sid, 1, step)
 			}
 			f.end(sid)
-		}(uint32(g))
+		})
 	}
 	wg.Wait()
 }

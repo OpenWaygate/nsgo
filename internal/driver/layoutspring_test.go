@@ -14,9 +14,7 @@ func TestLayoutSpringRegimes(t *testing.T) {
 	peak := 0.0
 	for ms := 0; ms <= 1000; ms += 5 {
 		p, done := under.At(time.Duration(ms) * time.Millisecond)
-		if p > peak {
-			peak = p
-		}
+		peak = max(peak, p)
 		if done {
 			break
 		}

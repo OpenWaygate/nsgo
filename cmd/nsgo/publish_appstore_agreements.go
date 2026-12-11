@@ -27,6 +27,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -39,7 +40,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -910,11 +911,11 @@ func matchDeveloperPortalTeamSelector(teams []developerPortalTeam, selector stri
 
 func formatDeveloperPortalTeamList(teams []developerPortalTeam) string {
 	listed := append([]developerPortalTeam(nil), teams...)
-	sort.Slice(listed, func(i, j int) bool {
-		if listed[i].TeamID == listed[j].TeamID {
-			return listed[i].Name < listed[j].Name
+	slices.SortFunc(listed, func(a, b developerPortalTeam) int {
+		if a.TeamID == b.TeamID {
+			return cmp.Compare(a.Name, b.Name)
 		}
-		return listed[i].TeamID < listed[j].TeamID
+		return cmp.Compare(a.TeamID, b.TeamID)
 	})
 	parts := make([]string, 0, len(listed))
 	for _, team := range listed {

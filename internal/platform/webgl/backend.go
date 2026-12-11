@@ -1122,7 +1122,7 @@ func (b *Backend) execPass(pass driver.GPUPass) {
 		fbo := b.ensurePassFBO()
 		gl.Call("bindFramebuffer", int(glFramebuffer), fbo)
 		if len(pass.ColorAttachments) == 0 {
-			for i := 0; i < b.passFBOColorCount; i++ {
+			for i := range b.passFBOColorCount {
 				b.attachTextureToFBO(glFramebuffer, glColorAttachment0+uint32(i), nil, 0, 0)
 			}
 			b.passFBOColorCount = 0

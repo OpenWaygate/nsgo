@@ -3,6 +3,7 @@
 package android
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"sync"
@@ -74,7 +75,7 @@ func (s *surface) folderReply(r *reader) {
 	delete(f.waiting, n)
 	f.mu.Unlock()
 	if ch != nil {
-		ch <- &reader{buf: append([]byte(nil), r.buf...)}
+		ch <- &reader{buf: bytes.Clone(r.buf)}
 	}
 }
 

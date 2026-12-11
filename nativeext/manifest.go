@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -168,7 +169,7 @@ func ParseManifest(data []byte) (*Manifest, error) {
 	}
 	// Ensure there is no unexpected second YAML document trailing in the file.
 	var extra any
-	if err := dec.Decode(&extra); err != io.EOF {
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("%w: unexpected trailing YAML document", ErrInvalidManifest)
 	}
 	if err := m.Validate(); err != nil {

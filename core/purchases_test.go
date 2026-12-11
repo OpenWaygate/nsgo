@@ -272,7 +272,7 @@ func TestPurchasesUnavailableWithoutAStore(t *testing.T) {
 		t.Fatalf("answers %v, requests %v", errs, app.PurchaseRequests)
 	}
 	for _, err := range errs {
-		if err != core.PurchasesUnavailable {
+		if !errors.Is(err, core.PurchasesUnavailable) {
 			t.Errorf("answer %v", err)
 		}
 	}

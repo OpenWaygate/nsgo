@@ -51,15 +51,9 @@ func shadow(x, y, blur, spread Points, alpha float32) BoxShadow {
 	return BoxShadow{Offset: Point{X: x, Y: y}, Blur: blur, Spread: spread, Color: RGBA(0, alpha)}
 }
 
-var (
-	defaultTailwindOnce sync.Once
-	defaultTailwindVal  *tailwindTheme
-)
-
-func defaultTailwindTheme() *tailwindTheme {
-	defaultTailwindOnce.Do(func() { defaultTailwindVal = newTailwindTheme() })
-	return defaultTailwindVal
-}
+var defaultTailwindTheme = sync.OnceValue(func() *tailwindTheme {
+	return newTailwindTheme()
+})
 
 func newTailwindTheme() *tailwindTheme {
 	const rem = 16

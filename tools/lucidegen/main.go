@@ -15,7 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -209,8 +209,8 @@ func reportChanges(old, current []byte) {
 			removed = append(removed, name)
 		}
 	}
-	sort.Strings(added)
-	sort.Strings(removed)
+	slices.Sort(added)
+	slices.Sort(removed)
 	fmt.Printf("API: %d added, %d removed\n", len(added), len(removed))
 	if len(removed) > 0 {
 		fmt.Printf("Review removals/renames before accepting: %s\n", strings.Join(removed, ", "))

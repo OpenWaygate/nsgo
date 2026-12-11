@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"bytes"
 	"math"
 	"time"
 
@@ -149,7 +150,7 @@ func (v *view) reportMouse(action vt.MouseAction, button int, mods core.Modifier
 	}
 	v.mouse.Sync(t.term, width, height, cw, ch, 0, 0, v.mouseHeld != 0)
 	if data := v.mouse.Encode(action, button, mouseMods(mods), x, y); len(data) > 0 {
-		copied := append([]byte(nil), data...)
+		copied := bytes.Clone(data)
 		if action == vt.MouseMotion {
 			t.in.pushMotion(copied)
 			return false

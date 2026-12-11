@@ -26,9 +26,7 @@ func TestModalDialogQueueSerializesFIFOAcrossWindows(t *testing.T) {
 	maxActive := 0
 	enter := func(label string, body func()) {
 		active++
-		if active > maxActive {
-			maxActive = active
-		}
+		maxActive = max(maxActive, active)
 		order = append(order, label)
 		if body != nil {
 			body()
@@ -350,9 +348,7 @@ func TestThreadModalQueuesConcurrentThreads(t *testing.T) {
 				}
 				if target, ok := q.enqueue(owner, alive, func() {
 					active++
-					if active > maxActive {
-						maxActive = active
-					}
+					maxActive = max(maxActive, active)
 					ran++
 					// Attempt re-entrant runNext; must never nest.
 					if q.runNext(alive, wake) {

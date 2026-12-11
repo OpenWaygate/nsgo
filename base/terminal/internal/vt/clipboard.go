@@ -153,18 +153,18 @@ func (d *DeferredClipboardRead) setRefusal(p []byte) bool {
 		}
 		second += first + 1
 		d.kitty = false
-		d.prefix = append([]byte(nil), p[:second+1]...)
-		d.terminator = append([]byte(nil), p[second+1:]...)
-		d.refusal = append([]byte(nil), p...)
+		d.prefix = bytes.Clone(p[:second+1])
+		d.terminator = bytes.Clone(p[second+1:])
+		d.refusal = bytes.Clone(p)
 		return true
 	case bytes.HasPrefix(p, []byte("\x1b]5522;type=read:status=")):
 		d.kitty = true
-		d.refusal = append([]byte(nil), p...)
+		d.refusal = bytes.Clone(p)
 		switch {
 		case bytes.HasSuffix(p, []byte("\x1b\\")):
-			d.terminator = append([]byte(nil), p[len(p)-2:]...)
+			d.terminator = bytes.Clone(p[len(p)-2:])
 		case len(p) > 0 && p[len(p)-1] == '\x07':
-			d.terminator = append([]byte(nil), p[len(p)-1:]...)
+			d.terminator = bytes.Clone(p[len(p)-1:])
 		default:
 			d.terminator = append([]byte(nil), "\x1b\\"...)
 		}

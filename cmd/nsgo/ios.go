@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,7 +13,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"text/template"
@@ -1086,11 +1086,11 @@ func parseSimulators(sys *appleOS, data []byte) ([]simulator, error) {
 			out = append(out, simulator{UDID: d.UDID, Name: d.Name, State: d.State, Runtime: rt})
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if a, b := runtimeVersion(out[i].Runtime), runtimeVersion(out[j].Runtime); a != b {
-			return a > b
+	slices.SortStableFunc(out, func(a, b simulator) int {
+		if c := cmp.Compare(runtimeVersion(b.Runtime), runtimeVersion(a.Runtime)); c != 0 {
+			return c
 		}
-		return out[i].Name < out[j].Name
+		return cmp.Compare(a.Name, b.Name)
 	})
 	return out, nil
 }

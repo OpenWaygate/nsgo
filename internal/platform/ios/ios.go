@@ -3255,9 +3255,7 @@ func (s *surface) applyQueued() {
 		}
 		driver.Apply(b, s.apply)
 		if c.Seq > 0 {
-			if c.Seq > maxApplied {
-				maxApplied = c.Seq
-			}
+			maxApplied = max(maxApplied, c.Seq)
 			if eng != nil {
 				eng.MarkApplied(eng.SurfaceID(), c.Seq)
 			}
@@ -3288,9 +3286,7 @@ func (s *surface) schedulePresent(seq uint64) {
 	if eng == nil || seq == 0 {
 		return
 	}
-	if seq > s.pendingPresent {
-		s.pendingPresent = seq
-	}
+	s.pendingPresent = max(s.pendingPresent, seq)
 	if s.presentScheduled {
 		return
 	}

@@ -3,6 +3,7 @@ package terminal
 import (
 	"image"
 	"image/draw"
+	"maps"
 	"math"
 	"slices"
 	"time"
@@ -238,11 +239,9 @@ func (v *view) finishGraphics(snap graphicsSnapshot, rs *vt.RenderState) {
 			}
 		}
 	}
-	for id := range v.imageCache {
-		if !seen[id] {
-			delete(v.imageCache, id)
-		}
-	}
+	maps.DeleteFunc(v.imageCache, func(id uint32, _ graphicImage) bool {
+		return !seen[id]
+	})
 	slices.SortStableFunc(v.graphics, func(a, b graphic) int {
 		if a.z < b.z {
 			return -1

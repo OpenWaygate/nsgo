@@ -1452,7 +1452,7 @@ func (a *App) capturePNG() ([]byte, bool) {
 	if err != nil {
 		a.t.Fatalf("nsgotest: capture: %v", err)
 	}
-	return append([]byte(nil), png...), fallback
+	return bytes.Clone(png), fallback
 }
 
 // Capture captures the app as the platform shows it and decodes its PNG. On macOS, iOS and tvOS its pixels are sRGB, regardless of the display's color space. Headless runs skip the test because they have no native pixels.

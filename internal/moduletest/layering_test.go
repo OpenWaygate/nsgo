@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -588,11 +589,7 @@ func TestCoreInternalDAG(t *testing.T) {
 		}
 		state[pkg] = 2
 	}
-	var sorted []string
-	for pkg := range internalPkgs {
-		sorted = append(sorted, pkg)
-	}
-	slices.Sort(sorted)
+	sorted := slices.Sorted(maps.Keys(internalPkgs))
 	for _, pkg := range sorted {
 		if state[pkg] == 0 {
 			dfs(pkg, nil)

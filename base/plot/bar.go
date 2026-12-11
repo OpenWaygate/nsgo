@@ -2,6 +2,7 @@ package plot
 
 import (
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/base/internal/parts"
 	"github.com/nsgo-dev/nsgo/core"
@@ -142,7 +143,7 @@ func layOutBars(all []*barEntry) *barLayout {
 			for i := range values {
 				origins[i] = baseAt(i)
 			}
-			pile = &barPile{id, append([]float64(nil), origins...), origins, floor, hasFloor}
+			pile = &barPile{id, slices.Clone(origins), origins, floor, hasFloor}
 			piles = append(piles, pile)
 		}
 		// Rows past the first bar's: the stack's constant base.
@@ -164,7 +165,7 @@ func layOutBars(all []*barEntry) *barLayout {
 			pile.ends[i] = lo + v
 			segments[i] = [2]float64{lo, lo + v}
 		}
-		places = append(places, barPlace{bar.key, slot, segments, append([]float64(nil), pile.origins[:len(values)]...), pile.floor, pile.hasFloor})
+		places = append(places, barPlace{bar.key, slot, segments, slices.Clone(pile.origins[:len(values)]), pile.floor, pile.hasFloor})
 	}
 	return &barLayout{slots, places}
 }

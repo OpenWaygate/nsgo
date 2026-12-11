@@ -33,7 +33,7 @@ func TestBrowserHapticPatternsReplaceAndStop(t *testing.T) {
 			calls = append(calls, []int{value.Int()})
 		} else {
 			var durations []int
-			for i := 0; i < value.Length(); i++ {
+			for i := range value.Length() {
 				durations = append(durations, value.Index(i).Int())
 			}
 			calls = append(calls, durations)

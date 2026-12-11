@@ -935,7 +935,7 @@ func (s *state) sortLines(desc bool) []change {
 		for l := r[0]; l <= r[1]; l++ {
 			lines = append(lines, s.line(l))
 		}
-		sort.Strings(lines)
+		slices.Sort(lines)
 		if desc {
 			slices.Reverse(lines)
 		}

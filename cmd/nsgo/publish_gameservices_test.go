@@ -865,9 +865,7 @@ func slicePlayPage(token string, total, pageSize int) (start, end int, next stri
 	if token != "" {
 		_, _ = fmt.Sscanf(token, "%d", &start)
 	}
-	if start > total {
-		start = total
-	}
+	start = min(start, total)
 	end = total
 	if pageSize > 0 && start+pageSize < total {
 		end = start + pageSize

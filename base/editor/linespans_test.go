@@ -175,18 +175,14 @@ func TestSetMarksContiguousStorageLowAllocs(t *testing.T) {
 			if minDeco == 0 || p < minDeco {
 				minDeco = p
 			}
-			if p > maxDeco {
-				maxDeco = p
-			}
+			maxDeco = max(maxDeco, p)
 		}
 		if d := e.marks[i].diag; d != nil {
 			p := uintptr(unsafe.Pointer(d))
 			if minDiag == 0 || p < minDiag {
 				minDiag = p
 			}
-			if p > maxDiag {
-				maxDiag = p
-			}
+			maxDiag = max(maxDiag, p)
 		}
 	}
 	wantDecoSpan := uintptr(len(decosLarge)-1) * unsafe.Sizeof(Decoration{})
@@ -580,8 +576,7 @@ func BenchmarkSetMarks10k(b *testing.B) {
 	e.setMarks(nil, decos)
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		e.setMarks(nil, decos)
 	}
 }

@@ -16,7 +16,6 @@ package shaderir_test
 
 import (
 	"slices"
-	"sort"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/internal/shader"
@@ -96,7 +95,7 @@ func neverCalled() float {
 			t.Fatal(err)
 		}
 		got := ir.AppendReachableUniformVariablesFromBlock(nil, ir.Funcs[c.index].Block)
-		sort.Ints(got)
+		slices.Sort(got)
 		want := c.expected
 		if !slices.Equal(got, want) {
 			t.Errorf("test: %v, got: %v, want: %v", c, got, want)

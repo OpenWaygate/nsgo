@@ -74,10 +74,7 @@ func verifyOwnerOnlyDACL(sddl, wantSID string) error {
 	if !ok {
 		return fmt.Errorf("security descriptor %q has no DACL", sddl)
 	}
-	rest := after
-	if saclStart := strings.Index(rest, "S:"); saclStart >= 0 {
-		rest = rest[:saclStart]
-	}
+	rest, _, _ := strings.Cut(after, "S:")
 	firstACE := strings.IndexByte(rest, '(')
 	if firstACE < 0 {
 		return fmt.Errorf("DACL %q contains no ACEs", sddl)

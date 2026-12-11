@@ -231,8 +231,7 @@ func TestResourcePanicFailsTheLoadAndReachesCatch(t *testing.T) {
 	if got := h.find("fallback").text.content; got != "panic: boom" {
 		t.Fatalf("fallback = %q", got)
 	}
-	var p *PanicError
-	if !errors.As(r.Err(), &p) || p.Value != "boom" || len(p.Stack) == 0 || r.State() != ResourceErrored {
+	if p, ok := errors.AsType[*PanicError](r.Err()); !ok || p.Value != "boom" || len(p.Stack) == 0 || r.State() != ResourceErrored {
 		t.Fatalf("resource = %v %v", r.State(), r.Err())
 	}
 	if len(h.errs) != 0 {

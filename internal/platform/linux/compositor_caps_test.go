@@ -29,8 +29,7 @@ func assertCapInvariants(t *testing.T, caps CompositorCapabilities) {
 			if !errors.Is(err, errors.ErrUnsupported) {
 				t.Errorf("%s: Require() = %v, want errors.ErrUnsupported", name, err)
 			}
-			var capErr *CapabilityError
-			if !errors.As(err, &capErr) || capErr.Capability != name || capErr.Reason != st.Reason {
+			if capErr, ok := errors.AsType[*CapabilityError](err); !ok || capErr.Capability != name || capErr.Reason != st.Reason {
 				t.Errorf("%s: Require() error details = %+v", name, capErr)
 			}
 		case CapabilityPartial:

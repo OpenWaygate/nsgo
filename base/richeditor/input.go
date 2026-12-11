@@ -92,7 +92,7 @@ func (v *rv) sinkView() core.Node {
 func (v *rv) pasted(p core.PasteEvent) {
 	if len(p.Files) > 0 || len(p.URIs) > 0 {
 		if v.p.OnPasteFiles != nil {
-			paths := append([]string(nil), p.URIs...)
+			paths := slices.Clone(p.URIs)
 			for _, f := range p.Files {
 				paths = append(paths, f.Name)
 			}

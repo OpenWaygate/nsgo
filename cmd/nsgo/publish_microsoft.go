@@ -992,12 +992,11 @@ func loadOptionalMicrosoftListings(listingsDir, pathArg string, p *project, isFl
 	listings, err := loadStoreListings(dir, p)
 	if err != nil {
 		if optional && errors.Is(err, os.ErrNotExist) {
-			var pathErr *os.PathError
 			absDir, absErr := filepath.Abs(dir)
 			if absErr != nil {
 				absDir = dir
 			}
-			if errors.As(err, &pathErr) && (pathErr.Path == filepath.Join(absDir, "listing.yaml") || pathErr.Path == filepath.Join(dir, "listing.yaml")) {
+			if pathErr, ok := errors.AsType[*os.PathError](err); ok && (pathErr.Path == filepath.Join(absDir, "listing.yaml") || pathErr.Path == filepath.Join(dir, "listing.yaml")) {
 				return nil, "", nil
 			}
 		}

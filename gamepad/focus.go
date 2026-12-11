@@ -1,6 +1,7 @@
 package gamepad
 
 import (
+	"maps"
 	"math"
 	"time"
 
@@ -122,11 +123,9 @@ func EnableFocusNavigation(cx *core.Scope, opts ...FocusNavOption) (stop func())
 					}
 				}
 			}
-			for id := range prev {
-				if !connectedIDs[id] {
-					delete(prev, id)
-				}
-			}
+			maps.DeleteFunc(prev, func(id int, _ padNavState) bool {
+				return !connectedIDs[id]
+			})
 
 			active := true
 			var cancel func()

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,7 +33,7 @@ func TestFlatpakBundleAndBuilderManifest(t *testing.T) {
 	if err := writeLinuxIcon(p, stage); err != nil {
 		t.Fatal(err)
 	}
-	archive, err := buildLinuxArchive(context.Background(), p, stage, "amd64")
+	archive, err := buildLinuxArchive(t.Context(), p, stage, "amd64")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +41,7 @@ func TestFlatpakBundleAndBuilderManifest(t *testing.T) {
 	if err != nil || !strings.Contains(string(entry), "Categories=Utility;\n") {
 		t.Fatalf("store category fallback: %q %v", entry, err)
 	}
-	bundle, err := buildFlatpakBundle(context.Background(), p, stage, "amd64")
+	bundle, err := buildFlatpakBundle(t.Context(), p, stage, "amd64")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -239,13 +239,10 @@ func CaptureFrom(device string, rate int, samples func([]int16)) (*Stream, error
 	if err != nil {
 		return nil, err
 	}
-	var once sync.Once
-	stop := func() {
-		once.Do(func() {
-			sess.stop()
-			end()
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		sess.stop()
+		end()
+	})
 	return &Stream{stop: stop, ended: ended}, nil
 }
 
@@ -402,16 +399,13 @@ func openWASAPICapture(requestedRate, requestedChannels int, exactChannels bool,
 		return nil, res.err
 	}
 
-	var stopOnce sync.Once
-	stop := func() {
-		stopOnce.Do(func() {
-			stopped.Store(true)
-			setEventProc.Call(stopEvent)
-			<-done
-			syscall.CloseHandle(syscall.Handle(audioEvent))
-			syscall.CloseHandle(syscall.Handle(stopEvent))
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		stopped.Store(true)
+		setEventProc.Call(stopEvent)
+		<-done
+		syscall.CloseHandle(syscall.Handle(audioEvent))
+		syscall.CloseHandle(syscall.Handle(stopEvent))
+	})
 	return &captureSession{rate: res.rate, channels: res.channels, stop: stop}, nil
 }
 

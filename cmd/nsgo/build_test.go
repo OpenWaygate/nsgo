@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"debug/pe"
 	"os"
 	"os/exec"
@@ -59,7 +58,7 @@ func TestBuildStoreRejectsOutdatedAndroidTarget(t *testing.T) {
 	p.Updates.Channel = channelStore
 	p.Build.Targets = []string{"android"}
 	p.Android.TargetSDK = 35
-	if err := buildAll(context.Background(), &p); err == nil ||
+	if err := buildAll(t.Context(), &p); err == nil ||
 		!strings.Contains(err.Error(), "Google Play's required targetSdkVersion 36") ||
 		!strings.Contains(err.Error(), "set android.target_sdk to 36 or higher") {
 		t.Fatalf("buildAll = %v, want the Play requirement and how to fix it", err)
@@ -71,7 +70,7 @@ func TestBuildStoreRejectsOutdatedUniversalAndroidTarget(t *testing.T) {
 	p.Updates.Channel = channelStore
 	p.Build.Targets = []string{"android_arm64", "android_x64"}
 	p.Android.TargetSDK = 35
-	if err := buildAll(context.Background(), &p); err == nil ||
+	if err := buildAll(t.Context(), &p); err == nil ||
 		!strings.Contains(err.Error(), "Google Play's required targetSdkVersion 36") {
 		t.Fatalf("buildAll(universal android) = %v, want the Play requirement", err)
 	}

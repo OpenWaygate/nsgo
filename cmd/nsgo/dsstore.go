@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"slices"
@@ -134,11 +135,7 @@ func dsStore(records []dsRecord) ([]byte, error) {
 // binaryPlist encodes a flat dictionary of bools, ints, float64s and strings
 // as a binary property list, laid out like Python's plistlib does it.
 func binaryPlist(dict map[string]any) []byte {
-	keys := make([]string, 0, len(dict))
-	for k := range dict {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(dict))
 
 	// Objects: the dictionary, then its keys and values with equal scalars
 	// shared.
@@ -264,7 +261,7 @@ func binaryPlist(dict map[string]any) []byte {
 }
 
 func isASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if s[i] >= 0x80 {
 			return false
 		}

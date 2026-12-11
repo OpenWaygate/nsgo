@@ -107,7 +107,7 @@ func selectorSplit(s string, delimiter byte) ([]string, bool) {
 	var parts []string
 	start, brackets, parens := 0, 0, 0
 	var quote byte
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if c == '\\' {
 			return nil, false

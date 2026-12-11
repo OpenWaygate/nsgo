@@ -14,6 +14,7 @@ package harmony
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -23,7 +24,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -235,7 +236,7 @@ func walk(fsys fs.FS, root string) ([]string, error) {
 		out = append(out, strings.TrimPrefix(strings.TrimPrefix(p, root), "/"))
 		return nil
 	})
-	sort.Strings(out)
+	slices.Sort(out)
 	return out, err
 }
 
@@ -253,11 +254,10 @@ func sortByEntry(names []string) {
 		}
 		return 2
 	}
-	sort.SliceStable(names, func(i, j int) bool {
-		oi, oj := order(names[i]), order(names[j])
-		if oi != oj {
-			return oi < oj
+	slices.SortStableFunc(names, func(a, b string) int {
+		if c := cmp.Compare(order(a), order(b)); c != 0 {
+			return c
 		}
-		return names[i] < names[j]
+		return cmp.Compare(a, b)
 	})
 }

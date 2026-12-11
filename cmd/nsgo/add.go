@@ -876,8 +876,8 @@ func (m *addModule) plan(ctx context.Context, reqs []addRequest) (*addPlan, erro
 
 	stage(ctx, "go get")
 	if _, err := m.goOutput(ctx, args...); err != nil {
-		var goErr *addGoError
-		if !errors.As(err, &goErr) {
+		goErr, ok := errors.AsType[*addGoError](err)
+		if !ok {
 			return nil, fmt.Errorf("add: %w", err)
 		}
 		// Modules, named module@version, that need a newer Go, the newest of which go get go@ raises the module to; the module's own go line is its toolchain's to meet.

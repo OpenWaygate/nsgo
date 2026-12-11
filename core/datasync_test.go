@@ -383,30 +383,25 @@ func TestDataSyncConcurrentUpdatesAndStopsRace(t *testing.T) {
 
 	var wg sync.WaitGroup
 	for g := range 4 {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range 25 {
 				keeper.Update(DataSyncNotification{
 					Title:   "Sync",
-					Body:    fmt.Sprintf("g%d-%d", id, i),
+					Body:    fmt.Sprintf("g%d-%d", g, i),
 					Current: int64(i),
 					Total:   25,
 				})
 			}
-		}(g)
+		})
 	}
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		time.Sleep(time.Millisecond)
 		wake1.Stop()
-	}()
-	go func() {
-		defer wg.Done()
+	})
+	wg.Go(func() {
 		time.Sleep(2 * time.Millisecond)
 		wake2.Stop()
-	}()
+	})
 	wg.Wait()
 
 	// After all concurrent Update and Stop calls finish, the host's last command

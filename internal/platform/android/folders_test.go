@@ -286,16 +286,14 @@ func TestAndroidFolderHandles(t *testing.T) {
 	var wg sync.WaitGroup
 	errs := make(chan error, 8)
 	for i := range 8 {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
+		wg.Go(func() {
 			off := int64(i * 4096)
 			buf := make([]byte, 256)
 			n, err := ra.ReadAt(buf, off)
 			if err != nil || n != len(buf) || !bytes.Equal(buf, large[off:off+256]) {
 				errs <- fmt.Errorf("goroutine %d: n=%d err=%v", i, n, err)
 			}
-		}(i)
+		})
 	}
 	wg.Wait()
 	close(errs)

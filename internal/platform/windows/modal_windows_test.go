@@ -133,18 +133,14 @@ func TestWindowsModalDialogsSerializeAcrossWindowsWithoutNesting(t *testing.T) {
 
 	primary.queueDialog(func() {
 		active++
-		if active > maxActive {
-			maxActive = active
-		}
+		maxActive = max(maxActive, active)
 		order = append(order, "primary:1")
 
 		// While primary's IFileDialog::Show modal loop is active, secondary
 		// queues a dialog and pumps wmDialog on secondary. It must NOT nest.
 		secondary.queueDialog(func() {
 			active++
-			if active > maxActive {
-				maxActive = active
-			}
+			maxActive = max(maxActive, active)
 			order = append(order, "secondary:1")
 			secondary.dispatchModalEvent(driver.Event{Kind: driver.EventFiles, Count: 2})
 			active--

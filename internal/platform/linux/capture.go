@@ -21,7 +21,7 @@ func (w *window) capture(id driver.NodeID, count uint32) {
 	var take func(bool)
 	take = func(retry bool) {
 		img, err := w.capturePixels(id)
-		if err == captureNeedsFrame && retry {
+		if errors.Is(err, captureNeedsFrame) && retry {
 			// A batch that changes an image can invalidate the widget's
 			// render node until GTK has painted its next frame.
 			time.AfterFunc(50*time.Millisecond, func() { w.post(func() { take(false) }) })

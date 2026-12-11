@@ -86,10 +86,7 @@ func normalizeLimit(limit int) int {
 	if limit <= 0 {
 		return defaultScoreLimit
 	}
-	if limit > maxScoreLimit {
-		return maxScoreLimit
-	}
-	return limit
+	return min(limit, maxScoreLimit)
 }
 
 // deliver schedules fn on cx's engine goroutine when cx is non-nil.

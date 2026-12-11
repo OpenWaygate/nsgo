@@ -15,7 +15,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -750,11 +749,7 @@ func encodePlist(v any) []byte {
 	write = func(v any, indent string) {
 		switch v := v.(type) {
 		case map[string]any:
-			keys := make([]string, 0, len(v))
-			for k := range v {
-				keys = append(keys, k)
-			}
-			sort.Strings(keys)
+			keys := slices.Sorted(maps.Keys(v))
 			b.WriteString(indent + "<dict>\n")
 			for _, k := range keys {
 				b.WriteString(indent + "\t<key>" + esc(k) + "</key>\n")

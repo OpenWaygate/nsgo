@@ -4,12 +4,13 @@ package android
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"image"
 	"image/png"
 	"math"
-	"sort"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
 	"github.com/nsgo-dev/nsgo/internal/logging"
@@ -137,7 +138,7 @@ func (s *surface) configureNative(key nativeKey, c *driver.NativeConfig) nativeI
 		for name, value := range c.Props {
 			item.props = append(item.props, driver.AndroidViewProp{Name: name, Value: value})
 		}
-		sort.Slice(item.props, func(i, j int) bool { return item.props[i].Name < item.props[j].Name })
+		slices.SortFunc(item.props, func(a, b driver.AndroidViewProp) int { return cmp.Compare(a.Name, b.Name) })
 		return item
 	}
 	if v.component == nil {
@@ -147,7 +148,7 @@ func (s *surface) configureNative(key nativeKey, c *driver.NativeConfig) nativeI
 	for name := range c.Props {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	mapper, _ := v.component.(driver.AndroidPropMapper)
 	for _, name := range names {
 		value := c.Props[name]

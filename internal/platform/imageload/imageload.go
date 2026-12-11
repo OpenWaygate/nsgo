@@ -550,7 +550,7 @@ func readContext(ctx context.Context, r io.Reader, total int64, progress Progres
 		if n > 0 && progress != nil {
 			progress(int64(len(buf)), max(total, 0))
 		}
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			if cerr := ctx.Err(); cerr != nil {
 				return nil, cerr
 			}

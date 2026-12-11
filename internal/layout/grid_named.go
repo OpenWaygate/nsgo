@@ -3,6 +3,7 @@
 package layout
 
 import (
+	"cmp"
 	"slices"
 	"sort"
 	"strings"
@@ -272,13 +273,7 @@ func newNamedLineResolver(style *Style, columnAutoRepetitions, rowAutoRepetition
 	for _, m := range []namedLinesMap{r.columnLines, r.rowLines} {
 		for name, lines := range m {
 			slices.Sort(lines)
-			out := lines[:0]
-			for i, l := range lines {
-				if i == 0 || l != lines[i-1] {
-					out = append(out, l)
-				}
-			}
-			m[name] = out
+			m[name] = slices.Compact(lines)
 		}
 	}
 	return r
@@ -357,8 +352,8 @@ func (r *namedLineResolver) detailedLineNames(axis AbsoluteAxis) gridLineNames {
 	}
 
 	// A stable sort by line keeps the source order of each line's names.
-	sorted := append([]lineNamePair(nil), pairs...)
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].line < sorted[j].line })
+	sorted := slices.Clone(pairs)
+	slices.SortStableFunc(sorted, func(a, b lineNamePair) int { return cmp.Compare(a.line, b.line) })
 
 	lineCount := int(explicitTrackCount) + 1
 	names := gridLineNames{offsets: make([]uint32, 1, lineCount+2)}

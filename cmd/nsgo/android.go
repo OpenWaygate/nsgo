@@ -487,8 +487,10 @@ func fileSelectsGeometry(f *ast.File, names map[string]string) bool {
 			imported[spec.Name.Name] = true
 		} else if name, ok := names[path]; ok {
 			imported[name] = true
+		} else if _, pkg, ok := strings.CutLast(path, "/"); ok {
+			imported[pkg] = true
 		} else {
-			imported[path[strings.LastIndex(path, "/")+1:]] = true
+			imported[path] = true
 		}
 	}
 	found := false
@@ -872,9 +874,10 @@ func compareVersions(a, b string) int {
 // running reports whether the app's process is alive.
 func (d device) running(ctx context.Context, id string) (bool, error) {
 	out, err := exec.CommandContext(ctx, d.adb, "-s", d.serial, "shell", "pidof", id).Output()
-	var exit *exec.ExitError
-	if err != nil && !errors.As(err, &exit) {
-		return false, fmt.Errorf("adb shell pidof: %w", err)
+	if err != nil {
+		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
+			return false, fmt.Errorf("adb shell pidof: %w", err)
+		}
 	}
 	return strings.TrimSpace(string(out)) != "", nil
 }

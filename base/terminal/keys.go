@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"bytes"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -52,7 +53,7 @@ func EncodeKey(name string, modes KeyModes) []byte {
 	if len(b) == 0 {
 		return nil
 	}
-	return append([]byte(nil), b...)
+	return bytes.Clone(b)
 }
 
 // keyInfo is Ghostty's key for a key core names, and the character it

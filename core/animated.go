@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	goruntime "runtime"
 	"sync"
 	"sync/atomic"
@@ -138,10 +139,7 @@ func operand(n AnimatedNode) (driver.Operand, *animNode) {
 func mathNode(op driver.MathOp, a, b AnimatedNode) AnimatedNode {
 	oa, na := operand(a)
 	ob, nb := operand(b)
-	src := na
-	if src == nil {
-		src = nb
-	}
+	src := cmp.Or(na, nb)
 	if src == nil {
 		panic("core: an animated math node needs a node operand")
 	}

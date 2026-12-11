@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"bytes"
 	"math"
 	"slices"
 	"strings"
@@ -988,7 +989,7 @@ func (f *frame) buildRow(
 			}
 		}
 		if cur.Visible && cur.InView && cur.Y == y && (cur.X == x || (cur.WideTail && cur.X == x+1 && w == 2)) {
-			*cursorRun = cursorCell{col: x, width: w, text: append([]rune(nil), *buf...), bold: st.bold, italic: st.italic}
+			*cursorRun = cursorCell{col: x, width: w, text: slices.Clone(*buf), bold: st.bold, italic: st.italic}
 		}
 		if len(*buf) == 0 || (*buf)[0] == ' ' {
 			continue
@@ -1235,7 +1236,7 @@ func (v *view) send(k vt.KeyEvent, optionAsAlt bool) {
 	sent := false
 	if b := v.keys.Encode(k); len(b) > 0 {
 		sent = true
-		res = t.in.pushKind(append([]byte(nil), b...), inputNormal)
+		res = t.in.pushKind(bytes.Clone(b), inputNormal)
 		if res == pushAccepted {
 			t.term.ScrollToBottom()
 			t.term.SetSelection(nil)

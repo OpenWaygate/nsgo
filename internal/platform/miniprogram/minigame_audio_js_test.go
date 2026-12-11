@@ -552,7 +552,7 @@ func TestMiniGameWithoutWebAudio(t *testing.T) {
 	if e := h.wait(1, driver.AudioFailure); e.Error != driver.AudioUnavailable {
 		t.Errorf("load: %+v", e)
 	}
-	if _, err := h.a.openOutput(driver.AudioOutputConfig{SampleRate: 48000, Channels: 1, Render: func([]float32) int { return 0 }}); err != driver.ErrAudioOutputUnsupported {
+	if _, err := h.a.openOutput(driver.AudioOutputConfig{SampleRate: 48000, Channels: 1, Render: func([]float32) int { return 0 }}); !errors.Is(err, driver.ErrAudioOutputUnsupported) {
 		t.Errorf("output: %v", err)
 	}
 }

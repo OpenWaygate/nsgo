@@ -29,13 +29,10 @@ func HoldOutput(hint time.Duration) (func(), error) {
 	}
 	p := &bufferPreference{seconds: hint.Seconds()}
 	preferBuffer(p, true)
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			preferBuffer(p, false)
-			withPool(release)
-		})
-	}, nil
+	return sync.OnceFunc(func() {
+		preferBuffer(p, false)
+		withPool(release)
+	}), nil
 }
 
 func preferBuffer(p *bufferPreference, add bool) {

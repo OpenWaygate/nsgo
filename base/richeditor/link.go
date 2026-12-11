@@ -1,6 +1,7 @@
 package richeditor
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -367,11 +368,10 @@ func findSuggestion(r *ResolvedPos, o SuggestionOptions) (from, to int, query, t
 		return
 	}
 	before := parent.TextBetween(0, r.ParentOffset, "", "￼")
-	at := strings.LastIndex(before, o.Char)
-	if at < 0 {
+	prefix, rest, found := strings.CutLast(before, o.Char)
+	if !found {
 		return
 	}
-	prefix := before[:at]
 	allowed := o.AllowedPrefixes == nil && (prefix == "" || strings.HasSuffix(prefix, " ") || strings.HasSuffix(prefix, "\n"))
 	if prefix == "" {
 		allowed = true
@@ -381,18 +381,17 @@ func findSuggestion(r *ResolvedPos, o SuggestionOptions) (from, to int, query, t
 			allowed = true
 		}
 	}
-	rest := before[at+len(o.Char):]
 	if !allowed || !o.AllowSpaces && strings.ContainsAny(rest, " \n￼") || strings.Contains(rest, "￼") {
 		return
 	}
-	start := r.Start(r.Depth) + utf16Len(before[:at])
+	start := r.Start(r.Depth) + utf16Len(prefix)
 	return start, r.Pos, rest, o.Char + rest, true
 }
 
 // Suggestion follows a trigger and the query after it, for the app's list,
 // which reads SuggestionStateOf and replaces the range.
 func Suggestion(o SuggestionOptions) *Plugin {
-	o.Key, o.Char = cmpOr(o.Key, "suggestion"), cmpOr(o.Char, "@")
+	o.Key, o.Char = cmp.Or(o.Key, "suggestion"), cmp.Or(o.Char, "@")
 	return &Plugin{Key: o.Key,
 		Init: func(*State) any { return &SuggestionState{dismissedFrom: -1} },
 		Apply: func(tr *Transaction, v any, _, n *State) any {
@@ -456,13 +455,13 @@ func Suggestion(o SuggestionOptions) *Plugin {
 
 // SuggestionStateOf is the state of the Suggestion keyed key.
 func SuggestionStateOf(s *State, key string) *SuggestionState {
-	st, _ := s.PluginState(cmpOr(key, "suggestion")).(*SuggestionState)
+	st, _ := s.PluginState(cmp.Or(key, "suggestion")).(*SuggestionState)
 	return st
 }
 
 // ExitSuggestion dismisses the Suggestion keyed key.
 func ExitSuggestion(key string) Command {
-	key = cmpOr(key, "suggestion")
+	key = cmp.Or(key, "suggestion")
 	return func(s *State, dispatch func(*Transaction)) bool {
 		st := SuggestionStateOf(s, key)
 		if st == nil || !st.Active {
@@ -483,12 +482,12 @@ type MentionOptions struct {
 // Mention is an inline node showing @name with its one position, and the
 // Suggestion that finds it. Id identifies who, so nothing goes by the text.
 func Mention(o MentionOptions) Extension {
-	char := cmpOr(o.Suggestion.Char, "@")
-	o.Suggestion.Key = cmpOr(o.Suggestion.Key, "mention")
+	char := cmp.Or(o.Suggestion.Char, "@")
+	o.Suggestion.Key = cmp.Or(o.Suggestion.Key, "mention")
 	return Extension{Name: "mention",
 		Nodes: []NodeSpec{{Name: "mention", Inline: true, Group: "inline", Atom: true, Attrs: []AttrSpec{{Name: "id"}, {Name: "label", HasDefault: true}},
-			LeafText:   func(n *Node) string { return char + cmpOr(n.AttrStr("label"), n.AttrStr("id")) },
-			RenderText: func(n *Node) string { return char + cmpOr(n.AttrStr("label"), n.AttrStr("id")) }}},
+			LeafText:   func(n *Node) string { return char + cmp.Or(n.AttrStr("label"), n.AttrStr("id")) },
+			RenderText: func(n *Node) string { return char + cmp.Or(n.AttrStr("label"), n.AttrStr("id")) }}},
 		Plugins: func(*Schema) []*Plugin { return []*Plugin{Suggestion(o.Suggestion)} },
 		Commands: func(s *Schema) map[string]CommandFactory {
 			return map[string]CommandFactory{"insertMention": func(a Attrs) Command { return InsertMention(s.Nodes["mention"], o.Suggestion.Key, a) }}

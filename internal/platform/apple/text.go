@@ -955,7 +955,7 @@ func (p *prepared) ensureOffsets() {
 
 // isASCIILine reports whether s is one line of ASCII with no tabs, whose UTF-8 and UTF-16 offsets match and which a text's font draws without falling back to another for some of its characters: a line whose runs fall back, Japanese in Menlo say, is taller as a CTLine than the framesetter lays it out on some macOS versions, so only an ASCII text takes the one-line shortcut.
 func isASCIILine(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		switch b := s[i]; {
 		case b >= utf8.RuneSelf, b == '\n', b == '\r', b == '\t', b == '\v', b == '\f':
 			return false

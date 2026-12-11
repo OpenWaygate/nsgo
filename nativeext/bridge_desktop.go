@@ -192,9 +192,7 @@ func copyForeignBytes(ptr uintptr, n uint64) []byte {
 	if ptr == 0 || n == 0 {
 		return nil
 	}
-	if n > maxInvokeBufSize {
-		n = maxInvokeBufSize
-	}
+	n = min(n, maxInvokeBufSize)
 	src := unsafe.Slice((*byte)(foreignPtr(ptr)), int(n))
 	out := make([]byte, int(n))
 	copy(out, src)

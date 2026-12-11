@@ -184,8 +184,7 @@ func TestAssetReaderOtherFailureWinsOverNotFound(t *testing.T) {
 			if err == nil || errors.Is(err, fs.ErrNotExist) {
 				t.Fatalf("err = %v, want a failure other than not-exist", err)
 			}
-			var pe *fs.PathError
-			if !errors.As(err, &pe) || pe.Path != tc.path || pe.Err.Error() != "readFile:fail permission denied" {
+			if pe, ok := errors.AsType[*fs.PathError](err); !ok || pe.Path != tc.path || pe.Err.Error() != "readFile:fail permission denied" {
 				t.Errorf("err = %#v", err)
 			}
 			if len(files.asked) != len(packageResourceRoots) {

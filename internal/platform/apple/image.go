@@ -289,12 +289,8 @@ func animation(src uintptr) (delays []float64, loops int, maxW, maxH float64, ok
 			if number(props, keyTurn) >= 5 {
 				fw, fh = fh, fw
 			}
-			if fw > maxW {
-				maxW = fw
-			}
-			if fh > maxH {
-				maxH = fh
-			}
+			maxW = max(maxW, fw)
+			maxH = max(maxH, fh)
 			for _, k := range animatedKeys {
 				dict := cfDictionaryGetValue(props, k[0])
 				if dict == 0 {

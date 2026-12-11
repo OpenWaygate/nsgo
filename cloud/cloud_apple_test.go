@@ -59,15 +59,12 @@ func holdMainLoop() func() {
 		default:
 		}
 	}
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			if testMainLoop.holds.Add(-1) == 0 {
-				testMainLoop.running.Lock()
-				testMainLoop.running.Unlock()
-			}
-		})
-	}
+	return sync.OnceFunc(func() {
+		if testMainLoop.holds.Add(-1) == 0 {
+			testMainLoop.running.Lock()
+			testMainLoop.running.Unlock()
+		}
+	})
 }
 
 func TestMain(m *testing.M) {

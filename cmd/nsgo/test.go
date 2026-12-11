@@ -16,7 +16,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -845,9 +844,10 @@ func reportTests(opts testOptions, runs ...testCommand) error {
 		if r.stopped || runCtx.Err() != nil {
 			break
 		}
-		var exit *exec.ExitError
-		if err != nil && (!errors.As(err, &exit) || !exit.Exited()) {
-			break
+		if err != nil {
+			if exit, ok := errors.AsType[*exec.ExitError](err); !ok || !exit.Exited() {
+				break
+			}
 		}
 	}
 	if err := r.finish(opts, waitErr); err != nil {
@@ -964,8 +964,8 @@ func (r *testRun) event(ev testEvent) {
 			t.Message = skipMessage(t.Output)
 		}
 		t.summarizeSkips()
-		if i := strings.LastIndex(ev.Test, "/"); i >= 0 {
-			if parent := r.running[ev.Package+"\x00"+ev.Test[:i]]; parent != nil {
+		if parentTest, _, ok := strings.CutLast(ev.Test, "/"); ok {
+			if parent := r.running[ev.Package+"\x00"+parentTest]; parent != nil {
 				parent.children = append(parent.children, t)
 			}
 		}
@@ -998,7 +998,7 @@ func (r *testRun) interrupted(pkg string) {
 			keys = append(keys, key)
 		}
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	for _, key := range keys {
 		t := r.running[key]
 		delete(r.running, key)
@@ -1185,7 +1185,7 @@ func (r *testRun) finish(opts testOptions, waitErr error) error {
 	for name := range r.packages {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	for _, name := range names {
 		pkg := r.packages[name]
 		// A package that failed with no failed test did not build or
@@ -1321,7 +1321,7 @@ func writeJUnit(path string, results []*testResult, packages map[string]*testRes
 			add(&testResult{Package: name, Name: "build", Status: "fail", Output: pkg.Output})
 		}
 	}
-	sort.Strings(order)
+	slices.Sort(order)
 	out := junitSuites{Tests: total, Failures: failures, Time: seconds(elapsed)}
 	for _, name := range order {
 		s := bySuite[name]

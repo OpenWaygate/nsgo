@@ -54,15 +54,12 @@ func Hold(level Level) (release func(), err error) {
 		settle()
 		return func() {}, err
 	}
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			holders.Lock()
-			defer holders.Unlock()
-			holders.held[level]--
-			settle()
-		})
-	}, nil
+	return sync.OnceFunc(func() {
+		holders.Lock()
+		defer holders.Unlock()
+		holders.held[level]--
+		settle()
+	}), nil
 }
 
 // settle sets the session to the highest level held, or arranges its deactivation when none is.

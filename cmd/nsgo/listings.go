@@ -2,15 +2,16 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -1537,7 +1538,7 @@ func loadStoreListings(dir string, p *project) (*storeListings, error) {
 			},
 		})
 	}
-	sort.Slice(locales, func(i, j int) bool { return locales[i].Locale < locales[j].Locale })
+	slices.SortFunc(locales, func(a, b resolvedLocaleListing) int { return cmp.Compare(a.Locale, b.Locale) })
 	return &storeListings{
 		Dir:                   absDir,
 		Manifest:              manifest,
@@ -1956,12 +1957,7 @@ func resolveSafeMediaPath(rootDir, localeDir, p string) (string, error) {
 }
 
 func sortedMapKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 func normalizeAppStorePlatform(p string) (string, bool) {
@@ -2223,7 +2219,7 @@ func validMicrosoftStoreLocale(locale string) bool {
 		if part == "" {
 			return false
 		}
-		for i := 0; i < len(part); i++ {
+		for i := range len(part) {
 			c := part[i]
 			if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
 				return false

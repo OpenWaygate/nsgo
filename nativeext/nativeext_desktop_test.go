@@ -340,18 +340,17 @@ func TestPreLoadChecksAndIntegrityVerification(t *testing.T) {
 
 	t.Run("manifest_abi_mismatch_before_load", func(t *testing.T) {
 		mp := writeTestManifest(t, libPath, sha, DefaultEntrySymbol, "", 2, 0, []string{"log"})
-		var abiErr *ABIMismatchError
 		_, err := host.LoadManifest(context.Background(), mp, LoadOptions{})
-		if !errors.Is(err, ErrABIMismatch) || !errors.As(err, &abiErr) {
+		if _, ok := errors.AsType[*ABIMismatchError](err); !errors.Is(err, ErrABIMismatch) || !ok {
 			t.Fatalf("err = %v, want *ABIMismatchError", err)
 		}
 	})
 
 	t.Run("manifest_capability_denied_before_load", func(t *testing.T) {
 		mp := writeTestManifest(t, libPath, sha, DefaultEntrySymbol, "", 1, 0, []string{"log", "host_service"})
-		var capErr *CapabilityError
 		_, err := host.LoadManifest(context.Background(), mp, LoadOptions{AllowedCapabilities: CapLog})
-		if !errors.Is(err, ErrCapabilityDenied) || !errors.As(err, &capErr) {
+		capErr, ok := errors.AsType[*CapabilityError](err)
+		if !errors.Is(err, ErrCapabilityDenied) || !ok {
 			t.Fatalf("err = %v, want *CapabilityError", err)
 		}
 		if capErr.Missing != CapHostService {

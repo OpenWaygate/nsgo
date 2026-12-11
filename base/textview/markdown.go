@@ -173,7 +173,7 @@ func (p *mdParser) renderFootnotes() []Footnote {
 	var out []Footnote
 	// Render referenced footnotes in order of first reference; footnotes may
 	// themselves reference additional footnotes.
-	for i := 0; i < len(p.fnOrder); i++ {
+	for i := range len(p.fnOrder) {
 		label := p.fnOrder[i]
 		fnLines := p.fnDefs[label]
 		p.depth++
@@ -778,7 +778,7 @@ func parseSetextUnderline(s string) int {
 func isThematicBreak(s string) bool {
 	var ch byte
 	count := 0
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if c == ' ' || c == '\t' {
 			continue
@@ -823,7 +823,7 @@ func isFencedCodeClose(line string, ch byte, minLen int) bool {
 	if len(rest) < minLen {
 		return false
 	}
-	for i := 0; i < len(rest); i++ {
+	for i := range len(rest) {
 		if rest[i] != ch {
 			return false
 		}
@@ -1183,15 +1183,13 @@ func parseFootnoteDef(s string) (label, first string, ok bool) {
 	if !strings.HasPrefix(s, "[^") {
 		return "", "", false
 	}
-	close := strings.Index(s[2:], "]:")
-	if close <= 0 {
+	label, rest, found := strings.Cut(s[2:], "]:")
+	if !found || label == "" {
 		return "", "", false
 	}
-	label = s[2 : 2+close]
 	if strings.ContainsAny(label, " \t\n[]") {
 		return "", "", false
 	}
-	rest := s[2+close+2:]
 	if len(rest) > 0 && (rest[0] == ' ' || rest[0] == '\t') {
 		rest = strings.TrimLeft(rest, " \t")
 	}

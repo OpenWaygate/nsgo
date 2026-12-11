@@ -473,10 +473,8 @@ func TestPluginBuildLockAtomicReplaceAndMultiProcess(t *testing.T) {
 		errs := make([]error, workers)
 		outs := make([]string, workers)
 		for i := range workers {
-			wg.Add(1)
-			go func(idx int) {
-				defer wg.Done()
-				payload := fmt.Sprintf("complete-plugin-binary-%02d", idx)
+			wg.Go(func() {
+				payload := fmt.Sprintf("complete-plugin-binary-%02d", i)
 				cmd := exec.CommandContext(t.Context(), exePath, "-test.run=^TestHelperPluginBuild$", "-test.v")
 				cmd.Env = append(os.Environ(),
 					"NSGO_TEST_HELPER_PLUGIN=1",
@@ -484,9 +482,9 @@ func TestPluginBuildLockAtomicReplaceAndMultiProcess(t *testing.T) {
 					"NSGO_TEST_PLUGIN_PAYLOAD="+payload,
 				)
 				out, err := cmd.CombinedOutput()
-				outs[idx] = string(out)
-				errs[idx] = err
-			}(i)
+				outs[i] = string(out)
+				errs[i] = err
+			})
 		}
 		wg.Wait()
 

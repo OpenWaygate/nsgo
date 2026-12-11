@@ -362,25 +362,23 @@ func TestWindowedRegisterFontAndCaretLinesCrossThread(t *testing.T) {
 	// then trigger caretLines from both off-thread goroutines and the GTK main thread.
 	var wg sync.WaitGroup
 	for g := range 6 {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range 20 {
 				p := w.Prepare(&driver.AttributedText{
-					Text:  stressSampleText(id, i),
+					Text:  stressSampleText(g, i),
 					Style: driver.TextStyle{Font: driver.Font{Family: "Go Bold", Size: 15}, Color: driver.RGB(0), RTL: i%2 == 1},
 				})
 				sz := p.Measure(240)
 				tl := p.Layout(sz).(*textLayout)
 				c := tl.HitTest(driver.Point{X: 30, Y: 6})
 				if _, ok := tl.CaretRect(c); !ok && tl.text != "" {
-					t.Errorf("goroutine %d iter %d: CaretRect returned !ok", id, i)
+					t.Errorf("goroutine %d iter %d: CaretRect returned !ok", g, i)
 				}
 				_ = tl.RangeRects(0, min(5, len(tl.text)), nil)
 				tl.Release()
 				p.Release()
 			}
-		}(g)
+		})
 	}
 	// Simultaneously query mounted layouts on the GTK main thread.
 	w.onLoop(t, func() {
@@ -552,24 +550,22 @@ func TestWindowlessConcurrentTextEngineAndRenderDrawing(t *testing.T) {
 
 	// Half the workers drive separate PlatformTextEngine instances concurrently.
 	for g := range workers / 2 {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
+		wg.Go(func() {
 			te := PlatformTextEngine()
 			if te == nil {
-				errCh <- fmt.Errorf("worker %d: PlatformTextEngine returned nil", id)
+				errCh <- fmt.Errorf("worker %d: PlatformTextEngine returned nil", g)
 				return
 			}
 			for i := range iters {
-				f := fonts[(id*11+i)%len(fonts)]
+				f := fonts[(g*11+i)%len(fonts)]
 				at := &driver.AttributedText{
-					Text:  stressSampleText(id, i),
+					Text:  stressSampleText(g, i),
 					Style: driver.TextStyle{Font: f, Color: driver.RGB(0x222222)},
 				}
 				p := te.Prepare(at)
 				sz := p.Measure(220)
 				if sz.Width <= 0 || sz.Height <= 0 {
-					errCh <- fmt.Errorf("worker %d iter %d: invalid measured size %v", id, i, sz)
+					errCh <- fmt.Errorf("worker %d iter %d: invalid measured size %v", g, i, sz)
 					p.Release()
 					return
 				}
@@ -580,32 +576,30 @@ func TestWindowlessConcurrentTextEngineAndRenderDrawing(t *testing.T) {
 				l.Release()
 				p.Release()
 			}
-		}(g)
+		})
 	}
 
 	// The other half call RenderDrawing concurrently with multi-font text ops.
 	for g := range workers / 2 {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range iters {
-				f := fonts[(id*13+i)%len(fonts)]
+				f := fonts[(g*13+i)%len(fonts)]
 				d := &driver.Drawing{}
 				d.SetFillColor(driver.RGB(0xffffff))
 				d.FillRect(0, 0, 160, 40)
 				d.SetFillColor(driver.RGB(0x111111))
-				d.FillText(stressSampleText(id, i), 4, 24, f)
+				d.FillText(stressSampleText(g, i), 4, 24, f)
 				img, err := RenderDrawing(d, driver.Size{Width: 160, Height: 40}, 1)
 				if err != nil {
-					errCh <- fmt.Errorf("render worker %d iter %d: %w", id, i, err)
+					errCh <- fmt.Errorf("render worker %d iter %d: %w", g, i, err)
 					return
 				}
 				if img == nil || img.Bounds().Dx() != 160 || img.Bounds().Dy() != 40 {
-					errCh <- fmt.Errorf("render worker %d iter %d: unexpected bounds %v", id, i, img)
+					errCh <- fmt.Errorf("render worker %d iter %d: unexpected bounds %v", g, i, img)
 					return
 				}
 			}
-		}(g)
+		})
 	}
 
 	wg.Wait()

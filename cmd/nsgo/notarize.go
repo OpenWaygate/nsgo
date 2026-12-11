@@ -134,8 +134,7 @@ func parseNotaryResult(out []byte) (notaryResult, error) {
 
 // exitMessage is a failed command's error with what it wrote to stderr.
 func exitMessage(err error) string {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) && len(exit.Stderr) > 0 {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok && len(exit.Stderr) > 0 {
 		return strings.TrimSpace(string(exit.Stderr))
 	}
 	return err.Error()

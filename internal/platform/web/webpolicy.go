@@ -180,7 +180,7 @@ func isValidCSPHost(h string) bool {
 			return false
 		}
 	}
-	for i := 0; i < len(rest); i++ {
+	for i := range len(rest) {
 		ch := rest[i]
 		if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '.') {
 			return false
@@ -193,7 +193,7 @@ func isValidSchemeName(s string) bool {
 	if s == "" {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		ch := s[i]
 		if i == 0 {
 			if !(ch >= 'a' && ch <= 'z') {

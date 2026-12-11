@@ -10,6 +10,7 @@
 package watchos
 
 import (
+	"bytes"
 	"os"
 	"runtime"
 	"runtime/debug"
@@ -123,7 +124,7 @@ var (
 
 func hostSnapshot(data *byte, n int) {
 	if n > 0 {
-		snapshot = append([]byte(nil), unsafe.Slice(data, n)...)
+		snapshot = bytes.Clone(unsafe.Slice(data, n))
 	}
 }
 

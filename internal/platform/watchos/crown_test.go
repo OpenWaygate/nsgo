@@ -32,8 +32,7 @@ func testCrownCenter(n *watchNode) (local, page driver.Point) {
 }
 
 func incDecActions() *[]driver.AccessibilityAction {
-	a := []driver.AccessibilityAction{{Name: driver.ActionIncrement}, {Name: driver.ActionDecrement}}
-	return &a
+	return new([]driver.AccessibilityAction{{Name: driver.ActionIncrement}, {Name: driver.ActionDecrement}})
 }
 
 func TestCrownTargetResolutionAndPriority(t *testing.T) {

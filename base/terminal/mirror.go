@@ -467,7 +467,7 @@ func readLine(term *vt.Terminal, rs *vt.RenderState, y int) line {
 	sgr, link := "\x1b[0m", ""
 	styles := map[uint16]string{}
 	var buf []rune
-	for x := 0; x < l.end; x++ {
+	for x := range l.end {
 		c := cells[x]
 		if c.Wide == vt.SpacerTail || c.Wide == vt.SpacerHead {
 			continue

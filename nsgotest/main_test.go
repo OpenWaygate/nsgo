@@ -57,8 +57,7 @@ func TestMainFuncEndsAfterItsTeardown(t *testing.T) {
 	}
 	cmd.Env = append(cmd.Env, "NSGO_MAINFUNC_MARK="+mark)
 	out, err := cmd.CombinedOutput()
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) || exit.ExitCode() != 17 {
+	if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 17 {
 		t.Fatalf("the process ended with %v, want exit status 17:\n%s", err, out)
 	}
 	got, err := os.ReadFile(mark)

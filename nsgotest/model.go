@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -2593,16 +2594,12 @@ func (a *App) setImageCacheLimit(maxBytes int64) {
 }
 
 func (a *App) trimMemory() {
-	for k := range a.imageCache {
-		if a.KeptImages[k] == 0 {
-			delete(a.imageCache, k)
-		}
-	}
-	for k := range a.canvasImages {
-		if a.KeptImages[k] == 0 {
-			delete(a.canvasImages, k)
-		}
-	}
+	maps.DeleteFunc(a.imageCache, func(k string, _ imageCacheEntry) bool {
+		return a.KeptImages[k] == 0
+	})
+	maps.DeleteFunc(a.canvasImages, func(k string, _ imageCacheEntry) bool {
+		return a.KeptImages[k] == 0
+	})
 }
 
 func (a *App) keepCanvasImage(key string) {

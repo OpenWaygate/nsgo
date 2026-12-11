@@ -200,9 +200,7 @@ func (g *agent) serve(id uint32, a *App, title string) {
 	f := &followed{g: g, key: key, winID: id, hasWinID: true, seq: g.nextSeq, app: a, opened: true, kind: driver.SurfaceWindow, title: title}
 	g.surfaces[key] = f
 	g.byWindow[id] = f
-	if id > g.nextID {
-		g.nextID = id
-	}
+	g.nextID = max(g.nextID, id)
 	g.mu.Unlock()
 }
 

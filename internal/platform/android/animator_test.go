@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -144,7 +144,7 @@ func runCoreAnimator(batches []animatorBatch, steps []time.Duration) []string {
 			a.Apply(batches[next].ops)
 			next++
 		}
-		sort.Strings(reports)
+		slices.Sort(reports)
 		out = append(out, fmt.Sprintf("step %d", t))
 		out = append(out, reports...)
 		reports = reports[:0]

@@ -1,6 +1,7 @@
 package dock
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"time"
@@ -366,8 +367,7 @@ func (d Area) Render(cx *core.Scope) core.Node {
 	}
 	if d.Layout != nil {
 		a.app = core.NewMemoFunc(cx, func() *Layout {
-			l := installDock(d.Layout(), &a.next)
-			return &l
+			return new(installDock(d.Layout(), &a.next))
 		}, layoutEqual)
 	} else {
 		a.own = core.NewSignalFunc(cx, installDock(d.DefaultLayout, &a.next), func(x, y Layout) bool { return layoutEqual(&x, &y) })
@@ -557,12 +557,7 @@ func (a *dockArea) follow() {
 }
 
 func sortedKeys(m map[string]bool) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(m))
 }
 
 func findGroup(l *Layout, id uint64) *Node {

@@ -3,6 +3,8 @@
 package android
 
 import (
+	"bytes"
+
 	"github.com/nsgo-dev/nsgo/internal/driver"
 	"github.com/nsgo-dev/nsgo/internal/platform/imageload"
 	"github.com/nsgo-dev/nsgo/internal/platform/svgdecode"
@@ -134,7 +136,7 @@ func (s *surface) receivePurchaseReply(payload []byte) {
 		fn(s, payload)
 		return
 	}
-	s.purchasePending = append(s.purchasePending, append([]byte(nil), payload...))
+	s.purchasePending = append(s.purchasePending, bytes.Clone(payload))
 	s.purchasePendingMu.Unlock()
 }
 

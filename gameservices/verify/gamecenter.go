@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -356,11 +357,9 @@ func (v *GameCenterVerifier) certificate(ctx context.Context, publicKeyURL strin
 			if v.certs == nil {
 				v.certs = map[string]cachedCert{}
 			}
-			for k, existing := range v.certs {
-				if !now.Before(existing.expires) || !now.Before(existing.cert.NotAfter) {
-					delete(v.certs, k)
-				}
-			}
+			maps.DeleteFunc(v.certs, func(_ string, existing cachedCert) bool {
+				return !now.Before(existing.expires) || !now.Before(existing.cert.NotAfter)
+			})
 			if _, exists := v.certs[publicKeyURL]; !exists && len(v.certs) >= maxCachedCerts {
 				var evictKey string
 				var evictExp time.Time

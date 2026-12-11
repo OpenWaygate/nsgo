@@ -54,7 +54,7 @@ type Finding struct {
 	Message            string   `json:"message"`
 	Suggestion         string   `json:"suggestion,omitempty"`
 	PolicyURL          string   `json:"policyUrl,omitempty"`
-	Acknowledged       bool     `json:"acknowledged,omitempty"`
+	Acknowledged       bool     `json:"acknowledged,omitzero"`
 	AcknowledgedReason string   `json:"acknowledgedReason,omitempty"`
 }
 
@@ -64,7 +64,7 @@ type Summary struct {
 	Error        int `json:"error"`
 	Warning      int `json:"warning"`
 	Info         int `json:"info"`
-	Acknowledged int `json:"acknowledged,omitempty"`
+	Acknowledged int `json:"acknowledged,omitzero"`
 }
 
 // Result is the output of a preflight run.
@@ -190,12 +190,12 @@ type SigningCert struct {
 // SigningConsistencyResult reports signing key consistency across releases.
 type SigningConsistencyResult struct {
 	Package             string `json:"package,omitempty"`
-	CurrentVersionCode  int64  `json:"currentVersionCode,omitempty"`
+	CurrentVersionCode  int64  `json:"currentVersionCode,omitzero"`
 	CurrentFingerprint  string `json:"currentFingerprint"`
-	PreviousVersionCode int64  `json:"previousVersionCode,omitempty"`
+	PreviousVersionCode int64  `json:"previousVersionCode,omitzero"`
 	PreviousFingerprint string `json:"previousFingerprint,omitempty"`
 	Consistent          bool   `json:"consistent"`
-	FirstRelease        bool   `json:"firstRelease,omitempty"`
+	FirstRelease        bool   `json:"firstRelease,omitzero"`
 }
 
 // allScannerNames lists the registered offline scanner names in execution order.

@@ -36,8 +36,8 @@ type devReloadMetrics struct {
 	Trigger         string    `json:"trigger"`
 	Target          string    `json:"target"`
 	BuildMode       string    `json:"buildMode"`
-	GraphReused     bool      `json:"graphReused,omitempty"`
-	Overlap         bool      `json:"overlap,omitempty"`
+	GraphReused     bool      `json:"graphReused,omitzero"`
+	Overlap         bool      `json:"overlap,omitzero"`
 	Outcome         string    `json:"outcome"`
 	DetectMs        int64     `json:"detectMs"`
 	BuildMs         int64     `json:"buildMs"`

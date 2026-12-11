@@ -7,10 +7,10 @@ import (
 	"go/token"
 	"go/types"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -235,12 +235,7 @@ func TestPublicAPINamesNoInternalType(t *testing.T) {
 				walk(obj.Type(), pkg.Name()+"."+name)
 			}
 		}
-		var names []string
-		for n := range missing {
-			names = append(names, n)
-		}
-		sort.Strings(names)
-		for _, n := range names {
+		for _, n := range slices.Sorted(maps.Keys(missing)) {
 			from := missing[n]
 			slices.Sort(from)
 			t.Errorf("%s reaches %s through %v; alias it in core or in %s", pkg.Path(), n, from[:min(len(from), 3)], pkg.Name())

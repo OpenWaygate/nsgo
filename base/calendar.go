@@ -3,6 +3,7 @@ package base
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -157,12 +158,7 @@ func strftime(t time.Time, format string) string {
 // DaysOfWeek is a calendar's DisabledMatcher of those days, Sunday 0.
 func DaysOfWeek(days ...int) func(time.Time) bool {
 	return func(t time.Time) bool {
-		for _, d := range days {
-			if int(t.Weekday()) == d {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(days, int(t.Weekday()))
 	}
 }
 

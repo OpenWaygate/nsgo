@@ -2,7 +2,10 @@
 
 package vt
 
-import "unsafe"
+import (
+	"bytes"
+	"unsafe"
+)
 
 type wasmAllocation struct {
 	host, guest  uintptr
@@ -85,7 +88,7 @@ func (s *wasmCall) children(a *wasmAllocation, dst, src []byte, typ string, host
 		if a.pointers == nil {
 			a.pointers = map[uintptr][]byte{}
 		}
-		a.pointers[hostBase+f.Offset] = append([]byte(nil), src[f.Offset:f.Offset+f.Size]...)
+		a.pointers[hostBase+f.Offset] = bytes.Clone(src[f.Offset : f.Offset+f.Size])
 	}
 }
 

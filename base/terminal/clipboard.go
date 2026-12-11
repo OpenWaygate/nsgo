@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 
@@ -178,7 +179,7 @@ func (h *clipboardHost) readContents(mimes []string, list bool, done func(*clipb
 				return
 			}
 			if ok && err == nil {
-				c.data["image/png"] = append([]byte(nil), img.PNG...)
+				c.data["image/png"] = bytes.Clone(img.PNG)
 			}
 			done(c)
 		})
@@ -245,7 +246,7 @@ func (v *view) pasted(p core.PasteEvent) {
 	for _, f := range p.Files {
 		normalizeImage = normalizeImage || strings.HasPrefix(f.MIME, "image/")
 		if f.MIME == "image/png" && len(f.Data) > 0 && len(f.Data) <= core.MaxClipboardImage {
-			c.data["image/png"] = append([]byte(nil), f.Data...)
+			c.data["image/png"] = bytes.Clone(f.Data)
 			break
 		}
 	}

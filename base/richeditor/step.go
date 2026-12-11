@@ -197,7 +197,7 @@ func (m *Mapping) AppendMapping(o *Mapping) {
 
 // GetMirror is the map mirroring n, -1 for none.
 func (m *Mapping) GetMirror(n int) int {
-	for i := 0; i < len(m.mirror); i++ {
+	for i := range len(m.mirror) {
 		if m.mirror[i] == n {
 			if i%2 == 1 {
 				return m.mirror[i-1]

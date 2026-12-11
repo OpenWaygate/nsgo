@@ -12,17 +12,11 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/platform/wasmhost"
 )
 
-var (
-	atlasOnce sync.Once
-	atlasFn   js.Value
-)
-
 // atlasPlayer finds the loader's batch helper on first use. Without a
 // loader, the same drawing operations go through syscall/js.
-func atlasPlayer() js.Value {
-	atlasOnce.Do(func() { atlasFn = wasmhost.Field("drawAtlas") })
-	return atlasFn
-}
+var atlasPlayer = sync.OnceValue(func() js.Value {
+	return wasmhost.Field("drawAtlas")
+})
 
 func atlasColorParts(c driver.Color) (rgbTint driver.Color, alpha float32) {
 	if c == 0 {

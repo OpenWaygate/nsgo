@@ -4,8 +4,9 @@
 package syntax
 
 import (
+	"cmp"
 	"context"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
@@ -261,7 +262,7 @@ func HighlightLines(h Highlighter, lines []string, from, to int) [][]Tok {
 			}
 			out[i] = append(out[i], Tok{Start: s, End: e, Kind: k})
 		}
-		sort.Slice(out[i], func(a, b int) bool { return out[i][a].Start < out[i][b].Start })
+		slices.SortFunc(out[i], func(a, b Tok) int { return cmp.Compare(a.Start, b.Start) })
 	}
 	return out
 }

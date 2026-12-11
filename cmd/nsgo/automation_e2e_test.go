@@ -43,7 +43,7 @@ func TestAutomationEndToEnd(t *testing.T) {
 	if (runtime.GOOS != "darwin" && runtime.GOOS != "windows") || os.Getenv("NSGO_AUTOMATION_E2E") == "" {
 		t.Skip("set NSGO_AUTOMATION_E2E=1 on macOS or Windows with a GUI session: the test opens a window")
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	p, err := load(filepath.Join("..", "..", "testdata", "automation"))
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestSimulatorAutomationEndToEnd(t *testing.T) {
 	if runtime.GOARCH != "arm64" {
 		t.Fatal("NSGo's simulator binaries are arm64; run this check on an Apple silicon Mac")
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	p, err := load(filepath.Join("..", "..", "testdata", "automation"))
 	if err != nil {
 		t.Fatal(err)

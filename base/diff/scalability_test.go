@@ -139,14 +139,14 @@ func TestUnifiedHunkRowsMatchesPairs(t *testing.T) {
 			if len(rows) != len(tc.old)+len(tc.new) {
 				t.Fatalf("rows = %d, want %d", len(rows), len(tc.old)+len(tc.new))
 			}
-			for i := 0; i < len(tc.old); i++ {
+			for i := range len(tc.old) {
 				r := rows[i]
 				wantPair := refPair(h.pairs, 0, tc.oldAt+i)
 				if r.kind != rowDeleted || r.old != tc.oldAt+i || r.new != -1 || r.hunk != tc.hunkIndex || r.pair != wantPair {
 					t.Fatalf("deleted row %d = %+v, want pair %d", i, r, wantPair)
 				}
 			}
-			for j := 0; j < len(tc.new); j++ {
+			for j := range len(tc.new) {
 				r := rows[len(tc.old)+j]
 				wantPair := refPair(h.pairs, 1, tc.newAt+j)
 				if r.kind != rowAdded || r.old != -1 || r.new != tc.newAt+j || r.hunk != tc.hunkIndex || r.pair != wantPair {

@@ -23,8 +23,7 @@ func benchText(v float64) *driver.AttributedText {
 func BenchmarkPrepareSameText(b *testing.B) {
 	var e TextEngine
 	t := benchText(123.45)
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		p := e.Prepare(t)
 		p.Measure(driver.Points(90))
 		p.Release()
@@ -39,8 +38,7 @@ func BenchmarkPrepareManyTexts(b *testing.B) {
 	for i := range texts {
 		texts[i] = benchText(100 + float64(i))
 	}
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		for _, t := range texts {
 			p := e.Prepare(t)
 			p.Measure(driver.Points(90))

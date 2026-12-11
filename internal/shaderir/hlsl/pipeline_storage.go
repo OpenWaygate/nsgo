@@ -204,7 +204,7 @@ func (w *pipeWriter) emitStorageAssignExpr(indent string, lhs shaderir.Expr, rhs
 		}
 		lines = append(lines, fmt.Sprintf("%s\t%s __val = %s;", indent, w.typeStr(vecT), rhsExpr))
 		const comps = "xyzw"
-		for i := 0; i < len(swiz); i++ {
+		for i := range len(swiz) {
 			comp := swizzleIndex(swiz[i])
 			if comp < 0 {
 				return nil, false
@@ -305,7 +305,7 @@ func (w *pipeWriter) storageStoreHelper(binding int, t shaderir.Type) string {
 			"\t}")
 	case t.IsMatrix():
 		col := storageMatrixColumn(t)
-		for i := 0; i < t.MatrixCols(); i++ {
+		for i := range t.MatrixCols() {
 			r := storageRef{binding: binding, typ: col, dynamic: "at", offset: i * col.StorageStride()}
 			lines = append(lines, fmt.Sprintf("\t%s;", w.storageStoreExpr(r, fmt.Sprintf("transpose(value)[%d]", i))))
 		}

@@ -213,8 +213,8 @@ func menusDemo(cx *core.Scope) core.Node {
 					f := find(id)
 					ext := ""
 					base := f.name
-					if i := strings.LastIndex(f.name, "."); i > 0 {
-						base, ext = f.name[:i], f.name[i:]
+					if stem, suffix, ok := strings.CutLast(f.name, "."); ok && stem != "" {
+						base, ext = stem, "."+suffix
 					}
 					c := menuFile{id: next, name: base + tr.MenusCopy2() + ext}
 					next++

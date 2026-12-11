@@ -84,16 +84,13 @@ func (d *devDebugger) start(workDir, appDir string, env []string, bin string, fl
 	if err != nil {
 		return app{}, fmt.Errorf("start Delve: %w", err)
 	}
-	var once sync.Once
-	stop := func() {
-		once.Do(func() {
-			// Detach ends the server and its debuggee on all three hosts,
-			// including Windows, where Delve ignores console interrupts.
-			delveCall(address, "Detach", struct{ Kill bool }{true}, &struct{}{})
-			stopProcess()
-			os.RemoveAll(appDir)
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		// Detach ends the server and its debuggee on all three hosts,
+		// including Windows, where Delve ignores console interrupts.
+		delveCall(address, "Detach", struct{ Kill bool }{true}, &struct{}{})
+		stopProcess()
+		os.RemoveAll(appDir)
+	})
 	wait := func(ctx context.Context) error {
 		exited := make(chan error, 1)
 		go func() { exited <- waitProcess(ctx) }()

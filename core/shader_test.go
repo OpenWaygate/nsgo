@@ -18,7 +18,7 @@ var Count int
 
 func Fragment(dst vec4, pos vec2) vec4 {
 	a := 0.5 + 0.5*sin(Time+pos.x/rectSize().x)
-	for i := 0; i < Count; i++ {
+	for i := range Count {
 		a += Spots[i].w
 	}
 	return vec4(Tint*a, a)

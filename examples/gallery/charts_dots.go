@@ -1,9 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"math"
 	"slices"
-	"sort"
 
 	"github.com/nsgo-dev/nsgo/base/plot"
 	"github.com/nsgo-dev/nsgo/core"
@@ -69,7 +69,7 @@ var riskOrder = func() []string {
 		all = append(all, v{h.ticker, h.p[1][0]})
 	}
 	all = append(all, v{"SPX", spx[1][0]})
-	sort.SliceStable(all, func(i, j int) bool { return all[i].vol < all[j].vol })
+	slices.SortStableFunc(all, func(a, b v) int { return cmp.Compare(a.vol, b.vol) })
 	out := make([]string, len(all))
 	for i, a := range all {
 		out[i] = a.ticker
@@ -360,7 +360,7 @@ func targets(list string) []target {
 		out = append(out, target{c.ticker, c.price, c.mean, c.analysts, upside(c.low, c.price), upside(c.mean, c.price), upside(c.high, c.price),
 			upside(c.prior, c.price), (c.mean/c.prior - 1) * 100, dir})
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].meanUp > out[j].meanUp })
+	slices.SortStableFunc(out, func(a, b target) int { return cmp.Compare(b.meanUp, a.meanUp) })
 	return out
 }
 

@@ -2267,7 +2267,7 @@ func flipRowsRGBA(pixels []byte, width, height int) {
 		return
 	}
 	tmp := make([]byte, stride)
-	for y := 0; y < height/2; y++ {
+	for y := range height / 2 {
 		top := y * stride
 		bot := (height - 1 - y) * stride
 		copy(tmp, pixels[top:top+stride])

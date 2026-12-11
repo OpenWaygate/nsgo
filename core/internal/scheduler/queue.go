@@ -88,9 +88,7 @@ func (q *Queue[T]) FinishFlush() bool {
 	q.items = q.items[:0]
 	q.head = 0
 	if c > QueueShrinkMinCap && used*4 < c {
-		if used > q.lowMax {
-			q.lowMax = used
-		}
+		q.lowMax = max(q.lowMax, used)
 		q.lowStreak++
 		if q.lowStreak >= QueueShrinkStreak {
 			shrunk := false

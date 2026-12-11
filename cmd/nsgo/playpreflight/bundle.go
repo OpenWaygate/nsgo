@@ -207,10 +207,10 @@ func isNonBaseModuleManifest(name string) bool {
 }
 
 func isSignatureBlockEntry(name string) bool {
-	if !strings.HasPrefix(name, "META-INF/") {
+	rest, ok := strings.CutPrefix(name, "META-INF/")
+	if !ok {
 		return false
 	}
-	rest := strings.TrimPrefix(name, "META-INF/")
 	if strings.Contains(rest, "/") {
 		return false
 	}

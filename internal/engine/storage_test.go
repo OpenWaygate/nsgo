@@ -376,19 +376,17 @@ func TestFileStorageMultiProcessConcurrency(t *testing.T) {
 	start := make(chan struct{})
 	for i := range procs {
 		prefix := fmt.Sprintf("p%d", i)
-		wg.Add(1)
-		go func(idx int, pfx string) {
-			defer wg.Done()
+		wg.Go(func() {
 			cmd := exec.Command(os.Args[0], "-test.run=^TestFileStorageMultiProcessHelper$")
 			cmd.Env = append(os.Environ(),
 				"NSGO_STORAGE_HELPER_DIR="+dir,
-				"NSGO_STORAGE_HELPER_PREFIX="+pfx,
+				"NSGO_STORAGE_HELPER_PREFIX="+prefix,
 				"NSGO_STORAGE_HELPER_COUNT="+strconv.Itoa(keys),
 			)
 			<-start
 			out, err := cmd.CombinedOutput()
-			results[idx] = procResult{prefix: pfx, out: out, err: err}
-		}(i, prefix)
+			results[i] = procResult{prefix: prefix, out: out, err: err}
+		})
 	}
 	close(start)
 	wg.Wait()

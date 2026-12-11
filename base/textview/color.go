@@ -119,8 +119,8 @@ func parseCSSColor(s string) (core.Color, bool) {
 // cssNumber reads a number, or a percentage of full.
 func cssNumber(s string, full float64) (float64, bool) {
 	s = strings.TrimSpace(s)
-	pct := strings.HasSuffix(s, "%")
-	v, err := strconv.ParseFloat(strings.TrimSuffix(s, "%"), 64)
+	text, pct := strings.CutSuffix(s, "%")
+	v, err := strconv.ParseFloat(text, 64)
 	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, false
 	}

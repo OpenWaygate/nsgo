@@ -226,7 +226,7 @@ func TestMiniGameKeepsTheTexturesItsPassReads(t *testing.T) {
 		if i%10 == 0 {
 			used = 5
 		}
-		sg.textures[i] = &passTexture{glTexture: glTexture{tex: js.ValueOf(i)}, used: used}
+		sg.textures[i] = &passTexture{tex: js.ValueOf(i), used: used}
 	}
 	before := count(h.calls(0), "deleteTexture")
 	sg.endPass()

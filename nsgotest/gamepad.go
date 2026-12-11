@@ -48,14 +48,11 @@ func (f *fakeGamepads) Watch(onChange func()) func() {
 	id := f.nextID
 	f.watchers[id] = onChange
 	f.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			f.mu.Lock()
-			delete(f.watchers, id)
-			f.mu.Unlock()
-		})
-	}
+	return sync.OnceFunc(func() {
+		f.mu.Lock()
+		delete(f.watchers, id)
+		f.mu.Unlock()
+	})
 }
 
 func (f *fakeGamepads) Rumble(id int, lowFreq, highFreq float32, duration time.Duration) {

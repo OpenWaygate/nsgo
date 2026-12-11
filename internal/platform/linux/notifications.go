@@ -312,17 +312,9 @@ func bindLauncherEntry() {
 }
 
 // notifyQueue runs the server's calls in order, off the main thread.
-var (
-	notifyQueueOnce sync.Once
-	notifyQueueVal  *notifyDispatcher
-)
-
-func notifyQueue() *notifyDispatcher {
-	notifyQueueOnce.Do(func() {
-		notifyQueueVal = newNotifyDispatcher()
-	})
-	return notifyQueueVal
-}
+var notifyQueue = sync.OnceValue(func() *notifyDispatcher {
+	return newNotifyDispatcher()
+})
 
 // showNotice has the server show n, replacing the one it showed for n's
 // ID, and reports whether it did.

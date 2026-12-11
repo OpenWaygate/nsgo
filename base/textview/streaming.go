@@ -316,7 +316,7 @@ func cells(row string) []string {
 	row = strings.TrimSpace(row)
 	var out []string
 	start, escaped := 0, false
-	for i := 0; i < len(row); i++ {
+	for i := range len(row) {
 		switch {
 		case row[i] == '\\' && !escaped:
 			escaped = true

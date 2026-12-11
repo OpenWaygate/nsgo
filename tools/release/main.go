@@ -18,6 +18,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -236,11 +237,7 @@ func verify(dir, version string) error {
 	for _, t := range targets {
 		want = append(want, t.archive(version))
 	}
-	got := make([]string, 0, len(listed))
-	for name := range listed {
-		got = append(got, name)
-	}
-	slices.Sort(got)
+	got := slices.Sorted(maps.Keys(listed))
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		return fmt.Errorf("%s lists %v, want %v", checksums, got, want)

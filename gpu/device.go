@@ -1,6 +1,7 @@
 package gpu
 
 import (
+	"cmp"
 	"fmt"
 	"image"
 	"io"
@@ -724,10 +725,7 @@ func (d *Device) dispatchFrame(f driver.GPUFrame) {
 
 // bindCleanup registers res's Close on cx's current owner, or the view's scope when cx is nil, as Scope.Cleanup does, and returns what takes it off again, which res's Close calls so a closed resource leaves nothing on the scope.
 func (d *Device) bindCleanup(cx *core.Scope, res io.Closer) (remove func()) {
-	owner := cx
-	if owner == nil {
-		owner = d.scope
-	}
+	owner := cmp.Or(cx, d.scope)
 	if owner == nil {
 		return nil
 	}
@@ -2153,10 +2151,7 @@ func (d *Device) CreateBuffer(cx *core.Scope, desc BufferDesc) (*Buffer, error) 
 	if desc.Usage&UsageStorage != 0 && !d.features.StorageBuffers {
 		return nil, Error{Code: ErrUnsupported, Message: "storage buffers are not supported on this device"}
 	}
-	size := desc.Size
-	if size == 0 {
-		size = uint64(len(desc.Data))
-	}
+	size := cmp.Or(desc.Size, uint64(len(desc.Data)))
 	if size == 0 {
 		return nil, Error{Code: ErrInvalidDescriptor, Message: "buffer size must be greater than zero"}
 	}

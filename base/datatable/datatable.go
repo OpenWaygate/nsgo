@@ -621,8 +621,7 @@ func newDataTable(cx *core.Scope, p DataTable) *dataTable {
 // styles are the parts' styles, read where they are applied.
 func (t *dataTable) styles() *Styles {
 	if t.p.StylesFunc != nil {
-		s := t.p.StylesFunc()
-		return &s
+		return new(t.p.StylesFunc())
 	}
 	return &t.p.Styles
 }

@@ -2,13 +2,14 @@ package layout
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"os"
 	"path"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -410,11 +411,11 @@ func loadFixtures(t testing.TB) []fixture {
 			data:     data,
 		})
 	}
-	sort.Slice(fixtures, func(i, j int) bool {
-		if fixtures[i].category != fixtures[j].category {
-			return fixtures[i].category < fixtures[j].category
-		}
-		return fixtures[i].name < fixtures[j].name
+	slices.SortFunc(fixtures, func(a, b fixture) int {
+		return cmp.Or(
+			cmp.Compare(a.category, b.category),
+			cmp.Compare(a.name, b.name),
+		)
 	})
 	return fixtures
 }

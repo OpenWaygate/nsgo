@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strings"
 	"unicode"
 )
@@ -74,11 +73,11 @@ func (p *project) privacyManifest(existing map[string]any) map[string]any {
 	for name := range reasons {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	accessed := others
 	for _, name := range names {
 		rs := reasons[name]
-		sort.Strings(rs)
+		slices.Sort(rs)
 		values := make([]any, len(rs))
 		for i, r := range rs {
 			values[i] = r

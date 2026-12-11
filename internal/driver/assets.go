@@ -113,7 +113,7 @@ func readAssetContext(ctx context.Context, r io.Reader, total int64) ([]byte, er
 		if cerr := ctx.Err(); cerr != nil {
 			return nil, cerr
 		}
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			if len(buf) == 0 {
 				return []byte{}, nil
 			}

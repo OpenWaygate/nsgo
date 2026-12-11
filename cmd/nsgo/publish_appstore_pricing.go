@@ -7,6 +7,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -203,7 +204,7 @@ func (c *appStorePricingConfig) validate(errs *[]string) {
 			selectedSet[code] = true
 			normalized = append(normalized, code)
 		}
-		sort.Strings(normalized)
+		slices.Sort(normalized)
 		c.Territories.Values = normalized
 	}
 	if c.AvailableInNewTerritories != nil && !c.Territories.Set {
@@ -261,10 +262,7 @@ func (c *appStorePricingConfig) validate(errs *[]string) {
 					enabled = *entry.Enabled
 				}
 				if enabled {
-					effDate := entryDate
-					if effDate == "" {
-						effDate = topDate
-					}
+					effDate := cmp.Or(entryDate, topDate)
 					if effDate == "" {
 						addErr("%s: pre_order.territories[%s].release_date is required when enabled is true", prefix, code)
 					}
@@ -334,11 +332,8 @@ func (c *appStorePricingConfig) validate(errs *[]string) {
 				spans = append(spans, schedSpan{idx: i, start: ch.StartDate, end: ch.EndDate})
 			}
 		}
-		sort.Slice(spans, func(i, j int) bool {
-			if spans[i].start != spans[j].start {
-				return spans[i].start < spans[j].start
-			}
-			return spans[i].idx < spans[j].idx
+		slices.SortFunc(spans, func(a, b schedSpan) int {
+			return cmp.Or(cmp.Compare(a.start, b.start), cmp.Compare(a.idx, b.idx))
 		})
 		for i := 1; i < len(spans); i++ {
 			prev, cur := spans[i-1], spans[i]
@@ -498,7 +493,7 @@ func (c *appStoreClient) listTerritories(ctx context.Context) (*ascTerritoryCata
 			cat.Currencies[id] = strings.TrimSpace(cur)
 		}
 	}
-	sort.Strings(cat.IDs)
+	slices.Sort(cat.IDs)
 	return cat, nil
 }
 
@@ -562,7 +557,7 @@ func (c *appStoreClient) listTerritoryAvailabilities(ctx context.Context, availa
 			ReleaseDate:     strings.TrimSpace(relDate),
 		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].TerritoryID < out[j].TerritoryID })
+	slices.SortFunc(out, func(a, b ascTerritoryAvailability) int { return cmp.Compare(a.TerritoryID, b.TerritoryID) })
 	return out, nil
 }
 
@@ -715,13 +710,11 @@ func (c *appStoreClient) getAppPriceSchedule(ctx context.Context, appID string) 
 	prices := make([]appStoreManualPrice, 0, len(data))
 	for _, item := range data {
 		pointID := relationSingleID(item.Relationships, "appPricePoint")
-		terrID := strings.ToUpper(relationSingleID(item.Relationships, "territory"))
-		if terrID == "" {
-			terrID = pointTerritories[pointID]
-		}
-		if terrID == "" {
-			terrID = baseTerritory
-		}
+		terrID := cmp.Or(
+			strings.ToUpper(relationSingleID(item.Relationships, "territory")),
+			pointTerritories[pointID],
+			baseTerritory,
+		)
 		startDate, _ := item.Attributes["startDate"].(string)
 		endDate, _ := item.Attributes["endDate"].(string)
 		prices = append(prices, appStoreManualPrice{
@@ -1101,9 +1094,9 @@ func compileAppStorePriceIntervals(base ascPricePoint, changes []resolvedPriceCh
 		return []compiledPriceInterval{{point: base}}
 	}
 	sorted := slices.Clone(changes)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].start < sorted[j].start })
+	slices.SortFunc(sorted, func(a, b resolvedPriceChange) int { return cmp.Compare(a.start, b.start) })
 	// An omitted end_date on a non-final change ends when the next change begins.
-	for i := 0; i < len(sorted)-1; i++ {
+	for i := range len(sorted) - 1 {
 		if sorted[i].end == "" {
 			sorted[i].end = sorted[i+1].start
 		}
@@ -1178,7 +1171,7 @@ func priceScheduleMatches(existing []appStoreManualPrice, baseTerritory string, 
 			EndDate:      item.EndDate,
 		})
 	}
-	sort.Slice(baseActive, func(i, j int) bool { return baseActive[i].StartDate < baseActive[j].StartDate })
+	slices.SortFunc(baseActive, func(a, b appStoreManualPrice) int { return cmp.Compare(a.StartDate, b.StartDate) })
 	// Coalesce adjacent existing intervals with the same price point.
 	canonical := make([]appStoreManualPrice, 0, len(baseActive))
 	for _, iv := range baseActive {
@@ -1584,7 +1577,7 @@ func normalizeAppStoreTerritory(raw string) (string, error) {
 }
 
 func isASCIIUpperString(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if s[i] < 'A' || s[i] > 'Z' {
 			return false
 		}

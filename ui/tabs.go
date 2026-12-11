@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -78,12 +79,7 @@ func (t Tabs[T]) Render(cx *core.Scope) core.Node {
 			return 0
 		}
 		v := t.Value()
-		for i, o := range options() {
-			if o.Value == v {
-				return i
-			}
-		}
-		return -1
+		return slices.IndexFunc(options(), func(o Option[T]) bool { return o.Value == v })
 	}
 	list := core.Style{Direction: core.Row, Gap: 4}
 	height, text, pad := t.Size.Height(), t.Size.text(), t.Size.inset()-2

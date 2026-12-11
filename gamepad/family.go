@@ -165,7 +165,7 @@ func parseHex16(s string) (uint16, bool) {
 	if len(s) == 0 || len(s) > 4 {
 		return 0, false
 	}
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if !isHexDigit(s[i]) {
 			return 0, false
 		}

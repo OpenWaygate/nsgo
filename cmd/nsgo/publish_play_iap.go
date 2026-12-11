@@ -1515,7 +1515,7 @@ func parsePlayMoney(currency, amount string) (playMoney, error) {
 	if whole == "" {
 		whole = "0"
 	}
-	for i := 0; i < len(whole); i++ {
+	for i := range len(whole) {
 		if whole[i] < '0' || whole[i] > '9' {
 			return playMoney{}, fmt.Errorf("invalid amount %q", amount)
 		}
@@ -1523,7 +1523,7 @@ func parsePlayMoney(currency, amount string) (playMoney, error) {
 	if len(frac) > 9 {
 		return playMoney{}, fmt.Errorf("invalid amount %q (at most 9 fractional digits)", amount)
 	}
-	for i := 0; i < len(frac); i++ {
+	for i := range len(frac) {
 		if frac[i] < '0' || frac[i] > '9' {
 			return playMoney{}, fmt.Errorf("invalid amount %q", amount)
 		}

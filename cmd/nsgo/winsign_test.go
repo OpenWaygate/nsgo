@@ -106,8 +106,7 @@ func testWindowsKey(t *testing.T) *authenticode.Key {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp := *key
-	return &cp
+	return new(*key)
 }
 
 // writeTestCertificate writes key as a PKCS#12 file with the password the

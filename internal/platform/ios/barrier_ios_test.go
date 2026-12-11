@@ -26,8 +26,8 @@ func TestIOSBarrierCapabilitiesAndLostSurfaceMountErr(t *testing.T) {
 
 	s.surfaceLost.Store(true)
 	err := s.MountCommitErr(1, &driver.MountBatch{})
-	var sf *engine.SurfaceFault
-	if !errors.As(err, &sf) || sf.Surface != 2 {
+	sf, ok := errors.AsType[*engine.SurfaceFault](err)
+	if !ok || sf.Surface != 2 {
 		t.Fatalf("MountCommitErr on lost secondary scene = %v, want *engine.SurfaceFault for surface 2", err)
 	}
 	if !sf.RecoverableSurface() {

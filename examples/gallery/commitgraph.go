@@ -74,9 +74,7 @@ func demoHistory() []uigraph.Commit {
 	commits[main].Head = true
 	commits[main].Refs = append(commits[main].Refs, uigraph.Ref{Name: "main", Kind: uigraph.RefHead},
 		uigraph.Ref{Name: "origin/main", Kind: uigraph.RefRemote, Current: true}, uigraph.Ref{Name: "v1.4.0", Kind: uigraph.RefTag})
-	for i, j := 0, len(commits)-1; i < j; i, j = i+1, j-1 {
-		commits[i], commits[j] = commits[j], commits[i]
-	}
+	slices.Reverse(commits)
 	return commits
 }
 

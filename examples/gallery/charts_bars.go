@@ -1,7 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -49,12 +51,7 @@ func salesCard(cx *core.Scope) core.Node {
 	}
 	total := func(s sale) float64 { return s.online + s.store }
 	k := func(v float64) string { return fixed(v, 0) + "k" }
-	best := sales[0]
-	for _, s := range sales {
-		if total(s) > total(best) {
-			best = s
-		}
-	}
+	best := slices.MaxFunc(sales, func(a, b sale) int { return cmp.Compare(total(a), total(b)) })
 	labelStyle := func() core.Style {
 		return core.Style{FontSize: 10.5, FontFamily: ui.Mono, Padding: core.Edges{Bottom: 3}, Color: colors.Muted(), FontVariant: core.FontTabularNums}
 	}

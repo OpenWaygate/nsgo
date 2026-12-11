@@ -167,7 +167,7 @@ func writeMSIX(files []msixFile) ([]byte, error) {
 // Packaging Conventions, which escape what URIs do not keep.
 func msixPartName(name string) string {
 	var b strings.Builder
-	for i := 0; i < len(name); i++ {
+	for i := range len(name) {
 		c := name[i]
 		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("/-._~!$&'()*+,;=:@[]", c) >= 0 {
 			b.WriteByte(c)

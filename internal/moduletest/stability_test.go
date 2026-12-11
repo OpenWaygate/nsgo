@@ -5,6 +5,7 @@ import (
 	"go/build/constraint"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -65,11 +66,7 @@ func TestAPIStabilityManifest(t *testing.T) {
 		discovered[rel] = true
 	}
 
-	var discoveredList []string
-	for pkg := range discovered {
-		discoveredList = append(discoveredList, pkg)
-	}
-	slices.Sort(discoveredList)
+	discoveredList := slices.Sorted(maps.Keys(discovered))
 
 	for _, pkg := range discoveredList {
 		if _, ok := manifest.Packages[pkg]; !ok {

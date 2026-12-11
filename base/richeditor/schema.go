@@ -13,6 +13,7 @@
 package richeditor
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -211,7 +212,7 @@ func NewSchema(spec SchemaSpec) (*Schema, error) {
 		s.Nodes[n.Name] = t
 		s.nodeOrder = append(s.nodeOrder, t)
 	}
-	top := cmpOr(spec.TopNode, "doc")
+	top := cmp.Or(spec.TopNode, "doc")
 	if s.Nodes[top] == nil {
 		return nil, fmt.Errorf("schema is missing its top node type %q", top)
 	}
@@ -272,13 +273,6 @@ func NewSchema(spec SchemaSpec) (*Schema, error) {
 	}
 	s.TopNode = s.Nodes[top]
 	return s, nil
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func (s *Schema) gatherMarks(names []string) ([]*MarkType, error) {

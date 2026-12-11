@@ -113,12 +113,8 @@ func TestHiddenTitleBarNoSystemCaptionButtonsOnMaximize(t *testing.T) {
 		var maxLuma, minLuma int = 0, 255
 		for i := 0; i < len(pix); i += 4 {
 			luma := (int(pix[i+2])*299 + int(pix[i+1])*587 + int(pix[i])*114) / 1000
-			if luma > maxLuma {
-				maxLuma = luma
-			}
-			if luma < minLuma {
-				minLuma = luma
-			}
+			maxLuma = max(maxLuma, luma)
+			minLuma = min(minLuma, luma)
 		}
 		if maxLuma < 16 {
 			t.Logf("%s: screen capture is blank: skipping pixel check", phase)

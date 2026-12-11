@@ -1853,8 +1853,8 @@ func (p *copyPlan) planRequirements(ctx context.Context) error {
 	if len(getArgs) > 0 {
 		args := append([]string{"get", "-modfile=" + planned}, getArgs...)
 		if _, err := p.m.goOutput(ctx, args...); err != nil {
-			var goErr *addGoError
-			if !errors.As(err, &goErr) {
+			goErr, ok := errors.AsType[*addGoError](err)
+			if !ok {
 				return fmt.Errorf("add: %w", err)
 			}
 			needed := ""

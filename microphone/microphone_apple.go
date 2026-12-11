@@ -176,13 +176,10 @@ func CaptureFrom(device string, rate int, samples func([]int16)) (*Stream, error
 	if err != nil {
 		return nil, err
 	}
-	var once sync.Once
-	stop := func() {
-		once.Do(func() {
-			stopQueue()
-			end()
-		})
-	}
+	stop := sync.OnceFunc(func() {
+		stopQueue()
+		end()
+	})
 	return &Stream{stop, ended}, nil
 }
 
@@ -241,22 +238,19 @@ func openAudioQueueWith(ops audioQueueOps, enter func(func(bool)) (func(), error
 		return nil, nil, fmt.Errorf("microphone: AudioQueueNewInput: %d", status)
 	}
 	var queueMu sync.Mutex
-	var stopOnce sync.Once
-	stop = func() {
-		stopOnce.Do(func() {
-			r.stopped.Store(true)
-			queueMu.Lock()
-			q := queue
-			queue = 0
-			if q != 0 {
-				ops.stop(q, true)
-				ops.dispose(q, true)
-			}
-			queueMu.Unlock()
-			system.recordings.Delete(id)
-			leave()
-		})
-	}
+	stop = sync.OnceFunc(func() {
+		r.stopped.Store(true)
+		queueMu.Lock()
+		q := queue
+		queue = 0
+		if q != 0 {
+			ops.stop(q, true)
+			ops.dispose(q, true)
+		}
+		queueMu.Unlock()
+		system.recordings.Delete(id)
+		leave()
+	})
 	if device != "" {
 		if err := ops.useDevice(queue, device); err != nil {
 			stop()

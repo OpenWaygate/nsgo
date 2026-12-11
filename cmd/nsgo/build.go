@@ -273,9 +273,10 @@ func openDir(dir string) {
 	}
 	err := exec.Command(opener, dir).Run()
 	// explorer exits with 1 even when it opens dir.
-	var exit *exec.ExitError
-	if runtime.GOOS == "windows" && errors.As(err, &exit) {
-		err = nil
+	if runtime.GOOS == "windows" {
+		if _, ok := errors.AsType[*exec.ExitError](err); ok {
+			err = nil
+		}
 	}
 	if err != nil {
 		warn("could not open %s: %v", rel(dir), err)
@@ -1299,10 +1300,10 @@ func listedPackagesCoreFeatures(pkgs []licensePackage, overlayFiles map[string]s
 		return false
 	}
 	isFrameworkLocales := func(p string) bool {
-		if !strings.HasSuffix(p, "/locales") || !strings.HasPrefix(p, nsgoModule+"/") {
+		rest, ok := strings.CutPrefix(p, nsgoModule+"/")
+		if !ok || !strings.HasSuffix(p, "/locales") {
 			return false
 		}
-		rest := strings.TrimPrefix(p, nsgoModule+"/")
 		for _, root := range []string{"core/", "base/", "ui/", "desktop/", "mobile/"} {
 			if strings.HasPrefix(rest, root) {
 				return true
@@ -2368,14 +2369,14 @@ func buildWeb(ctx context.Context, p *project, dir string, dev bool) error {
 type webApp struct {
 	UpdateChannel  string         `json:"updateChannel,omitempty"`
 	Version        string         `json:"version,omitempty"`
-	Release        bool           `json:"release,omitempty"`
+	Release        bool           `json:"release,omitzero"`
 	Base           string         `json:"base,omitempty"`
 	Wasm           string         `json:"wasm"`
 	WasmSize       int64          `json:"wasmSize"`
 	WasmGzip       string         `json:"wasmGzip,omitempty"`
-	WasmGzipSize   int64          `json:"wasmGzipSize,omitempty"`
+	WasmGzipSize   int64          `json:"wasmGzipSize,omitzero"`
 	WasmBrotli     string         `json:"wasmBrotli,omitempty"`
-	WasmBrotliSize int64          `json:"wasmBrotliSize,omitempty"`
+	WasmBrotliSize int64          `json:"wasmBrotliSize,omitzero"`
 	WasmChunks     *webWasmChunks `json:"wasmChunks,omitempty"`
 	Exec           string         `json:"exec"`
 	Worker         string         `json:"worker,omitempty"`

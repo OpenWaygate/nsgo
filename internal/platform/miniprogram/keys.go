@@ -220,11 +220,9 @@ func (m *mounter) releaseKeys(mods driver.Modifiers, modifiers bool) {
 		m.keys.matcher.Reset()
 		clear(m.keys.pressed)
 	} else {
-		for slot, mod := range m.keys.pressed {
-			if mod == "" {
-				delete(m.keys.pressed, slot)
-			}
-		}
+		maps.DeleteFunc(m.keys.pressed, func(_ string, mod string) bool {
+			return mod == ""
+		})
 	}
 	for _, slot := range slices.Sorted(maps.Keys(m.keys.held)) {
 		held := m.keys.held[slot]

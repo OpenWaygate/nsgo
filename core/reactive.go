@@ -1066,9 +1066,7 @@ func (c *computation) mark(s compState) {
 	}
 	wasClean := c.state == clean || c.notifyNeeded
 	c.notifyNeeded = false
-	if s > c.state {
-		c.state = s
-	}
+	c.state = max(c.state, s)
 	if !wasClean {
 		return
 	}
@@ -1295,13 +1293,9 @@ func (rt *runtime) recordFlushStats(began time.Time, aborted bool) {
 	s.Flushes++
 	s.Runs += uint64(rt.runs)
 	s.LastRuns = rt.runs
-	if rt.runs > s.MaxRuns {
-		s.MaxRuns = rt.runs
-	}
+	s.MaxRuns = max(s.MaxRuns, rt.runs)
 	s.LastDuration = dur
-	if dur > s.MaxDuration {
-		s.MaxDuration = dur
-	}
+	s.MaxDuration = max(s.MaxDuration, dur)
 	rt.render.RecordPeak()
 	rt.user.RecordPeak()
 	s.PeakRenderCap = rt.render.PeakCap()

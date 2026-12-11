@@ -1,6 +1,7 @@
 package datatable
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"sort"
@@ -209,7 +210,7 @@ func newTableColumns(specs []columnSpec) *tableColumns {
 			c.right++
 		}
 	}
-	sort.SliceStable(c.order, func(a, b int) bool { return specs[c.order[a]].group() < specs[c.order[b]].group() })
+	slices.SortStableFunc(c.order, func(a, b int) int { return cmp.Compare(specs[a].group(), specs[b].group()) })
 	c.reindex()
 	c.rebuild(0)
 	return c
@@ -232,15 +233,12 @@ func (c *tableColumns) updated(specs []columnSpec, oldOf func(def int) int) *tab
 		}
 		position[def] = c.shown[old]
 	}
-	sort.SliceStable(next.order, func(a, b int) bool {
-		da, db := next.order[a], next.order[b]
-		if ga, gb := specs[da].group(), specs[db].group(); ga != gb {
-			return ga < gb
-		}
-		if position[da] != position[db] {
-			return position[da] < position[db]
-		}
-		return da < db
+	slices.SortStableFunc(next.order, func(da, db int) int {
+		return cmp.Or(
+			cmp.Compare(specs[da].group(), specs[db].group()),
+			cmp.Compare(position[da], position[db]),
+			cmp.Compare(da, db),
+		)
 	})
 	next.reindex()
 	next.rebuild(0)

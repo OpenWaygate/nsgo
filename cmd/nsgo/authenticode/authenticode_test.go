@@ -87,8 +87,7 @@ func testKey(t *testing.T) *Key {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp := *k
-	return &cp
+	return new(*k)
 }
 
 func otherTestKey(t *testing.T) *Key {
@@ -97,8 +96,7 @@ func otherTestKey(t *testing.T) *Key {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp := *k
-	return &cp
+	return new(*k)
 }
 
 // testImage is a Windows executable for signing, built once and cloned per

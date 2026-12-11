@@ -153,7 +153,7 @@ func clientNanos(client uint32, creator string) (uint64, bool) {
 		return 0, false
 	}
 	var total uint64
-	for i := 0; i < cfArrayGetCount(usage); i++ {
+	for i := range cfArrayGetCount(usage) {
 		queue := cfArrayGetValueAtIndex(usage, i)
 		if queue == 0 || cfGetTypeID(queue) != cfDictionaryGetTypeID() {
 			continue

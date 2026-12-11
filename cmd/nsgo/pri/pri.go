@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"hash/crc32"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -83,11 +84,7 @@ func Write(mapName, defaultLanguage string, resources []Resource) ([]byte, error
 			}
 		}
 	}
-	qs := make([]qualifier, 0, len(allQualifiers))
-	for q := range allQualifiers {
-		qs = append(qs, q)
-	}
-	slices.SortFunc(qs, func(a, b qualifier) int {
+	qs := slices.SortedFunc(maps.Keys(allQualifiers), func(a, b qualifier) int {
 		if n := strings.Compare(a.language, b.language); n != 0 {
 			return n
 		}

@@ -334,7 +334,7 @@ func isValidRegistryName(s string) bool {
 	if s[0] == '-' || s[len(s)-1] == '-' {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
 			return false
@@ -543,7 +543,7 @@ func isSPDXIDString(s string) bool {
 	if !isASCIIAlphaNum(s[0]) || !isASCIIAlphaNum(s[len(s)-1]) {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !(isASCIIAlphaNum(c) || c == '-' || c == '.') {
 			return false

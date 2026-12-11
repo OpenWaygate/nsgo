@@ -42,7 +42,8 @@ func (h *host) newViews(opts ...nsgo.Option) []*nsgo.View {
 			// The host's own router takes its order pages.
 			ours := strings.HasPrefix(url, "https://example.com/orders/")
 			if ours {
-				h.onMain(func() { h.status(user + " opened " + url[strings.LastIndex(url, "/")+1:] + " in the host") })
+				_, name, _ := strings.CutLast(url, "/")
+				h.onMain(func() { h.status(user + " opened " + name + " in the host") })
 			}
 			answer(ours)
 		})

@@ -37,9 +37,9 @@ func trow(s *Schema, cells ...*Node) *Node { return s.Node("tableRow", nil, cell
 // grid is a table's cell texts by row.
 func grid(table *Node) [][]string {
 	var out [][]string
-	for r := 0; r < table.ChildCount(); r++ {
+	for r := range table.ChildCount() {
 		var row []string
-		for c := 0; c < table.Child(r).ChildCount(); c++ {
+		for c := range table.Child(r).ChildCount() {
 			row = append(row, table.Child(r).Child(c).TextContent())
 		}
 		out = append(out, row)

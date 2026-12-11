@@ -1,5 +1,7 @@
 package layout
 
+import "slices"
+
 // Node is a box layout reads and writes. The caller implements it over its
 // own tree; layout never keeps a Node beyond the call that received it
 // except in the State of its containing block (see [State.Hoisted]).
@@ -353,7 +355,7 @@ func outputFromOuterSize(size Size[float32]) layoutOutput { return layoutOutput{
 // clone copies o so that its candidate list is not shared.
 func (o layoutOutput) clone() layoutOutput {
 	if len(o.oofCandidates) > 0 {
-		o.oofCandidates = append([]oofCandidate(nil), o.oofCandidates...)
+		o.oofCandidates = slices.Clone(o.oofCandidates)
 	}
 	return o
 }

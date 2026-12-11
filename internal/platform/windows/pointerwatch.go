@@ -33,9 +33,6 @@ var (
 	postThreadMessageW  = user32.NewProc("PostThreadMessageW")
 	peekMessageW        = user32.NewProc("PeekMessageW")
 
-	winPointerHookOnce sync.Once
-	winPointerHookCB   uintptr
-
 	winQPCFreqOnce sync.Once
 	winQPCFreq     uint64
 
@@ -51,12 +48,9 @@ type msllHookStruct struct {
 	dwExtraInfo uintptr
 }
 
-func winPointerHookCallback() uintptr {
-	winPointerHookOnce.Do(func() {
-		winPointerHookCB = syscall.NewCallback(winPointerHookProc)
-	})
-	return winPointerHookCB
-}
+var winPointerHookCallback = sync.OnceValue(func() uintptr {
+	return syscall.NewCallback(winPointerHookProc)
+})
 
 func winQueryPerformanceFrequency() uint64 {
 	winQPCFreqOnce.Do(func() {

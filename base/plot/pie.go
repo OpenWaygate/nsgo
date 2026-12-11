@@ -363,8 +363,8 @@ func sampled[T any](to sectorShape, m *shapeMove, f func(sectorShape) T) samples
 	return s
 }
 
-// numOf is f of the samples: a constant where it does not move.
-func numOf[T any](s samples[T], f func(T) float32) num {
+// num is f of the samples: a constant where it does not move.
+func (s samples[T]) num(f func(T) float32) num {
 	values := make([]float64, len(s.all))
 	moves := false
 	first := f(s.all[0])
@@ -383,8 +383,8 @@ func numOf[T any](s samples[T], f func(T) float32) num {
 // never below 0, so the canvas never takes a sliver for a whole turn the
 // other way.
 func outlineAngles(s samples[pieOutline], start, length func(pieOutline) float32, ccw bool) (num, num) {
-	a0 := numOf(s, func(o pieOutline) float32 { return start(o) + screenAngle })
-	l := numOf(s, func(o pieOutline) float32 { return max(length(o), 0) })
+	a0 := s.num(func(o pieOutline) float32 { return start(o) + screenAngle })
+	l := s.num(func(o pieOutline) float32 { return max(length(o), 0) })
 	if ccw {
 		return a0, a0.sub(l)
 	}
@@ -394,13 +394,13 @@ func outlineAngles(s samples[pieOutline], start, length func(pieOutline) float32
 // cornerCenter is the center of a corner distance out at angle, pushed out
 // by lift along the way there.
 func cornerCenter(s samples[pieOutline], cx, cy float32, angle, distance func(pieOutline) float32, lift *num) (num, num) {
-	x := numOf(s, func(o pieOutline) float32 { return cx + distance(o)*cos32(angle(o)+screenAngle) })
-	y := numOf(s, func(o pieOutline) float32 { return cy + distance(o)*sin32(angle(o)+screenAngle) })
+	x := s.num(func(o pieOutline) float32 { return cx + distance(o)*cos32(angle(o)+screenAngle) })
+	y := s.num(func(o pieOutline) float32 { return cy + distance(o)*sin32(angle(o)+screenAngle) })
 	if lift == nil {
 		return x, y
 	}
-	cos := numOf(s, func(o pieOutline) float32 { return cos32(angle(o) + screenAngle) })
-	sin := numOf(s, func(o pieOutline) float32 { return sin32(angle(o) + screenAngle) })
+	cos := s.num(func(o pieOutline) float32 { return cos32(angle(o) + screenAngle) })
+	sin := s.num(func(o pieOutline) float32 { return sin32(angle(o) + screenAngle) })
 	return x.add(lift.mul(cos)), y.add(lift.mul(sin))
 }
 
@@ -443,13 +443,13 @@ func sector(d *core.Drawing, cx, cy float32, to sectorShape, lift *num, pad, cor
 	center := constNum
 	d.BeginPath()
 	if !slices.ContainsFunc(o.all, pieOutline.rounded) {
-		rim := lifted(numOf(o, func(o pieOutline) float32 { return o.outer.distance }))
+		rim := lifted(o.num(func(o pieOutline) float32 { return o.outer.distance }))
 		a0, a1 := outlineAngles(o, func(o pieOutline) float32 { return o.lo + o.outer.angle },
 			func(o pieOutline) float32 { return span(o) - 2*o.outer.angle }, false)
 		arcTo(d, center(cx), center(cy), rim, a0, a1, false)
 		a0, a1 = outlineAngles(o, func(o pieOutline) float32 { return o.hi - o.inner.angle },
 			func(o pieOutline) float32 { return span(o) - 2*o.inner.angle }, true)
-		arcTo(d, center(cx), center(cy), numOf(o, func(o pieOutline) float32 { return o.inner.distance }), a0, a1, true)
+		arcTo(d, center(cx), center(cy), o.num(func(o pieOutline) float32 { return o.inner.distance }), a0, a1, true)
 		d.ClosePath()
 		return true
 	}
@@ -457,15 +457,15 @@ func sector(d *core.Drawing, cx, cy float32, to sectorShape, lift *num, pad, cor
 	// the corner at its end's; the corner at its end's hole, the hole's edge
 	// back, the corner at its start's. Each corner turns from its edge, a
 	// quarter turn off the edge's radial, to the circle it meets.
-	outerRadius := numOf(o, func(o pieOutline) float32 { return o.outer.radius })
-	innerRadius := numOf(o, func(o pieOutline) float32 { return o.inner.radius })
+	outerRadius := o.num(func(o pieOutline) float32 { return o.outer.radius })
+	innerRadius := o.num(func(o pieOutline) float32 { return o.inner.radius })
 	outerDist := func(o pieOutline) float32 { return o.outer.distance }
 	innerDist := func(o pieOutline) float32 { return o.inner.distance }
 	x, y := cornerCenter(o, cx, cy, func(o pieOutline) float32 { return o.lo + o.outer.angle }, outerDist, lift)
 	a0, a1 := outlineAngles(o, func(o pieOutline) float32 { return o.lo - halfPi },
 		func(o pieOutline) float32 { return halfPi + o.outer.angle }, false)
 	arcTo(d, x, y, outerRadius, a0, a1, false)
-	rim := lifted(numOf(o, func(o pieOutline) float32 { return o.outer.distance + o.outer.radius }))
+	rim := lifted(o.num(func(o pieOutline) float32 { return o.outer.distance + o.outer.radius }))
 	a0, a1 = outlineAngles(o, func(o pieOutline) float32 { return o.lo + o.outer.angle },
 		func(o pieOutline) float32 { return span(o) - 2*o.outer.angle }, false)
 	arcTo(d, center(cx), center(cy), rim, a0, a1, false)
@@ -477,7 +477,7 @@ func sector(d *core.Drawing, cx, cy float32, to sectorShape, lift *num, pad, cor
 	a0, a1 = outlineAngles(o, func(o pieOutline) float32 { return o.hi + halfPi },
 		func(o pieOutline) float32 { return halfPi - o.inner.angle }, false)
 	arcTo(d, x, y, innerRadius, a0, a1, false)
-	hole := numOf(o, func(o pieOutline) float32 { return o.inner.distance - o.inner.radius })
+	hole := o.num(func(o pieOutline) float32 { return o.inner.distance - o.inner.radius })
 	a0, a1 = outlineAngles(o, func(o pieOutline) float32 { return o.hi - o.inner.angle },
 		func(o pieOutline) float32 { return span(o) - 2*o.inner.angle }, true)
 	arcTo(d, center(cx), center(cy), hole, a0, a1, true)
@@ -746,12 +746,12 @@ func labelSide(shape sectorShape) float32 {
 // labelPoint is a place of the samples, moved out by lift along the slice's
 // middle.
 func labelPoint(s samples[labelPlace], x, y func(labelPlace) float32, lift *num) (num, num) {
-	px, py := numOf(s, x), numOf(s, y)
+	px, py := s.num(x), s.num(y)
 	if lift == nil {
 		return px, py
 	}
-	dx := numOf(s, func(l labelPlace) float32 { return l.dirX })
-	dy := numOf(s, func(l labelPlace) float32 { return l.dirY })
+	dx := s.num(func(l labelPlace) float32 { return l.dirX })
+	dy := s.num(func(l labelPlace) float32 { return l.dirY })
 	return px.add(lift.mul(dx)), py.add(lift.mul(dy))
 }
 
@@ -778,8 +778,7 @@ func (p Pie) sliceLabel(cx *core.Scope, plot *plotState, ring *core.Memo[pieRing
 		if lifted == nil {
 			return nil
 		}
-		n := nodeNum(core.Mul(core.Mul(lifted, plot.fade), core.Constant(lift)))
-		return &n
+		return new(nodeNum(core.Mul(core.Mul(lifted, plot.fade), core.Constant(lift))))
 	}
 	bleed := func() float32 {
 		return strokeRoom + float32(math.Ceil(float64(ring.Get().reachPast(plot.size.Get(), lift+gap))))

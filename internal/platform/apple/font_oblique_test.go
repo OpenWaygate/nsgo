@@ -113,12 +113,8 @@ func inkYBounds(img *image.RGBA) (minY, maxY int, ok bool) {
 		for x := img.Rect.Min.X; x < img.Rect.Max.X; x++ {
 			c := img.RGBAAt(x, y)
 			if c.R < 200 || c.G < 200 || c.B < 200 {
-				if y < minY {
-					minY = y
-				}
-				if y > maxY {
-					maxY = y
-				}
+				minY = min(minY, y)
+				maxY = max(maxY, y)
 			}
 		}
 	}

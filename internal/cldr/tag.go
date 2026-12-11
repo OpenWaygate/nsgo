@@ -365,7 +365,7 @@ func shareNonRootParent(a, b []string) bool {
 }
 
 func isASCIIAlpha(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
 			return false
@@ -375,7 +375,7 @@ func isASCIIAlpha(s string) bool {
 }
 
 func isASCIIDigit(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if s[i] < '0' || s[i] > '9' {
 			return false
 		}
@@ -384,7 +384,7 @@ func isASCIIDigit(s string) bool {
 }
 
 func isASCIIAlnum(s string) bool {
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
 			return false

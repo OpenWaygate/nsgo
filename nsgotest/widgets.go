@@ -318,8 +318,7 @@ func cloneFinalContent(c *widget.ActivityContent) *widget.ActivityContent {
 	if c == nil {
 		return nil
 	}
-	out := cloneActivityContent(*c)
-	return &out
+	return new(cloneActivityContent(*c))
 }
 
 func cloneWidgetView(view widget.View) widget.View {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -462,7 +463,7 @@ func analyze(text string) *lspModel {
 	// The innermost function around each line: the one starting last.
 	scopes := make([]*lineSpan, len(lines))
 	sorted := slices.Clone(functions)
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].start < sorted[j].start })
+	slices.SortStableFunc(sorted, func(a, b lineSpan) int { return cmp.Compare(a.start, b.start) })
 	for i := range sorted {
 		f := &sorted[i]
 		for line := f.start; line <= f.end && line < len(lines); line++ {
@@ -525,7 +526,7 @@ func analyze(text string) *lspModel {
 	}
 	for _, n := range m.byName {
 		// Stable: of scopes starting on one line, the last declared wins.
-		sort.SliceStable(n.scoped, func(i, j int) bool { return n.scoped[i].scope.start < n.scoped[j].scope.start })
+		slices.SortStableFunc(n.scoped, func(a, b *lspSymbol) int { return cmp.Compare(a.scope.start, b.scope.start) })
 		reach := -1
 		for _, s := range n.scoped {
 			reach = max(reach, s.scope.end)
@@ -793,8 +794,8 @@ func (m *lspModel) lint() []lspProblem {
 	}
 	var out []lspProblem
 	for _, here := range byLine {
-		sort.SliceStable(here, func(i, j int) bool {
-			return here[i].diagnostic.Range.Start.Column < here[j].diagnostic.Range.Start.Column
+		slices.SortStableFunc(here, func(a, b lspProblem) int {
+			return cmp.Compare(a.diagnostic.Range.Start.Column, b.diagnostic.Range.Start.Column)
 		})
 		out = append(out, here...)
 	}
@@ -884,9 +885,8 @@ func (m *lspModel) inlayHints() []lspInlay {
 			}
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		a, b := out[i].at, out[j].at
-		return a.Line < b.Line || a.Line == b.Line && a.Column < b.Column
+	slices.SortStableFunc(out, func(a, b lspInlay) int {
+		return cmp.Or(cmp.Compare(a.at.Line, b.at.Line), cmp.Compare(a.at.Column, b.at.Column))
 	})
 	return out
 }

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/asn1"
 	"math/big"
-	"sort"
+	"slices"
 	"time"
 )
 
@@ -47,7 +47,7 @@ func set(parts ...[]byte) []byte { return der(0x31, setAttributes(parts)...) }
 // encodings', byte for byte.
 func setAttributes(parts [][]byte) [][]byte {
 	sorted := append([][]byte(nil), parts...)
-	sort.Slice(sorted, func(i, j int) bool { return bytes.Compare(sorted[i], sorted[j]) < 0 })
+	slices.SortFunc(sorted, bytes.Compare)
 	return sorted
 }
 

@@ -2,6 +2,7 @@ package driver
 
 import (
 	"cmp"
+	"maps"
 	"math"
 	"slices"
 	"time"
@@ -689,11 +690,9 @@ func (a *Animator) drive(m map[NodeID][2]uint32, view NodeID, p Point) bool {
 		}
 	}
 	// Scrolling again ends the settling where it is.
-	for n := range a.settling {
-		if a.dependsOn(n.op.Input, ids) {
-			delete(a.settling, n)
-		}
-	}
+	maps.DeleteFunc(a.settling, func(n *anode, _ bool) bool {
+		return a.dependsOn(n.op.Input, ids)
+	})
 	a.touch()
 	return true
 }

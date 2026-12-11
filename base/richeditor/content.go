@@ -2,6 +2,7 @@ package richeditor
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -183,15 +184,8 @@ func resolveName(s *exprStream, name string) []*NodeType {
 		return []*NodeType{t}
 	}
 	var out []*NodeType
-	names := make([]string, 0, len(s.types))
-	for n := range s.types {
-		names = append(names, n)
-	}
 	// In the schema's order, so a group's default type is its first.
-	var ordered []*NodeType
-	for _, n := range names {
-		ordered = append(ordered, s.types[n])
-	}
+	ordered := slices.Collect(maps.Values(s.types))
 	if len(ordered) > 0 {
 		ordered = ordered[0].Schema.nodeOrder
 	}

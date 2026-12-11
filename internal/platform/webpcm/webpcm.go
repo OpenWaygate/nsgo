@@ -182,9 +182,7 @@ func (r *pcmRing) write(src []float32, frames, produced int) int {
 	if produced < 0 {
 		produced = 0
 	}
-	if produced > n {
-		produced = n
-	}
+	produced = min(produced, n)
 	first := min(n, r.capFrames-r.writePos)
 	copy(r.samples[r.writePos*r.channels:(r.writePos+first)*r.channels], src[:first*r.channels])
 	if rem := n - first; rem > 0 {

@@ -59,9 +59,7 @@ func (p *asyncMountPlatform) applyAll() uint64 {
 	items := slices.Clone(p.queued)
 	var maxSeq uint64
 	for _, q := range items {
-		if q.seq > maxSeq {
-			maxSeq = q.seq
-		}
+		maxSeq = max(maxSeq, q.seq)
 		for _, it := range q.batch.Items {
 			if it.Kind == driver.ItemText {
 				p.applied = append(p.applied, it.Text.Text)

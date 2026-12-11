@@ -37,17 +37,9 @@ var (
 		fdList uintptr, outFDList *uintptr, cancellable uintptr, err *uintptr) uintptr
 )
 
-var (
-	cbSharePortalResponseOnce sync.Once
-	cbSharePortalResponseVal  uintptr
-)
-
-func cbSharePortalResponse() uintptr {
-	cbSharePortalResponseOnce.Do(func() {
-		cbSharePortalResponseVal = func() uintptr { return purego.NewCallback(sharePortalResponse) }()
-	})
-	return cbSharePortalResponseVal
-}
+var cbSharePortalResponse = sync.OnceValue(func() uintptr {
+	return purego.NewCallback(sharePortalResponse)
+})
 
 var bindShareOnce sync.Once
 

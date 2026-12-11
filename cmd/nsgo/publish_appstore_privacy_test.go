@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -129,7 +129,7 @@ func (f *fakeApplePrivacyServer) snapshotTuples() []string {
 			DataProtection: u.DataProtection,
 		}.key())
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 
@@ -227,7 +227,7 @@ func (f *fakeApplePrivacyServer) handle(w http.ResponseWriter, r *http.Request) 
 		for id := range f.usages {
 			ids = append(ids, id)
 		}
-		sort.Strings(ids)
+		slices.Sort(ids)
 		start := 0
 		if p := r.URL.Query().Get("page"); p == "2" && f.pageSize > 0 && f.pageSize < len(ids) {
 			start = f.pageSize

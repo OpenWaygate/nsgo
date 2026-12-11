@@ -137,7 +137,7 @@ func deleteRegValue(path, name string) error {
 	}
 	defer syscall.RegCloseKey(key)
 	result, _, _ := regDeleteValueW.Call(uintptr(key), uintptr(unsafe.Pointer(wide(name))))
-	if err := registryError(result); err != nil && err != syscall.ERROR_FILE_NOT_FOUND {
+	if err := registryError(result); err != nil && !errors.Is(err, syscall.ERROR_FILE_NOT_FOUND) {
 		return err
 	}
 	return nil

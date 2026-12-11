@@ -26,9 +26,7 @@ func (f *fakeBridge) measure(text string, _ driver.TextStyle, maxWidth driver.Po
 	totalLines := 0
 	for _, p := range paras {
 		pw := driver.Points(utf8.RuneCountInString(p)) * f.charW
-		if pw > unwrappedW {
-			unwrappedW = pw
-		}
+		unwrappedW = max(unwrappedW, pw)
 		if !bounded || pw <= maxWidth {
 			totalLines++
 			continue

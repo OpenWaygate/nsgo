@@ -1,6 +1,10 @@
 package richeditor
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"slices"
+
+	"github.com/nsgo-dev/nsgo/core"
+)
 
 // textCommand runs a text-editing command the sink's Input.OnTextCommand
 // reports, a Cocoa NSResponder selector, as macOS's key bindings name it.
@@ -347,13 +351,7 @@ func (v *rv) transpose() {
 	if len(units) < 2 {
 		return
 	}
-	idx := -1
-	for i, u := range units {
-		if u.from == r.ParentOffset {
-			idx = i
-			break
-		}
-	}
+	idx := slices.IndexFunc(units, func(u inlineUnit) bool { return u.from == r.ParentOffset })
 	if idx < 0 {
 		if r.ParentOffset == parent.Content.Size {
 			idx = len(units)

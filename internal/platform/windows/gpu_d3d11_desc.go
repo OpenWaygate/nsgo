@@ -1738,12 +1738,8 @@ func (c *d3dGPUController) releaseResourcesOnly() {
 		}
 		delete(c.pipelines, id)
 	}
-	for id := range c.bindGroups {
-		delete(c.bindGroups, id)
-	}
-	for id := range c.layouts {
-		delete(c.layouts, id)
-	}
+	clear(c.bindGroups)
+	clear(c.layouts)
 	for id, s := range c.samplers {
 		if s.handle != nil {
 			s.handle.Release()

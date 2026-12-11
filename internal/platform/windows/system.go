@@ -5,6 +5,7 @@ package windows
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -254,7 +255,7 @@ func (w *window) openFile(f driver.SharedFile, id uint32) {
 	switch {
 	case r != 0:
 		ev.Finished = true
-	case err != syscall.Errno(errNoAssociation):
+	case !errors.Is(err, syscall.Errno(errNoAssociation)):
 		ev.Text = err.Error()
 	}
 	w.engine.Dispatch(ev)

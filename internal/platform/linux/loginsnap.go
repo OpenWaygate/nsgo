@@ -184,8 +184,8 @@ func unquoteSnapScalar(s string) string {
 			b.WriteByte(s[i])
 		}
 	}
-	if i := strings.Index(s, " #"); i >= 0 {
-		s = strings.TrimSpace(s[:i])
+	if before, _, ok := strings.Cut(s, " #"); ok {
+		s = strings.TrimSpace(before)
 	}
 	return s
 }

@@ -97,8 +97,8 @@ func TestMiniProgramUnsupportedWebView(t *testing.T) {
 	}
 	checkWebErr := func(err error, wantURL string) {
 		t.Helper()
-		var we *core.WebError
-		if !errors.As(err, &we) {
+		we, ok := errors.AsType[*core.WebError](err)
+		if !ok {
 			t.Fatalf("error = %T (%v), want *core.WebError", err, err)
 		}
 		if !errors.Is(err, errors.ErrUnsupported) {

@@ -1,6 +1,7 @@
 package nsgotest
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -639,9 +640,9 @@ func (a *App) ChooseEditAction(action core.EditAction) {
 		if !hasClip {
 			a.t.Fatalf("nsgotest: edit menu Paste is hidden while clipboard is empty")
 		}
-		p := driver.PasteEvent{Text: a.Clipboard, URIs: append([]string(nil), a.ClipboardFiles...)}
+		p := driver.PasteEvent{Text: a.Clipboard, URIs: slices.Clone(a.ClipboardFiles)}
 		if len(a.ClipboardImage) > 0 {
-			p.Files = []driver.PastedFile{{MIME: "image/png", Data: append([]byte(nil), a.ClipboardImage...)}}
+			p.Files = []driver.PastedFile{{MIME: "image/png", Data: bytes.Clone(a.ClipboardImage)}}
 		}
 		a.dispatch(driver.Event{Kind: driver.EventPaste, ID: v.ID, Data: &p})
 		a.Settle()

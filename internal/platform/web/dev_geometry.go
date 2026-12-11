@@ -52,7 +52,7 @@ func (s *surface) geometryAnimating() bool {
 		return false
 	}
 	animations := s.host.Call("getAnimations", map[string]any{"subtree": true})
-	for i := 0; i < animations.Length(); i++ {
+	for i := range animations.Length() {
 		state := animations.Index(i).Get("playState").String()
 		if state == "running" || state == "pending" {
 			return true

@@ -179,7 +179,7 @@ func TestAppAutomationToolAsync(t *testing.T) {
 	if r := receive(done); !errors.Is(r.err, context.Canceled) || len(r.result) != 0 {
 		t.Fatalf("canceled call: %s, %v", r.result, r.err)
 	}
-	if started.Err() != context.Canceled {
+	if !errors.Is(started.Err(), context.Canceled) {
 		t.Fatalf("tool context not canceled: %v", started.Err())
 	}
 	reply("too late", nil)

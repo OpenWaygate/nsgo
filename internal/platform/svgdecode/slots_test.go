@@ -2,6 +2,7 @@ package svgdecode
 
 import (
 	"context"
+	"errors"
 	"testing"
 )
 
@@ -18,7 +19,7 @@ func TestWaitBoundsDecodes(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Wait(ctx); err != context.Canceled {
+	if _, err := Wait(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Wait with every slot taken = %v, want %v", err, context.Canceled)
 	}
 	dones[0]()

@@ -173,17 +173,9 @@ func closeExtensionTags(source string, ext []Extension) string {
 	return source
 }
 
-var (
-	anySelfClosingOnce sync.Once
-	anySelfClosingVal  *regexp.Regexp
-)
-
-func getAnySelfClosing() *regexp.Regexp {
-	anySelfClosingOnce.Do(func() {
-		anySelfClosingVal = regexp.MustCompile(`<([A-Za-z][\w.:-]*)((?:\s[^<>]*?)?)\s*/>`)
-	})
-	return anySelfClosingVal
-}
+var getAnySelfClosing = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`<([A-Za-z][\w.:-]*)((?:\s[^<>]*?)?)\s*/>`)
+})
 
 // htmlReader is one walk of a tree.
 type htmlReader struct {

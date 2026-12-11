@@ -236,9 +236,7 @@ func maxBlockNesting(blocks []Block) int {
 		case Custom:
 			d = 1 + maxBlockNesting(n.Children)
 		}
-		if d > best {
-			best = d
-		}
+		best = max(best, d)
 	}
 	return best
 }

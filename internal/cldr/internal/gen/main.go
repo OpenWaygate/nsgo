@@ -546,11 +546,7 @@ func entries(files map[string][]byte, loc string, systems map[string]struct {
 			out["N"] = systems[s].Digits
 		}
 	}
-	for k, v := range out {
-		if v == "" {
-			delete(out, k)
-		}
-	}
+	maps.DeleteFunc(out, func(_ string, v string) bool { return v == "" })
 	return out
 }
 

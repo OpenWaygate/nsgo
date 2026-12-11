@@ -317,12 +317,13 @@ func collectLocalImports(modRoot, appModPath, pkgDir string, visited, imports ma
 				continue
 			}
 			imports[imp] = true
-			if appModPath != "" && strings.HasPrefix(imp, appModPath+"/") {
-				relSub := strings.TrimPrefix(imp, appModPath+"/")
-				if filepath.IsLocal(filepath.FromSlash(relSub)) {
-					subDir := filepath.Join(modRoot, filepath.FromSlash(relSub))
-					if st, err := os.Lstat(subDir); err == nil && st.IsDir() && st.Mode()&os.ModeSymlink == 0 {
-						collectLocalImports(modRoot, appModPath, subDir, visited, imports)
+			if appModPath != "" {
+				if relSub, ok := strings.CutPrefix(imp, appModPath+"/"); ok {
+					if filepath.IsLocal(filepath.FromSlash(relSub)) {
+						subDir := filepath.Join(modRoot, filepath.FromSlash(relSub))
+						if st, err := os.Lstat(subDir); err == nil && st.IsDir() && st.Mode()&os.ModeSymlink == 0 {
+							collectLocalImports(modRoot, appModPath, subDir, visited, imports)
+						}
 					}
 				}
 			}

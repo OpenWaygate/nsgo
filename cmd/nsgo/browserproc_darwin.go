@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"syscall"
 )
@@ -22,7 +23,7 @@ func waitBrowserExit(pid int) error {
 			break
 		}
 	}
-	if err == syscall.ESRCH {
+	if errors.Is(err, syscall.ESRCH) {
 		return nil // Already exited, but not reaped.
 	}
 	if err != nil {

@@ -18,6 +18,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,10 +90,10 @@ type Measure struct {
 	// views leave drawing to it, where a GPU renderer draws in the process,
 	// so the process' CPU alone favors native views. Unset where the
 	// runner cannot read it.
-	Compositor float64 `json:"compositor,omitempty"`
+	Compositor float64 `json:"compositor,omitzero"`
 	// FPS is the frames the case changed per second, for the cases that
 	// change every frame.
-	FPS float64 `json:"fps,omitempty"`
+	FPS float64 `json:"fps,omitzero"`
 	// Error is why the program could not be measured.
 	Error string `json:"error,omitempty"`
 }
@@ -125,13 +126,12 @@ func main() {
 		r.Grid = fmt.Sprintf("%dx%d", cmp.Or(max(*gridCols, 0), 30), cmp.Or(max(*gridRows, 0), 20))
 	}
 	// Only the frameworks this run measures name their versions, so a run of some of them does not seem to have measured the rest.
-	for fw := range r.Versions {
-		if !slices.Contains(strings.Split(*fws, ","), fw) {
-			delete(r.Versions, fw)
-		}
-	}
+	fwList := strings.Split(*fws, ",")
+	maps.DeleteFunc(r.Versions, func(fw, _ string) bool {
+		return !slices.Contains(fwList, fw)
+	})
 	bins := map[string]map[string]string{}
-	for _, fw := range strings.Split(*fws, ",") {
+	for fw := range strings.SplitSeq(*fws, ",") {
 		b, err := build(fw, strings.Split(*cs, ","))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %v\n", fw, err)
@@ -143,7 +143,7 @@ func main() {
 		}
 	}
 
-	for _, c := range strings.Split(*cs, ",") {
+	for c := range strings.SplitSeq(*cs, ",") {
 		samples := map[string][]*Measure{}
 		// Interleaved, so what the machine does meanwhile falls on all.
 		var baselines []float64
@@ -155,7 +155,7 @@ func main() {
 				baselines = append(baselines, baseline)
 				fmt.Fprintf(os.Stderr, "%s: compositor at rest %.1f%%\n", c, baseline)
 			}
-			for _, fw := range strings.Split(*fws, ",") {
+			for fw := range strings.SplitSeq(*fws, ",") {
 				bin, ok := bins[fw][c]
 				if !ok {
 					continue

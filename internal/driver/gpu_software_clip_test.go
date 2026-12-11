@@ -135,8 +135,8 @@ func TestGPUSoftwareFarPlaneSkyboxCoverage(t *testing.T) {
 			img := dev.SurfaceImage()
 			want := color.RGBA{0, 255, 0, 255}
 			missed := 0
-			for y := 0; y < sz[1]; y++ {
-				for x := 0; x < sz[0]; x++ {
+			for y := range sz[1] {
+				for x := range sz[0] {
 					if got := img.RGBAAt(x, y); got != want {
 						if missed < 5 {
 							t.Errorf("%s %dx%d pixel(%d,%d) = %+v, want %+v", name, sz[0], sz[1], x, y, got, want)
@@ -399,8 +399,8 @@ func TestGPUSoftwareClippedFanBlendsEachPixelOnce(t *testing.T) {
 			img := dev.SurfaceImage()
 			once := clearCol.R + floatToByte(red)
 			drawn, doubled := 0, 0
-			for y := 0; y < sz[1]; y++ {
-				for x := 0; x < sz[0]; x++ {
+			for y := range sz[1] {
+				for x := range sz[0] {
 					switch r := img.RGBAAt(x, y).R; r {
 					case once:
 						drawn++

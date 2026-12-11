@@ -904,8 +904,8 @@ func searchPlayErrorClusters(ctx context.Context, c *googlePlayClient, pkg strin
 	out := make([]playErrorCluster, 0, len(resp.ErrorIssues))
 	for _, issue := range resp.ErrorIssues {
 		id := issue.Name
-		if idx := strings.LastIndex(id, "/"); idx >= 0 {
-			id = id[idx+1:]
+		if _, after, ok := strings.CutLast(id, "/"); ok {
+			id = after
 		}
 		reports, _ := strconv.ParseInt(issue.ErrorReportCount, 10, 64)
 		users, _ := strconv.ParseInt(issue.DistinctUsers, 10, 64)
@@ -991,8 +991,7 @@ func latestIntReportingMetric(rows []playMetricRow, metric string) *int64 {
 	if v == nil {
 		return nil
 	}
-	n := int64(math.Round(*v))
-	return &n
+	return new(int64(math.Round(*v)))
 }
 
 func evaluatePlayThresholds(r *playVitalsReport, crashThreshold, anrThreshold *float64) []vitalsBreach {

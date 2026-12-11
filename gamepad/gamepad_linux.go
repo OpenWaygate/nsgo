@@ -3,6 +3,7 @@
 package gamepad
 
 import (
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -557,7 +558,7 @@ func (m *evdevMotionDevice) drain() bool {
 	for {
 		n, err := syscall.Read(m.fd, buf)
 		if err != nil {
-			if err == syscall.EAGAIN || err == syscall.EWOULDBLOCK || err == syscall.EINTR {
+			if errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EWOULDBLOCK) || errors.Is(err, syscall.EINTR) {
 				return true
 			}
 			return false
@@ -675,7 +676,7 @@ func (d *evdevDevice) drain() bool {
 	for {
 		n, err := syscall.Read(d.fd, buf)
 		if err != nil {
-			if err == syscall.EAGAIN || err == syscall.EWOULDBLOCK || err == syscall.EINTR {
+			if errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EWOULDBLOCK) || errors.Is(err, syscall.EINTR) {
 				return true
 			}
 			return false

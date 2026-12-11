@@ -12,6 +12,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,7 +25,6 @@ import (
 	"os"
 	"reflect"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -407,10 +407,10 @@ func validateDeveloperAppGroupIdentifier(identifier string) error {
 	if identifier == "" {
 		return errors.New("App Group identifier is required")
 	}
-	if !strings.HasPrefix(identifier, "group.") {
+	suffix, ok := strings.CutPrefix(identifier, "group.")
+	if !ok {
 		return fmt.Errorf("App Group identifier %q must start with \"group.\"", identifier)
 	}
-	suffix := strings.TrimPrefix(identifier, "group.")
 	if suffix == "" || strings.HasPrefix(suffix, ".") || strings.HasSuffix(suffix, ".") || strings.Contains(suffix, "..") {
 		return fmt.Errorf("App Group identifier %q must include a reverse-DNS name after \"group.\"", identifier)
 	}
@@ -1605,11 +1605,9 @@ func addDeveloperPortalTeamID(payload developerBundleIDPatchRequest, teamID stri
 	if attrs == nil {
 		attrs = make(map[string]json.RawMessage)
 	}
-	for k := range attrs {
-		if k == "permissions" || strings.HasPrefix(k, "~permissions.") {
-			delete(attrs, k)
-		}
-	}
+	maps.DeleteFunc(attrs, func(k string, _ json.RawMessage) bool {
+		return k == "permissions" || strings.HasPrefix(k, "~permissions.")
+	})
 	encodedTeam, err := json.Marshal(strings.TrimSpace(teamID))
 	if err != nil {
 		return payload, err
@@ -1866,8 +1864,8 @@ func planApplePortalDesired(p *project) (applePortalDesired, error) {
 			}
 			base := p.Name
 			if len(cloudCfg.Containers) > 1 {
-				if idx := strings.LastIndex(id, "."); idx >= 0 && idx+1 < len(id) {
-					base = p.Name + " " + id[idx+1:]
+				if _, suffix, ok := strings.CutLast(id, "."); ok && suffix != "" {
+					base = p.Name + " " + suffix
 				}
 			}
 			d.ICloudContainers = append(d.ICloudContainers, applePortalDesiredContainer{
@@ -2211,11 +2209,11 @@ func buildApplePortalSyncPlan(ctx context.Context, client *appleWebClient, teamI
 		byIdentifier[b.Identifier] = append(byIdentifier[b.Identifier], b)
 	}
 	for id := range byIdentifier {
-		sort.Slice(byIdentifier[id], func(i, j int) bool {
-			if byIdentifier[id][i].Platform != byIdentifier[id][j].Platform {
-				return byIdentifier[id][i].Platform < byIdentifier[id][j].Platform
+		slices.SortFunc(byIdentifier[id], func(a, b applePortalBundleSummary) int {
+			if c := cmp.Compare(a.Platform, b.Platform); c != 0 {
+				return c
 			}
-			return byIdentifier[id][i].ID < byIdentifier[id][j].ID
+			return cmp.Compare(a.ID, b.ID)
 		})
 	}
 

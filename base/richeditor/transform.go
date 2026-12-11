@@ -371,7 +371,7 @@ func (t *Transform) ClearIncompatible(pos int, typ *NodeType, match *ContentMatc
 	node := t.Doc.NodeAt(pos)
 	var repl []Step
 	cur := pos + 1
-	for i := 0; i < node.ChildCount(); i++ {
+	for i := range node.ChildCount() {
 		child := node.Child(i)
 		end := cur + child.NodeSize()
 		allowed := match.MatchType(child.Type)

@@ -55,8 +55,7 @@ func (c *styleIntern) intern(s *Style) *Style {
 	}
 	// Styles carrying per-node AnimatedStyle or CustomCursor buffers stay private.
 	if s.Animated != nil || s.CursorImage != nil {
-		cp := *s
-		return &cp
+		return new(*s)
 	}
 	if c.last0 != nil && sameStyle(c.last0, s) {
 		return c.last0
@@ -189,8 +188,7 @@ func (rt *runtime) internStyle(s *Style) *Style {
 		if s == nil || isZeroStyle(s) {
 			return &zeroStyle
 		}
-		cp := *s
-		return &cp
+		return new(*s)
 	}
 	return rt.styles.intern(s)
 }
@@ -716,8 +714,7 @@ func hashLayoutStyle(seed maphash.Seed, s *layout.Style) uint64 {
 
 func (rt *runtime) internLayoutStyle(s *layout.Style) *layout.Style {
 	if rt == nil {
-		cp := *s
-		return &cp
+		return new(*s)
 	}
 	return rt.layoutStyles.intern(s)
 }
@@ -729,8 +726,7 @@ func (rt *runtime) internViewStyle(vs driver.ViewStyle) *driver.ViewStyle {
 	// Effects and CursorImage carry freshly-allocated pointers that cannot match
 	// by struct equality; caching them would only retain dead entries.
 	if rt == nil || vs.Effects != nil || vs.CursorImage != nil {
-		cp := vs
-		return &cp
+		return new(vs)
 	}
 	if cached, ok := rt.viewStyles.Get(vs); ok {
 		return cached
@@ -742,8 +738,7 @@ func (rt *runtime) internViewStyle(vs driver.ViewStyle) *driver.ViewStyle {
 
 func (rt *runtime) internTextFields(tf textFields) *textFields {
 	if rt == nil {
-		cp := tf
-		return &cp
+		return new(tf)
 	}
 	if cached, ok := rt.textFieldCache.Get(tf); ok {
 		return cached

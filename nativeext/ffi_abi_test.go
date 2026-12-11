@@ -203,11 +203,9 @@ func TestFFIPinnedBufferOwnershipUnderGCStress(t *testing.T) {
 	)
 	var wg sync.WaitGroup
 	for w := range workers {
-		wg.Add(1)
-		go func(worker int) {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range iterations {
-				payload := []byte(fmt.Sprintf("worker-%d-iter-%d-%s", worker, i, strings.Repeat("Z", i%64)))
+				payload := []byte(fmt.Sprintf("worker-%d-iter-%d-%s", w, i, strings.Repeat("Z", i%64)))
 
 				var pinner runtime.Pinner
 				ptr, n := pinBytes(&pinner, payload)
@@ -265,7 +263,7 @@ func TestFFIPinnedBufferOwnershipUnderGCStress(t *testing.T) {
 				}
 				pinner.Unpin()
 			}
-		}(w)
+		})
 	}
 	wg.Wait()
 }

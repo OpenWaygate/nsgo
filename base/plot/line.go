@@ -56,7 +56,7 @@ func trace(d *core.Drawing, points []core.Point, curve Curve) {
 	default:
 		// Each segment a cubic through its neighbours' tangents, the ends
 		// their own neighbours.
-		for i := 0; i < n-1; i++ {
+		for i := range n - 1 {
 			x1, y1, x2, y2 := controls(points, i)
 			x, y := f(points[i+1])
 			d.CubicTo(x1, y1, x2, y2, x, y)
@@ -111,7 +111,7 @@ func traceMoving(d *core.Drawing, was, to []core.Point, t core.AnimatedNode, cur
 			lineTo(d, px, py)
 		}
 	case !back:
-		for i := 0; i < n-1; i++ {
+		for i := range n - 1 {
 			x1, y1, x2, y2 := control(i)
 			x, y := at(i + 1)
 			cubicTo(d, x1, y1, x2, y2, x, y)
@@ -173,7 +173,7 @@ func reach(points []core.Point, curve Curve, height float32) float32 {
 		take(q.Y)
 	}
 	if curve == CurveNatural {
-		for i := 0; i < len(points)-1; i++ {
+		for i := range len(points) - 1 {
 			_, y1, _, y2 := controls(points, i)
 			take(core.Points(y1))
 			take(core.Points(y2))

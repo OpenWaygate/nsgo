@@ -141,20 +141,20 @@ func TableMapOf(table *Node) *TableMap {
 func findWidth(table *Node) int {
 	width := -1
 	hasRowSpan := false
-	for row := 0; row < table.ChildCount(); row++ {
+	for row := range table.ChildCount() {
 		rowNode := table.Child(row)
 		rowWidth := 0
 		if hasRowSpan {
 			for j := range row {
 				prev := table.Child(j)
-				for i := 0; i < prev.ChildCount(); i++ {
+				for i := range prev.ChildCount() {
 					if cell := prev.Child(i); j+rowspan(cell) > row {
 						rowWidth += colspan(cell)
 					}
 				}
 			}
 		}
-		for i := 0; i < rowNode.ChildCount(); i++ {
+		for i := range rowNode.ChildCount() {
 			cell := rowNode.Child(i)
 			rowWidth += colspan(cell)
 			if rowspan(cell) > 1 {

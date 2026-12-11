@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"cmp"
 	"maps"
 	"math"
 	"slices"
@@ -463,11 +464,11 @@ func (e *ed) collectBlocks() []blockSpec {
 			return 2
 		}
 	}
-	sort.SliceStable(raw, func(i, j int) bool {
-		if raw[i].startLine != raw[j].startLine {
-			return raw[i].startLine < raw[j].startLine
-		}
-		return rank(raw[i]) < rank(raw[j])
+	slices.SortStableFunc(raw, func(a, b blockSpec) int {
+		return cmp.Or(
+			cmp.Compare(a.startLine, b.startLine),
+			cmp.Compare(rank(a), rank(b)),
+		)
 	})
 	out := make([]blockSpec, 0, len(raw))
 	coveredUntil := -1
@@ -900,10 +901,7 @@ func (e *ed) rowAtY(y float32) int {
 	}
 	if e.uniform {
 		row := int(y / e.lh)
-		if row >= n {
-			return n
-		}
-		return row
+		return min(row, n)
 	}
 	return e.tops.rowAtY(y)
 }
@@ -935,10 +933,7 @@ func (e *ed) rowAtYClamped(y float32) int {
 	if r < 0 {
 		return 0
 	}
-	if r > n {
-		return n
-	}
-	return r
+	return min(r, n)
 }
 
 // pageStep returns the row delta for MovePageUp/Down from row, moving by

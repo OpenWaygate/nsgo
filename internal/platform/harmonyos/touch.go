@@ -153,9 +153,7 @@ func (s *touchScene) applyItem(root driver.NodeID, it *driver.MountItem) {
 			if zmin <= 0 {
 				zmin = 1
 			}
-			if zmax < zmin {
-				zmax = zmin
-			}
+			zmax = max(zmax, zmin)
 			n.zoomMin, n.zoomMax = zmin, zmax
 			if !n.zoomSet {
 				z := it.Scroll().ZoomScale

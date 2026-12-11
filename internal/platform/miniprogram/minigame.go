@@ -103,9 +103,7 @@ func (gm *game) MountCommit(seq uint64, b *driver.MountBatch) {
 	gm.mu.Lock()
 	defer gm.unlock()
 	driver.Apply(b, gm.m.mount)
-	if seq > gm.appliedSeq {
-		gm.appliedSeq = seq
-	}
+	gm.appliedSeq = max(gm.appliedSeq, seq)
 	// If the batch made no visual change so paintScreen will not be scheduled,
 	// report presentation immediately.
 	if !gm.dirty && gm.appliedSeq > gm.presentedSeq {

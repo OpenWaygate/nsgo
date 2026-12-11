@@ -235,9 +235,7 @@ func (t Type) StorageSizeBytes() int {
 		maxAlign := 4
 		for _, f := range t.Sub {
 			a := f.StorageAlignBytes()
-			if a > maxAlign {
-				maxAlign = a
-			}
+			maxAlign = max(maxAlign, a)
 			offset = roundUp(offset, a) + f.StorageSizeBytes()
 		}
 		return roundUp(offset, maxAlign)

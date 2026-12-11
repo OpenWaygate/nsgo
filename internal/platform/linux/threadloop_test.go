@@ -132,17 +132,9 @@ func (w *fakeGTKWindow) onLoop(t *testing.T, fn func()) {
 	}
 }
 
-var (
-	sharedGTKHostOnce sync.Once
-	sharedGTKHost     *testGTKHost
-)
-
-func getSharedGTKHost() *testGTKHost {
-	sharedGTKHostOnce.Do(func() {
-		sharedGTKHost = startTestGTKHost()
-	})
-	return sharedGTKHost
-}
+var getSharedGTKHost = sync.OnceValue(func() *testGTKHost {
+	return startTestGTKHost()
+})
 
 func TestOnLoopExitPropagation(t *testing.T) {
 	executable, err := os.Executable()

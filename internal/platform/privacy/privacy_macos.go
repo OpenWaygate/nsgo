@@ -254,11 +254,11 @@ func DeclaresUsage(key string) bool {
 
 // bundleDeclares says the Info.plist of the app bundle holding executable declares key; a program outside a bundle declares none. Keys are plain ASCII in both XML and binary property lists.
 func bundleDeclares(executable, key string) bool {
-	end := strings.LastIndex(executable, ".app/Contents/")
-	if end < 0 {
+	before, _, ok := strings.CutLast(executable, ".app/Contents/")
+	if !ok {
 		return false
 	}
-	info, err := os.ReadFile(executable[:end] + ".app/Contents/Info.plist")
+	info, err := os.ReadFile(before + ".app/Contents/Info.plist")
 	return err == nil && strings.Contains(string(info), key)
 }
 

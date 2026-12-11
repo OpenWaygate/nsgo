@@ -484,9 +484,7 @@ func (m *mounter) item(b *driver.MountBatch, it *driver.MountItem) {
 			if zmin <= 0 {
 				zmin = 1
 			}
-			if zmax < zmin {
-				zmax = zmin
-			}
+			zmax = max(zmax, zmin)
 			if v := m.views[it.ID]; v != nil {
 				v.scroll = it.Scroll()
 			}

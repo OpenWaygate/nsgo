@@ -159,16 +159,15 @@ func newFakePlayServer(t *testing.T, pkg string, state *fakePlayState) (*httptes
 			return
 		}
 
-		if !strings.HasPrefix(r.URL.Path, editsPrefix+"/") {
+		rest, ok := strings.CutPrefix(r.URL.Path, editsPrefix+"/")
+		if !ok {
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = io.WriteString(w, `{"error":{"message":"unknown endpoint"}}`)
 			return
 		}
-		rest := strings.TrimPrefix(r.URL.Path, editsPrefix+"/")
 
 		// Commit edit.
-		if r.Method == http.MethodPost && strings.HasSuffix(rest, ":commit") {
-			editID := strings.TrimSuffix(rest, ":commit")
+		if editID, ok := strings.CutSuffix(rest, ":commit"); r.Method == http.MethodPost && ok {
 			if pt, ok := state.pendingTracks[editID]; ok {
 				state.tracks = pt
 				delete(state.pendingTracks, editID)

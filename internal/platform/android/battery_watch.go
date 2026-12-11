@@ -111,16 +111,13 @@ func watchBatteryNetlink(changed func()) func() {
 		}
 	}()
 
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			var b [1]byte
-			_, _ = syscall.Write(pipeFds[1], b[:])
-			<-done
-			syscall.Close(epfd)
-			syscall.Close(pipeFds[0])
-			syscall.Close(pipeFds[1])
-			syscall.Close(fd)
-		})
-	}
+	return sync.OnceFunc(func() {
+		var b [1]byte
+		_, _ = syscall.Write(pipeFds[1], b[:])
+		<-done
+		syscall.Close(epfd)
+		syscall.Close(pipeFds[0])
+		syscall.Close(pipeFds[1])
+		syscall.Close(fd)
+	})
 }

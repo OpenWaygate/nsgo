@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -31,7 +31,7 @@ func TestOpsMatchHost(t *testing.T) {
 		}
 	}
 	if len(missing) > 0 {
-		sort.Strings(missing)
+		slices.Sort(missing)
 		t.Errorf("operations the host does not read: %s", strings.Join(missing, ", "))
 	}
 }
@@ -49,7 +49,7 @@ func TestHostReadsNothingTheRendererNeverWrites(t *testing.T) {
 		}
 	}
 	if len(dead) > 0 {
-		sort.Strings(dead)
+		slices.Sort(dead)
 		t.Errorf("branches for operations the renderer never writes: %s", strings.Join(dead, ", "))
 	}
 }

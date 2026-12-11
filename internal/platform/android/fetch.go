@@ -3,6 +3,7 @@
 package android
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -182,6 +183,6 @@ func (s *surface) fetched(r *reader) {
 			d.progress(int64(loaded), int64(total))
 		}
 	default:
-		d.done <- &reader{buf: append([]byte(nil), r.buf...)}
+		d.done <- &reader{buf: bytes.Clone(r.buf)}
 	}
 }

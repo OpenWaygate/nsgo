@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,7 +15,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -1298,7 +1298,7 @@ func isAllASCII(s string, ok func(byte) bool) bool {
 	if s == "" {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if !ok(s[i]) {
 			return false
 		}
@@ -1344,8 +1344,8 @@ type ascGameSingleResponse struct {
 }
 
 func isAppStoreStatus(err error, status int) bool {
-	var ascErr *appStoreError
-	return errors.As(err, &ascErr) && ascErr.StatusCode == status
+	ascErr, ok := errors.AsType[*appStoreError](err)
+	return ok && ascErr.StatusCode == status
 }
 
 func (c *appStoreClient) listAllGameResources(ctx context.Context, path string) ([]ascGameResource, error) {
@@ -2671,5 +2671,5 @@ func playBundleMap(b playLocalizedStringBundle) map[string]string {
 }
 
 func sortPlayTranslations(list []playLocalizedString) {
-	sort.Slice(list, func(i, j int) bool { return list[i].Locale < list[j].Locale })
+	slices.SortFunc(list, func(a, b playLocalizedString) int { return cmp.Compare(a.Locale, b.Locale) })
 }

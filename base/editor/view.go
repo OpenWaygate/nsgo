@@ -790,9 +790,7 @@ func (e *ed) rowSpans(row int) []core.Span {
 		}
 		inlaysAt(a)
 		if s, ok := shapeAt(shapes, a); ok {
-			if b > s.to {
-				b = s.to
-			}
+			b = min(b, s.to)
 			if s.hidden {
 				// Its columns collapse, so nothing follows them.
 				continue

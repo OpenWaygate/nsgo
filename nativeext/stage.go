@@ -269,11 +269,12 @@ func sweepPendingCleanup(root string) {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !strings.HasSuffix(name, pendingCleanupSuffix) {
+		target, ok := strings.CutSuffix(name, pendingCleanupSuffix)
+		if !ok {
 			continue
 		}
 		markerPath := filepath.Join(root, name)
-		targetDir := filepath.Join(root, strings.TrimSuffix(name, pendingCleanupSuffix))
+		targetDir := filepath.Join(root, target)
 		if err := removeStagedDirImmediate(targetDir); err == nil {
 			_ = os.Remove(markerPath)
 		}

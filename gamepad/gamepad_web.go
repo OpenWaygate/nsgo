@@ -11,18 +11,11 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/driver"
 )
 
-var (
-	webDefault     = &webSource{}
-	webCatchOnce   sync.Once
-	webNoopCatchFn js.Func
-)
+var webDefault = &webSource{}
 
-func webNoopCatch() js.Func {
-	webCatchOnce.Do(func() {
-		webNoopCatchFn = js.FuncOf(func(js.Value, []js.Value) any { return nil })
-	})
-	return webNoopCatchFn
-}
+var webNoopCatch = sync.OnceValue(func() js.Func {
+	return js.FuncOf(func(js.Value, []js.Value) any { return nil })
+})
 
 func platformSource() driver.GamepadSource {
 	return webDefault
@@ -99,14 +92,11 @@ func (w *webSource) Watch(onChange func()) func() {
 	})
 	g.Call("addEventListener", "gamepadconnected", cb)
 	g.Call("addEventListener", "gamepaddisconnected", cb)
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			g.Call("removeEventListener", "gamepadconnected", cb)
-			g.Call("removeEventListener", "gamepaddisconnected", cb)
-			cb.Release()
-		})
-	}
+	return sync.OnceFunc(func() {
+		g.Call("removeEventListener", "gamepadconnected", cb)
+		g.Call("removeEventListener", "gamepaddisconnected", cb)
+		cb.Release()
+	})
 }
 
 func (w *webSource) Rumble(id int, lowFreq, highFreq float32, duration time.Duration) {

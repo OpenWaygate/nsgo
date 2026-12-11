@@ -57,7 +57,7 @@ func (s *surface) retag(v *view, tag string) {
 	}
 	el := s.doc.Call("createElement", tag)
 	attrs := old.Get("attributes")
-	for i := 0; i < attrs.Length(); i++ {
+	for i := range attrs.Length() {
 		a := attrs.Index(i)
 		el.Call("setAttribute", a.Get("name"), a.Get("value"))
 	}
@@ -75,7 +75,7 @@ func (s *surface) retag(v *view, tag string) {
 	}
 	if old.Get("getAnimations").Type() == js.TypeFunction {
 		animations := old.Call("getAnimations")
-		for i := 0; i < animations.Length(); i++ {
+		for i := range animations.Length() {
 			if effect := animations.Index(i).Get("effect"); effect.Truthy() {
 				effect.Set("target", el)
 			}

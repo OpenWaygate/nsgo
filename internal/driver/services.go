@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 )
 
@@ -1020,7 +1021,7 @@ func (c *MemoryClipboard) Take(it *MountItem) (ev Event, answer, taken bool) {
 		case ClipboardReadHasImage:
 			ev.Finished = len(c.Image) > 0
 		case ClipboardReadFiles:
-			ev.URIs = append([]string(nil), c.Files...)
+			ev.URIs = slices.Clone(c.Files)
 		case ClipboardReadItems:
 			items := c.snapshot()
 			err := ValidateClipboardItems(items)

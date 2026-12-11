@@ -1,9 +1,9 @@
 package flow
 
 import (
+	"cmp"
 	"math"
 	"slices"
-	"sort"
 )
 
 // The layout is a layered (Sugiyama) drawing in four steps: cycles are
@@ -275,7 +275,7 @@ func rank(n int, edges []layoutEdge, valid []bool, from func(int) (int, int)) []
 				hi = min(hi, ranks[w]-1)
 				wants = append(wants, ranks[w]-1)
 			}
-			sort.Ints(wants)
+			slices.Sort(wants)
 			low, high := wants[(len(wants)-1)/2], wants[len(wants)/2]
 			want := min(max(ranks[v], low), high)
 			want = min(max(want, lo), hi)
@@ -333,7 +333,7 @@ func order(vertices []vertex) [][]int {
 			}
 			centers[v] = sum / float64(len(adjacent))
 		}
-		sort.SliceStable(layer, func(a, b int) bool { return centers[layer[a]] < centers[layer[b]] })
+		slices.SortStableFunc(layer, func(a, b int) int { return cmp.Compare(centers[a], centers[b]) })
 		reindex(layer)
 	}
 	for iteration := range 12 {
@@ -677,12 +677,8 @@ func assignTracks(vertices []vertex, chains [][]int, lines [][]float64, edges []
 			g.lo, g.hi = min(g.lo, r.lo), max(g.hi, r.hi)
 			g.runs = append(g.runs, r.key)
 		}
-		sort.Slice(owners, func(a, b int) bool {
-			ga, gb := groups[owners[a]], groups[owners[b]]
-			if ga.lo != gb.lo {
-				return ga.lo < gb.lo
-			}
-			return owners[a] < owners[b]
+		slices.SortFunc(owners, func(a, b int) int {
+			return cmp.Or(cmp.Compare(groups[a].lo, groups[b].lo), cmp.Compare(a, b))
 		})
 		// into is the node whose shared side an owner's runs meet at, or
 		// -1: groups of both styles meeting there from either side share a

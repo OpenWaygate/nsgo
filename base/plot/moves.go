@@ -2,6 +2,7 @@ package plot
 
 import (
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/nsgo/core"
 )
@@ -196,7 +197,7 @@ func (p valuePose) lerp(to valuePose, t float32) valuePose {
 	f := float64(t)
 	out := valuePose{keys: to.keys, rows: make([][]float64, len(to.rows))}
 	for row, r := range to.rows {
-		values := append([]float64(nil), r...)
+		values := slices.Clone(r)
 		if i := from(row); i >= 0 && len(p.rows[i]) == len(r) {
 			for j, b := range r {
 				if a := p.rows[i][j]; isFinite(a) && isFinite(b) {

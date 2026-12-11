@@ -140,27 +140,15 @@ func planWatchScrollDrags(surface driver.Size, scrollBounds driver.Bounds, at, d
 		}
 		startX := baseX
 		if stepX > 0 {
-			startX = min(baseX, maxX-stepX)
-			if startX < minX {
-				startX = minX
-			}
+			startX = max(min(baseX, maxX-stepX), minX)
 		} else if stepX < 0 {
-			startX = max(baseX, minX-stepX)
-			if startX > maxX {
-				startX = maxX
-			}
+			startX = min(max(baseX, minX-stepX), maxX)
 		}
 		startY := baseY
 		if stepY > 0 {
-			startY = min(baseY, maxY-stepY)
-			if startY < minY {
-				startY = minY
-			}
+			startY = max(min(baseY, maxY-stepY), minY)
 		} else if stepY < 0 {
-			startY = max(baseY, minY-stepY)
-			if startY > maxY {
-				startY = maxY
-			}
+			startY = min(max(baseY, minY-stepY), maxY)
 		}
 		from := driver.Point{X: startX, Y: startY}
 		to := driver.Point{X: startX + stepX, Y: startY + stepY}

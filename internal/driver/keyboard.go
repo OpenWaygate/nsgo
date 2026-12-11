@@ -223,13 +223,7 @@ func PlaceKeyboardPanel(cursor, screen Bounds, panel Size, margin Points) Bounds
 	minY := screen.Origin.Y
 	maxY := screen.Origin.Y + screen.Size.Height - h
 
-	x := cursor.Origin.X
-	if x > maxX {
-		x = maxX
-	}
-	if x < minX {
-		x = minX
-	}
+	x := max(min(cursor.Origin.X, maxX), minX)
 
 	belowY := cursor.Origin.Y + cursor.Size.Height + margin
 	aboveY := cursor.Origin.Y - margin - h
@@ -239,12 +233,7 @@ func PlaceKeyboardPanel(cursor, screen Bounds, panel Size, margin Points) Bounds
 			y = aboveY
 		}
 	}
-	if y > maxY {
-		y = maxY
-	}
-	if y < minY {
-		y = minY
-	}
+	y = max(min(y, maxY), minY)
 
 	return Bounds{
 		Origin: Point{X: x, Y: y},
@@ -260,9 +249,7 @@ func ClampMarkedSelection(text string, loc, length int) (int, int) {
 	if loc < 0 || length < 0 {
 		return n, 0
 	}
-	if loc > n {
-		loc = n
-	}
+	loc = min(loc, n)
 	if loc+length > n {
 		length = n - loc
 	}

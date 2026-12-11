@@ -54,11 +54,7 @@ func newPackageAPI() *PackageAPI {
 // and extracts its canonical exported API surface.
 func extractPackageAPI(files map[string][]byte) (*PackageAPI, error) {
 	api := newPackageAPI()
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(files))
 
 	fset := token.NewFileSet()
 	for _, name := range names {

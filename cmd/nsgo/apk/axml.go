@@ -2,6 +2,7 @@ package apk
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"encoding/xml"
 	"errors"
@@ -308,7 +309,7 @@ func encodeXML(root *node, icon bool) ([]byte, error) {
 	// It ascends by resource ID, as aapt2 writes it and the system reads
 	// it, so the document may order its attributes freely.
 	names := attrNames(root)
-	sort.Slice(names, func(i, j int) bool { return androidAttrs[names[i]].id < androidAttrs[names[j]].id })
+	slices.SortFunc(names, func(a, b string) int { return cmp.Compare(androidAttrs[a].id, androidAttrs[b].id) })
 	for _, name := range names {
 		e.str(name)
 		e.ids = append(e.ids, androidAttrs[name].id)
@@ -991,7 +992,7 @@ func parseXML(data []byte) (*node, error) {
 	var stack []*node
 	for {
 		tok, err := d.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

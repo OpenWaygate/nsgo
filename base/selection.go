@@ -1,6 +1,10 @@
 package base
 
-import "github.com/nsgo-dev/nsgo/core"
+import (
+	"slices"
+
+	"github.com/nsgo-dev/nsgo/core"
+)
 
 // Selection is the rows a Tree or a List has chosen, by key, and the row
 // its keyboard cursor is on. The app makes it with NewSelection and keeps
@@ -35,7 +39,7 @@ func (s *Selection) Has(key any) bool {
 // Keys returns the chosen rows' keys in the order they were chosen.
 func (s *Selection) Keys() []any {
 	s.version.Get()
-	return append([]any(nil), s.order...)
+	return slices.Clone(s.order)
 }
 
 // Len returns how many rows are chosen.

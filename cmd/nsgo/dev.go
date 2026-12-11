@@ -687,11 +687,7 @@ func startDevServer(host string, port int) (*devServer, error) {
 		s.reload()
 	})
 	// A traced app's commits, printed as the app's output is.
-	s.handle("/_nsgo/trace", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "POST a trace", http.StatusMethodNotAllowed)
-			return
-		}
+	s.handle("POST /_nsgo/trace", func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(&appConsole, r.Body)
 	})
 	s.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -1732,39 +1728,35 @@ func startProcessIn(dir string, env []string, name string, args ...string) (stop
 		waitErr = cmd.Wait()
 		close(done)
 	}()
-	var once sync.Once
 	var stopped atomic.Bool
-	stop = func() {
-		once.Do(func() {
-			select {
-			case <-done:
-				return
-			default:
-			}
-			stopped.Store(true)
-			if runtime.GOOS == "windows" {
-				// Ask the app's windows to close, so it saves and exits;
-				// a process without one is killed below.
-				exec.Command("taskkill", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
-			} else {
-				cmd.Process.Signal(os.Interrupt)
-			}
-			select {
-			case <-done:
-			case <-time.After(2 * time.Second):
-				cmd.Process.Kill()
-				<-done
-			}
-		})
-	}
+	stop = sync.OnceFunc(func() {
+		select {
+		case <-done:
+			return
+		default:
+		}
+		stopped.Store(true)
+		if runtime.GOOS == "windows" {
+			// Ask the app's windows to close, so it saves and exits;
+			// a process without one is killed below.
+			exec.Command("taskkill", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
+		} else {
+			cmd.Process.Signal(os.Interrupt)
+		}
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			cmd.Process.Kill()
+			<-done
+		}
+	})
 	wait = func(ctx context.Context) error {
 		select {
 		case <-done:
 			if stopped.Load() {
 				return nil
 			}
-			var exit *exec.ExitError
-			if errors.As(waitErr, &exit) && exit.ExitCode() < 0 {
+			if exit, ok := errors.AsType[*exec.ExitError](waitErr); ok && exit.ExitCode() < 0 {
 				return nil
 			}
 			return waitErr

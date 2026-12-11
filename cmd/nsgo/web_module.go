@@ -170,9 +170,9 @@ func webFiles(dir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if base != "" && base != "/" && strings.HasPrefix(r.URL.Path, base) {
 			clone := r.Clone(r.Context())
-			u := *r.URL
+			u := r.URL.Clone()
 			u.Path, u.RawPath = "/"+strings.TrimPrefix(r.URL.Path, base), ""
-			clone.URL = &u
+			clone.URL = u
 			r = clone
 		}
 		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.Contains(r.Header.Get("Accept"), "text/html") {

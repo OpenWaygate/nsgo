@@ -734,8 +734,8 @@ func (e *Engine) run(p Platform, app App, opts Options, tokens Tokens) {
 		if s == nil || s.id == 0 {
 			panic(err)
 		}
-		var sf *SurfaceFault
-		if !errors.As(err, &sf) {
+		sf, ok := errors.AsType[*SurfaceFault](err)
+		if !ok {
 			sf = &SurfaceFault{Surface: s.id, Op: op, Err: err, Stack: stack}
 		} else {
 			copied := *sf
@@ -1185,8 +1185,7 @@ func (e *Engine) run(p Platform, app App, opts Options, tokens Tokens) {
 				if s.id == 0 {
 					panic(err)
 				}
-				var rec RecoverableSurfaceError
-				if errors.As(err, &rec) && !rec.RecoverableSurface() {
+				if rec, ok := errors.AsType[RecoverableSurfaceError](err); ok && !rec.RecoverableSurface() {
 					panic(err)
 				}
 				isolateSurface(s, "surface_error", err, nil)
@@ -1390,9 +1389,7 @@ func (e *Engine) enqueue(m message) bool {
 	}
 
 	depth := e.depthLocked()
-	if depth > e.stats.peakDepth {
-		e.stats.peakDepth = depth
-	}
+	e.stats.peakDepth = max(e.stats.peakDepth, depth)
 	var notify func(QueueStats)
 	var snap QueueStats
 	if limit := e.effectiveSoftLimit(); limit > 0 && depth >= limit && !e.backpressureActive {
@@ -1456,7 +1453,7 @@ func (e *Engine) takeBatch(dst []message) (batch []message, more bool) {
 	now := time.Now()
 	var maxWait time.Duration
 	hasWait := false
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if ts := e.queue[e.head+i].enqueuedAt; !ts.IsZero() {
 			w := max(now.Sub(ts), 0)
 			if !hasWait || w > maxWait {
@@ -1509,9 +1506,7 @@ func (e *Engine) takeBatch(dst []message) (batch []message, more bool) {
 	if hitCountBudget && more {
 		e.stats.budgetSplits++
 	}
-	if n > e.stats.peakBatchSize {
-		e.stats.peakBatchSize = n
-	}
+	e.stats.peakBatchSize = max(e.stats.peakBatchSize, n)
 	if limitSoft := e.effectiveSoftLimit(); limitSoft > 0 && e.depthLocked() < limitSoft {
 		e.backpressureActive = false
 	}

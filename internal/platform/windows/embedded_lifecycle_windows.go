@@ -30,11 +30,7 @@ type windowPos struct {
 	Flags           uint32
 }
 
-var (
-	rootSubclassOnce sync.Once
-	rootSubclassPtr  uintptr
-	embeddedRoots    *embeddedRootManager
-)
+var embeddedRoots *embeddedRootManager
 
 func init() {
 	embeddedRoots = newEmbeddedRootManager(embeddedRootHooks{
@@ -44,12 +40,9 @@ func init() {
 	})
 }
 
-func rootSubclassCallback() uintptr {
-	rootSubclassOnce.Do(func() {
-		rootSubclassPtr = syscall.NewCallback(rootSubclassProc)
-	})
-	return rootSubclassPtr
-}
+var rootSubclassCallback = sync.OnceValue(func() uintptr {
+	return syscall.NewCallback(rootSubclassProc)
+})
 
 func installEmbeddedRootSubclass(root uintptr) bool {
 	if root == 0 {

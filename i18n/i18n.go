@@ -36,7 +36,7 @@ func (c *Catalog) Source() string { return c.langs[0] }
 func (c *Catalog) Languages() []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return append([]string(nil), c.langs...)
+	return slices.Clone(c.langs)
 }
 
 // Add adds a language another package supplies the messages of.

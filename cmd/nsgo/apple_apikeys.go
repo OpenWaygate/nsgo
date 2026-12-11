@@ -727,8 +727,7 @@ func cloneAppleAPIKeyActor(a *appleAPIKeyActor) *appleAPIKeyActor {
 	if a == nil {
 		return nil
 	}
-	cp := *a
-	return &cp
+	return new(*a)
 }
 
 func teamAPIKeyListItems(keys []appleTeamAPIKey) []appleAPIKeyListItem {
@@ -1272,7 +1271,7 @@ func isAppleAPIKeyRoleIdentifier(role string) bool {
 	if role == "" {
 		return false
 	}
-	for i := 0; i < len(role); i++ {
+	for i := range len(role) {
 		c := role[i]
 		if c >= 'A' && c <= 'Z' {
 			continue

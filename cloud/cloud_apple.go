@@ -646,23 +646,20 @@ func platformWatchChanges(onChange func(ChangeEvent)) func() {
 	if needStart {
 		startAppleObservers(gen)
 	}
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			appleWatch.mu.Lock()
-			delete(appleWatch.watchers, id)
-			var kvObs, query objc.ID
-			var mdObs []objc.ID
-			if len(appleWatch.watchers) == 0 {
-				appleWatch.generation++
-				kvObs, query, mdObs = detachAppleObserversLocked()
-			}
-			appleWatch.mu.Unlock()
-			if kvObs != 0 || query != 0 || len(mdObs) > 0 {
-				stopAppleObservers(kvObs, query, mdObs)
-			}
-		})
-	}
+	return sync.OnceFunc(func() {
+		appleWatch.mu.Lock()
+		delete(appleWatch.watchers, id)
+		var kvObs, query objc.ID
+		var mdObs []objc.ID
+		if len(appleWatch.watchers) == 0 {
+			appleWatch.generation++
+			kvObs, query, mdObs = detachAppleObserversLocked()
+		}
+		appleWatch.mu.Unlock()
+		if kvObs != 0 || query != 0 || len(mdObs) > 0 {
+			stopAppleObservers(kvObs, query, mdObs)
+		}
+	})
 }
 
 func platformOnConflict(resolve func(Conflict)) func() {

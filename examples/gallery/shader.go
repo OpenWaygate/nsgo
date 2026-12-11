@@ -413,7 +413,7 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	// Ripples light the dots on an expanding ring and push them outward.
 	ring := 0.0
 	push := vec2(0)
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		rp := Ripples[i]
 		if rp.w > 0 {
 			v := center - rp.xy

@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"go/constant"
@@ -9,7 +10,6 @@ import (
 	"math/bits"
 	"runtime"
 	"slices"
-	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -779,9 +779,9 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 				copyD = 0
 			}
 		}
-		for z := 0; z < copyD; z++ {
+		for z := range copyD {
 			sliceStart := z * sliceStride
-			for y := 0; y < copyH; y++ {
+			for y := range copyH {
 				rowStart := sliceStart + y*srcStride
 				if rowStart >= len(src) {
 					break
@@ -793,7 +793,7 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 					}
 					c := quantizeColorForFormat(tex.desc.Format, decodePixelBytes(src[si:si+bpp], tex.desc.Format))
 					pixIdx := ((z+oz)*h+(y+oy))*w + (x + ox)
-					for s := 0; s < tex.samples; s++ {
+					for s := range tex.samples {
 						di := (pixIdx*tex.samples + s) * 4
 						tex.color[di+0] = c[0]
 						tex.color[di+1] = c[1]
@@ -840,8 +840,8 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 				dynEntries = append(dynEntries, e)
 			}
 		}
-		sort.Slice(dynEntries, func(i, j int) bool {
-			return dynEntries[i].Binding < dynEntries[j].Binding
+		slices.SortFunc(dynEntries, func(a, b GPUBindGroupLayoutEntry) int {
+			return cmp.Compare(a.Binding, b.Binding)
 		})
 		d.layouts[op.ID] = &softBindGroupLayout{desc: *op.BindGroupLayout, dynamicEntries: dynEntries}
 		d.recordResourceLabel("bind_group_layout", op.ID, op.BindGroupLayout.Label)
@@ -963,7 +963,7 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 				return &GPUSoftReadback{ID: op.ReadbackID, Err: "readback region out of bounds"}, nil
 			}
 			out := make([]byte, rw*rh*4)
-			for y := 0; y < rh; y++ {
+			for y := range rh {
 				copy(out[y*rw*4:(y+1)*rw*4], d.colorBuf[((ry+y)*tw+rx)*4:((ry+y)*tw+rx+rw)*4])
 			}
 			return &GPUSoftReadback{ID: op.ReadbackID, Pixels: out}, nil
@@ -995,8 +995,8 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 		if tex.color == nil {
 			// Depth textures read back as one little-endian float32 per texel (sample 0 of multisampled depth).
 			out := make([]byte, rw*rh*4)
-			for y := 0; y < rh; y++ {
-				for x := 0; x < rw; x++ {
+			for y := range rh {
+				for x := range rw {
 					bits := math.Float32bits(tex.depth[((ry+y)*tw+(rx+x))*max(tex.samples, 1)])
 					binary.LittleEndian.PutUint32(out[(y*rw+x)*4:], bits)
 				}
@@ -1007,11 +1007,11 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 		out := make([]byte, rw*rh*bpp)
 		invSamp := float32(1.0) / float32(max(tex.samples, 1))
 		sliceBase := rz * th * tw
-		for y := 0; y < rh; y++ {
-			for x := 0; x < rw; x++ {
+		for y := range rh {
+			for x := range rw {
 				pixIdx := sliceBase + (ry+y)*tw + (rx + x)
 				var avg [4]float32
-				for s := 0; s < tex.samples; s++ {
+				for s := range tex.samples {
 					si := (pixIdx*tex.samples + s) * 4
 					avg[0] += tex.color[si+0]
 					avg[1] += tex.color[si+1]
@@ -1239,8 +1239,8 @@ func copySoftTextureRegion(s, t *softTexture, cp GPUCopyOp) error {
 	sw, dw := int(s.desc.Width), int(t.desc.Width)
 	if s.depth != nil && t.depth != nil {
 		sn, tn := max(s.samples, 1), max(t.samples, 1)
-		for y := 0; y < int(cp.Height); y++ {
-			for x := 0; x < int(cp.Width); x++ {
+		for y := range int(cp.Height) {
+			for x := range int(cp.Width) {
 				v := s.depth[((int(cp.SrcTex.OriginY)+y)*sw+int(cp.SrcTex.OriginX)+x)*sn]
 				dp := (int(cp.DstTex.OriginY)+y)*dw + int(cp.DstTex.OriginX) + x
 				for k := range tn {
@@ -1253,8 +1253,8 @@ func copySoftTextureRegion(s, t *softTexture, cp GPUCopyOp) error {
 	if s.color == nil || t.color == nil {
 		return fmt.Errorf("gpu: CopyTextureToTexture format mismatch between color and depth textures")
 	}
-	for y := 0; y < int(cp.Height); y++ {
-		for x := 0; x < int(cp.Width); x++ {
+	for y := range int(cp.Height) {
+		for x := range int(cp.Width) {
 			sp := (int(cp.SrcTex.OriginY)+y)*sw + int(cp.SrcTex.OriginX) + x
 			dp := (int(cp.DstTex.OriginY)+y)*dw + int(cp.DstTex.OriginX) + x
 			si := sp * max(s.samples, 1) * 4
@@ -2858,7 +2858,7 @@ func (c *softDrawCtx) rasterTriangle(v0, v1, v2 shadedVertex) {
 	for _, plane := range clipPlanes {
 		allIn := true
 		allOut := true
-		for i := 0; i < n; i++ {
+		for i := range n {
 			if clipPlaneDist(plane, curBuf[i].pos) >= 0 {
 				allOut = false
 			} else {
@@ -3054,7 +3054,7 @@ func (c *softDrawCtx) rasterClippedTriangle(v0, v1, v2 shadedVertex) {
 		for px := minX; px <= maxX; px++ {
 			coveredCount := 0
 			var centX, centY float32
-			for s := 0; s < sampleCount; s++ {
+			for s := range sampleCount {
 				sx := float32(px) + sampleOffsets[s][0]
 				sy := float32(py) + sampleOffsets[s][1]
 				if sx < c.vpX || sx >= c.vpX+c.vpW || sy < c.vpY || sy >= c.vpY+c.vpH {
@@ -3148,7 +3148,7 @@ func (c *softDrawCtx) rasterClippedTriangle(v0, v1, v2 shadedVertex) {
 				fragOuts = outs
 			}
 
-			for s := 0; s < sampleCount; s++ {
+			for s := range sampleCount {
 				if !sampleCovered[s] {
 					continue
 				}
@@ -6406,10 +6406,7 @@ func clampRange(v, lo, hi float32) float32 {
 	if v < lo {
 		return lo
 	}
-	if v > hi {
-		return hi
-	}
-	return v
+	return min(v, hi)
 }
 
 func clamp01(v float32) float32 {

@@ -122,8 +122,8 @@ func runSoftwareSkyboxCase(t *testing.T, mod *gpu.ShaderModule, name string, dat
 
 	img := sr.Image()
 	want := color.RGBA{0, 255, 0, 255}
-	for y := 0; y < sz[1]; y++ {
-		for x := 0; x < sz[0]; x++ {
+	for y := range sz[1] {
+		for x := range sz[0] {
 			if got := img.RGBAAt(x, y); got != want {
 				t.Fatalf("%s %dx%d pixel(%d,%d) = %+v, want %+v", name, sz[0], sz[1], x, y, got, want)
 			}

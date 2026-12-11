@@ -853,14 +853,11 @@ func (m *winHIDManager) watch(onChange func()) func() {
 	id := m.nextW
 	m.watchers[id] = onChange
 	m.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			m.mu.Lock()
-			delete(m.watchers, id)
-			m.mu.Unlock()
-		})
-	}
+	return sync.OnceFunc(func() {
+		m.mu.Lock()
+		delete(m.watchers, id)
+		m.mu.Unlock()
+	})
 }
 
 func (m *winHIDManager) notifyWatchers() {

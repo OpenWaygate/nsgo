@@ -42,7 +42,7 @@ func (m *soundMixer) control(id uint32, req *driver.AudioRequest) {
 			case driver.AudioPlaybackPause:
 				if !play.paused {
 					play.paused = true
-					play.remainingDelay = max(0, play.startAt.Sub(time.Now()))
+					play.remainingDelay = max(0, time.Until(play.startAt))
 				}
 			case driver.AudioPlaybackResume:
 				if play.paused {

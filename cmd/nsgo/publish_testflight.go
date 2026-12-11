@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -599,7 +599,7 @@ func loadTestFlightListings(dir string, p *project, bundleID string) (string, ap
 	if len(errs) > 0 {
 		return "", appStoreBetaReviewConfig{}, nil, fmt.Errorf("TestFlight listings validation failed:\n  %s", strings.Join(errs, "\n  "))
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Locale < out[j].Locale })
+	slices.SortFunc(out, func(a, b testFlightLocaleNotes) int { return cmp.Compare(a.Locale, b.Locale) })
 	return "", appStoreBetaReviewConfig{}, out, nil
 }
 
@@ -1407,8 +1407,7 @@ func (u appleUploader) assignBuildBetaGroups(ctx context.Context, buildID string
 // diagnoseBetaGroupAddFailure enriches HTTP 422 responses from adding beta
 // groups with current build processing, expiry and export compliance state.
 func (u appleUploader) diagnoseBetaGroupAddFailure(ctx context.Context, buildID string, includesExternal bool, origErr error) error {
-	var apiErr *appStoreError
-	if !errors.As(origErr, &apiErr) || apiErr.StatusCode != http.StatusUnprocessableEntity {
+	if apiErr, ok := errors.AsType[*appStoreError](origErr); !ok || apiErr.StatusCode != http.StatusUnprocessableEntity {
 		return fmt.Errorf("add TestFlight beta groups: %w", origErr)
 	}
 	diagCtx, cancel := context.WithTimeout(ctx, testFlightDiagnosticTimeout)
@@ -1502,8 +1501,7 @@ func (u appleUploader) submitBuildBetaReview(ctx context.Context, buildID string
 	var existing ascSingleResponse
 	err := u.store.doJSON(ctx, http.MethodGet, fmt.Sprintf("/v1/builds/%s/betaAppReviewSubmission", url.PathEscape(buildID)), nil, &existing)
 	if err != nil {
-		var apiErr *appStoreError
-		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusNotFound {
+		if apiErr, ok := errors.AsType[*appStoreError](err); !ok || apiErr.StatusCode != http.StatusNotFound {
 			return fmt.Errorf("check Beta App Review submission: %w", err)
 		}
 	} else if existing.Data.ID != "" {

@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -232,7 +232,7 @@ func checkCoverage(t *testing.T, label string, all, handled map[string]bool, gro
 			unregistered = append(unregistered, n)
 		}
 	}
-	sort.Strings(unregistered)
+	slices.Sort(unregistered)
 	if len(unregistered) > 0 {
 		t.Errorf("%s: %d with no renderer and no group: %s", label, len(unregistered), strings.Join(unregistered, ", "))
 	}

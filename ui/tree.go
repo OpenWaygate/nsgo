@@ -211,8 +211,7 @@ func (tr Tree) Render(cx *core.Scope) core.Node {
 		},
 		Selected: func() *string {
 			if key := selection.Cursor(); key != nil {
-				s := id(key)
-				return &s
+				return new(id(key))
 			}
 			return nil
 		},

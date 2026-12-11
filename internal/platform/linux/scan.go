@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"bytes"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -547,7 +548,7 @@ func (sc *codeScanner) pullFrames(pipeline, sink, bus uintptr, fd int32) {
 			continue
 		}
 		sc.lastScan.Store(now)
-		decodePix := append([]byte(nil), pix...)
+		decodePix := bytes.Clone(pix)
 		go func() {
 			defer sc.reading.Store(false)
 			code := codescan.DecodeBGRA(decodePix, width, height, width*4, sc.req)

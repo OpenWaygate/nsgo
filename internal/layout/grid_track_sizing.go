@@ -2,7 +2,10 @@
 
 package layout
 
-import "sort"
+import (
+	"cmp"
+	"slices"
+)
 
 // The grid track sizing algorithm
 // (https://www.w3.org/TR/css-grid-1/#layout-algorithm).
@@ -282,9 +285,7 @@ func initializeTrackSizes(tracks []gridTrack, axisInnerNodeSize Opt) {
 		// an intrinsic or flexible one gives infinity.
 		t.growthLimit = t.max.definiteValue(axisInnerNodeSize).Or(inf32)
 		// In all cases, the growth limit is at least the base size.
-		if t.growthLimit < t.baseSize {
-			t.growthLimit = t.baseSize
-		}
+		t.growthLimit = max(t.growthLimit, t.baseSize)
 	}
 }
 
@@ -298,7 +299,9 @@ func resolveItemBaselines(axis AbstractAxis, items []gridItem, innerNodeSize Siz
 	for i := range items {
 		sorted[i] = &items[i]
 	}
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].placement(other).Start < sorted[j].placement(other).Start })
+	slices.SortStableFunc(sorted, func(a, b *gridItem) int {
+		return cmp.Compare(a.placement(other).Start, b.placement(other).Start)
+	})
 
 	for len(sorted) > 0 {
 		currentRow := sorted[0].placement(other).Start
@@ -402,7 +405,7 @@ func resolveIntrinsicTrackSizes(axis AbstractAxis, axisTracks, otherAxisTracks [
 	}
 	if needsSort {
 		nonFlex := sorted[:front]
-		sort.SliceStable(nonFlex, func(i, j int) bool { return nonFlex[i].span(axis) < nonFlex[j].span(axis) })
+		slices.SortStableFunc(nonFlex, func(a, b *gridItem) int { return cmp.Compare(a.span(axis), b.span(axis)) })
 	}
 
 	axisInnerNodeSize := innerNodeSize.getAbstract(axis)
@@ -591,9 +594,7 @@ func resolveIntrinsicTrackSizes(axis AbstractAxis, axisTracks, otherAxisTracks [
 		// 4. If a track's growth limit is now less than its base size,
 		// increase its growth limit to match its base size.
 		for i := range axisTracks {
-			if axisTracks[i].growthLimit < axisTracks[i].baseSize {
-				axisTracks[i].growthLimit = axisTracks[i].baseSize
-			}
+			axisTracks[i].growthLimit = max(axisTracks[i].growthLimit, axisTracks[i].baseSize)
 		}
 
 		// A flexible track has a flexible max track sizing function, which
@@ -758,9 +759,7 @@ func resolveSpanOneItems(sizer *gridIntrinsicSizer, batch []*gridItem, axis Abst
 		}
 		t.infinitelyGrowable = false
 		t.growthLimitPlannedIncrease = 0
-		if t.growthLimit < t.baseSize {
-			t.growthLimit = t.baseSize
-		}
+		t.growthLimit = max(t.growthLimit, t.baseSize)
 	}
 }
 
@@ -857,9 +856,7 @@ func distributeItemSpaceToBaseSizeInner(space float32, tracks []gridTrack, affec
 	// planned increase becomes its planned increase.
 	for i := range tracks {
 		t := &tracks[i]
-		if t.itemIncurredIncrease > t.baseSizePlannedIncrease {
-			t.baseSizePlannedIncrease = t.itemIncurredIncrease
-		}
+		t.baseSizePlannedIncrease = max(t.baseSizePlannedIncrease, t.itemIncurredIncrease)
 		// Reset the item-incurred increase for the next distribution.
 		t.itemIncurredIncrease = 0
 	}
@@ -916,9 +913,7 @@ func distributeItemSpaceToGrowthLimit(space float32, tracks []gridTrack, affecte
 	// planned increase becomes its planned increase.
 	for i := range tracks {
 		t := &tracks[i]
-		if t.itemIncurredIncrease > t.growthLimitPlannedIncrease {
-			t.growthLimitPlannedIncrease = t.itemIncurredIncrease
-		}
+		t.growthLimitPlannedIncrease = max(t.growthLimitPlannedIncrease, t.itemIncurredIncrease)
 		t.itemIncurredIncrease = 0
 	}
 }

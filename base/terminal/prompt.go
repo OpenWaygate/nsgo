@@ -227,7 +227,7 @@ func (t *Terminal) syncMarks() []CommandMark {
 	}
 	if len(tr.marks) > len(rows) {
 		drop := len(tr.marks) - len(rows)
-		tr.marks = append([]trackedMark(nil), tr.marks[drop:]...)
+		tr.marks = slices.Clone(tr.marks[drop:])
 		if tr.hasActive {
 			if tr.active < drop {
 				tr.hasActive = false

@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -366,7 +365,7 @@ func (f *fakeASCDeclarationsServer) handle(w http.ResponseWriter, r *http.Reques
 		for _, item := range body.Data.Relationships.Territories.Data {
 			f.eulaTerritories = append(f.eulaTerritories, item.ID)
 		}
-		sort.Strings(f.eulaTerritories)
+		slices.Sort(f.eulaTerritories)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"data": map[string]any{"id": f.eulaID, "type": "endUserLicenseAgreements"},
 		})
@@ -392,7 +391,7 @@ func (f *fakeASCDeclarationsServer) handle(w http.ResponseWriter, r *http.Reques
 							}
 						}
 					}
-					sort.Strings(f.eulaTerritories)
+					slices.Sort(f.eulaTerritories)
 				}
 			}
 		}

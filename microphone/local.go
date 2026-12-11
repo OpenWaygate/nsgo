@@ -643,9 +643,7 @@ func (lr *localRecording) writePCMData(b []byte, samples []int16, frames int64) 
 			if v < 0 {
 				v = -v
 			}
-			if v > lr.peak {
-				lr.peak = v
-			}
+			lr.peak = max(lr.peak, v)
 			lr.squares += float64(s) * float64(s)
 		}
 		lr.heard += frames

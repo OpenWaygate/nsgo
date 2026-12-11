@@ -3,6 +3,7 @@
 package apple
 
 import (
+	"bytes"
 	"math"
 	"unsafe"
 
@@ -136,5 +137,5 @@ func imagePixels(img uintptr, w, h int) []byte {
 	if data == 0 {
 		return nil
 	}
-	return append([]byte(nil), unsafe.Slice(*(**byte)(unsafe.Pointer(&data)), w*h*4)...)
+	return bytes.Clone(unsafe.Slice(*(**byte)(unsafe.Pointer(&data)), w*h*4))
 }

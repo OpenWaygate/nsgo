@@ -440,9 +440,7 @@ func connect(opts Options) *surface {
 			if d <= 0 {
 				d = 1
 			}
-			if d > math.MaxInt32 {
-				d = math.MaxInt32
-			}
+			d = min(d, math.MaxInt32)
 			ms = int32(d)
 		}
 		s.send(msgGamepadRumble, func(w *writer) {

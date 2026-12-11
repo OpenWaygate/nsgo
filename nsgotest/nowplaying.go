@@ -12,8 +12,7 @@ func (a *App) NowPlaying() *core.NowPlaying {
 	if a.nowPlaying == nil {
 		return nil
 	}
-	info := driver.CloneNowPlaying(a.nowPlaying.Info)
-	return &info
+	return new(driver.CloneNowPlaying(a.nowPlaying.Info))
 }
 
 // MediaCommand sends a system media command to the app's publication.

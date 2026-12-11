@@ -3,6 +3,7 @@
 package macos
 
 import (
+	"maps"
 	"strconv"
 
 	"github.com/ebitengine/purego/objc"
@@ -87,9 +88,7 @@ func webCoveredAt(web, event objc.ID) bool {
 
 // forgetWebTracking drops the owners of web's tracking areas from webTrackers. They keep their subclass, which passes everything once its owner is unknown.
 func forgetWebTracking(web objc.ID) {
-	for owner, w := range webTrackers {
-		if w == web {
-			delete(webTrackers, owner)
-		}
-	}
+	maps.DeleteFunc(webTrackers, func(_ objc.ID, w objc.ID) bool {
+		return w == web
+	})
 }

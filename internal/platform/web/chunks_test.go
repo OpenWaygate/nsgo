@@ -24,8 +24,8 @@ func TestChunkLoadErrorClassification(t *testing.T) {
 	if !errors.Is(err, core.ErrChunkVersionMismatch) {
 		t.Fatalf("chunkLoadError(mismatch) = %v, want ErrChunkVersionMismatch", err)
 	}
-	var mismatch *driver.ChunkVersionMismatchError
-	if !errors.As(err, &mismatch) {
+	mismatch, ok := errors.AsType[*driver.ChunkVersionMismatchError](err)
+	if !ok {
 		t.Fatalf("chunkLoadError(mismatch) type = %T, want *driver.ChunkVersionMismatchError", err)
 	}
 	if mismatch.Chunk != "editor" || mismatch.Expected != "chunk-editor.v1.wasm" || mismatch.Latest != "chunk-editor.v2.wasm" || mismatch.Status != 404 {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -180,7 +181,7 @@ func (m *Microphone) Recording() bool {
 func (m *Microphone) Recordings() []Recorded {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return append([]Recorded(nil), m.recorded...)
+	return slices.Clone(m.recorded)
 }
 
 // command takes one of package microphone's messages, as the runtime's RecordingService does.

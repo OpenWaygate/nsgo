@@ -105,7 +105,7 @@ func connectMCP(t *testing.T, b mcpBridge) *mcp.ClientSession {
 // connectMCPIn connects a client to an nsgo mcp server answering through b for the app in dir.
 func connectMCPIn(t *testing.T, b mcpBridge, dir string) *mcp.ClientSession {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	st, ct := mcp.NewInMemoryTransports()
 	server, _ := newMCPServer(b, dir)
 	ss, err := server.Connect(ctx, st, nil)
@@ -306,8 +306,7 @@ func TestMCPAppResourceCatalog(t *testing.T) {
 
 	assertNotFound := func(uri string, err error) {
 		t.Helper()
-		var rpcErr *jsonrpc.Error
-		if !errors.As(err, &rpcErr) || rpcErr.Code != mcp.CodeResourceNotFound || !strings.Contains(string(rpcErr.Data), uri) {
+		if rpcErr, ok := errors.AsType[*jsonrpc.Error](err); !ok || rpcErr.Code != mcp.CodeResourceNotFound || !strings.Contains(string(rpcErr.Data), uri) {
 			t.Fatalf("read %s: got %v, want ResourceNotFoundError(%q)", uri, err, uri)
 		}
 	}

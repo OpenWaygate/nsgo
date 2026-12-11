@@ -506,9 +506,7 @@ func (h *richEditHost) getSel() (start, end int) {
 	if s < 0 {
 		s = 0
 	}
-	if e < s {
-		e = s
-	}
+	e = max(e, s)
 	return s, e
 }
 

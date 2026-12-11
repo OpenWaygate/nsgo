@@ -82,17 +82,9 @@ func (l *testWindowLoop) close() {
 	<-l.done
 }
 
-var (
-	sharedWindowLoopOnce sync.Once
-	sharedWindowLoop     *testWindowLoop
-)
-
-func getSharedWindowLoop() *testWindowLoop {
-	sharedWindowLoopOnce.Do(func() {
-		sharedWindowLoop = startTestWindowLoop()
-	})
-	return sharedWindowLoop
-}
+var getSharedWindowLoop = sync.OnceValue(func() *testWindowLoop {
+	return startTestWindowLoop()
+})
 
 func TestOnMainExitPropagation(t *testing.T) {
 	executable, err := os.Executable()

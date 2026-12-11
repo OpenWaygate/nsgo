@@ -514,11 +514,12 @@ func readGooglePlayTrack(ctx context.Context, c *googlePlayClient, editPath, tra
 	path := editPath + "/tracks/"
 	trackID := track
 	err := c.doJSON(ctx, http.MethodGet, path+url.PathEscape(trackID), nil, &current)
-	var response *googlePlayError
-	if track == "internal" && errors.As(err, &response) && response.StatusCode == http.StatusNotFound {
-		// Google also uses "qa" for internal testing in its track API.
-		trackID = "qa"
-		err = c.doJSON(ctx, http.MethodGet, path+trackID, nil, &current)
+	if track == "internal" {
+		if response, ok := errors.AsType[*googlePlayError](err); ok && response.StatusCode == http.StatusNotFound {
+			// Google also uses "qa" for internal testing in its track API.
+			trackID = "qa"
+			err = c.doJSON(ctx, http.MethodGet, path+trackID, nil, &current)
+		}
 	}
 	if err != nil {
 		return playTrack{}, fmt.Errorf("read Google Play track %q: %w", track, err)

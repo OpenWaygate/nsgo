@@ -42,15 +42,12 @@ func holdMainLoop() (release func()) {
 		default:
 		}
 	}
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			if mainLoop.holds.Add(-1) == 0 {
-				mainLoop.running.Lock()
-				mainLoop.running.Unlock()
-			}
-		})
-	}
+	return sync.OnceFunc(func() {
+		if mainLoop.holds.Add(-1) == 0 {
+			mainLoop.running.Lock()
+			mainLoop.running.Unlock()
+		}
+	})
 }
 
 // TestMain runs the main thread's run loop while a test holds it, as an app does: OnMain, the players' time observers and their notifications run there.

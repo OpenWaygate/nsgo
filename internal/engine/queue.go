@@ -165,9 +165,7 @@ func (r *durationRing) record(d time.Duration) {
 		r.count++
 	}
 	r.total += d
-	if d > r.max {
-		r.max = d
-	}
+	r.max = max(r.max, d)
 	r.n++
 }
 

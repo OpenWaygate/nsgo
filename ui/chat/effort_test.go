@@ -105,7 +105,7 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	}
 	top := smoothstep(0.75, 1, s)
 	if top > 0 && Lively > 0 {
-		for j := 0; j < 10; j++ {
+		for j := range 10 {
 			fj := float(j)
 			seed := hash(fj + 211)
 			period := 1.4 + 1.2*seed
@@ -158,7 +158,7 @@ func panel(pos, size vec2) vec4 {
 	boost := mix(1, 1.5, Dark)
 	out = over(out, violet(), clamp((pos.y/size.y-0.25)/0.75, 0, 1)*0.1*wash*boost)
 	// Aurora: soft glows wandering slowly, more as the level rises.
-	for j := 0; j < 3; j++ {
+	for j := range 3 {
 		k := float(j)
 		shown := smoothstep(0.45+0.15*k, 1, s)
 		if shown <= 0 {
@@ -182,7 +182,7 @@ func panel(pos, size vec2) vec4 {
 		return out
 	}
 	// Motes float up through the panel and fade.
-	for j := 0; j < 12; j++ {
+	for j := range 12 {
 		fj := float(j)
 		seed := hash(fj + 101)
 		period := 5 + 4*seed
@@ -212,7 +212,7 @@ func effects(out vec4, u vec2, end, vis float) vec4 {
 	if s > 0.4 {
 		trail := smoothstep(0.8, 1, s)
 		loop := w + 24
-		for j := 0; j < 20; j++ {
+		for j := range 20 {
 			fj := float(j)
 			seed := hash(fj)
 			shown := clamp((s-0.4-0.5*fj/20)/0.1, 0, 1)
@@ -226,7 +226,7 @@ func effects(out vec4, u vec2, end, vis float) vec4 {
 			} else if mod(fj, 3) == 2 {
 				lane = 0.72
 			}
-			for k := 0; k < 3; k++ {
+			for k := range 3 {
 				fk := float(k)
 				a := shown * 0.65 * vis
 				if k > 0 {
@@ -256,7 +256,7 @@ func effects(out vec4, u vec2, end, vis float) vec4 {
 	// Four-pointed stars twinkle at the top levels, each somewhere new.
 	shown := smoothstep(0.75, 1, s) * vis
 	if shown > 0 {
-		for j := 0; j < 6; j++ {
+		for j := range 6 {
 			fj := float(j)
 			seed := hash(fj + 17)
 			period := 2.4 + 1.6*seed
@@ -281,7 +281,7 @@ func sparks(out vec4, u vec2, end float) vec4 {
 	if shown <= 0 {
 		return out
 	}
-	for j := 0; j < 14; j++ {
+	for j := range 14 {
 		fj := float(j)
 		seed := hash(fj + 53)
 		period := 2.2 + 1.6*seed

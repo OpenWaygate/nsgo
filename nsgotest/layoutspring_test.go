@@ -49,9 +49,7 @@ func TestLayoutSpringPhysicsDampingRegimes(t *testing.T) {
 		for elapsed := step; elapsed <= 3*time.Second; elapsed += step {
 			app.Advance(step)
 			cur := app.Find("id:box").ShownFrame.Origin.X
-			if cur > peak {
-				peak = cur
-			}
+			peak = max(peak, cur)
 			if cur < prev-1e-3 {
 				monotonic = false
 			}

@@ -19,7 +19,7 @@ import (
 
 type androidCommand struct {
 	Op          string `json:"op"`
-	ID          uint64 `json:"id,omitempty"`
+	ID          uint64 `json:"id,omitzero"`
 	RequestHash string `json:"requestHash,omitempty"`
 }
 

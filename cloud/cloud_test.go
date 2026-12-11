@@ -297,8 +297,7 @@ func TestConflictDetectionAndResolution(t *testing.T) {
 	if !errors.Is(readErr, cloud.ErrConflict) {
 		t.Fatalf("ReadFile during conflict = %v, want ErrConflict", readErr)
 	}
-	var ce *cloud.ConflictError
-	if !errors.As(readErr, &ce) || ce.Key != "save.sav" || string(ce.Local) != "local-v1" || string(ce.Remote) != "remote-v2" {
+	if ce, ok := errors.AsType[*cloud.ConflictError](readErr); !ok || ce.Key != "save.sav" || string(ce.Local) != "local-v1" || string(ce.Remote) != "remote-v2" {
 		t.Fatalf("ConflictError = %+v", ce)
 	}
 
