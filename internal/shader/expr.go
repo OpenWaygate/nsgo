@@ -1038,10 +1038,6 @@ func (cs *compileState) parseExpr(block *block, fname string, expr ast.Expr, mar
 			},
 		})
 
-		if len(outParams) == 0 {
-			// TODO: Is this an error?
-		}
-
 		// These local-variable expressions are used by callers of an outside function.
 		var exprs []shaderir.Expr
 		for _, p := range outParams {

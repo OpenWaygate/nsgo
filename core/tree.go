@@ -491,14 +491,6 @@ func (n *node) ownExtra() *nodeExtra {
 
 func (n *node) hasFlag(f nodeFlags) bool { return n.flags&f != 0 }
 
-func (n *node) setFlag(f nodeFlags, on bool) {
-	if on {
-		n.flags |= f
-	} else {
-		n.flags &^= f
-	}
-}
-
 func (n *node) setBase(t *Tree, s *Style) {
 	n.flags &^= flagBaseOwned
 	n.base = t.internStyle(s)
@@ -842,8 +834,7 @@ type inputNode struct {
 	themeSelection, themeCaret Color
 	lineH                      Points
 	// ratio is the device pixels per point its sizes round up to.
-	ratio   float32
-	lineFor driver.TextStyle
+	ratio float32
 	// noScale and maxScale limit the user's text size setting.
 	noScale  bool
 	maxScale float32

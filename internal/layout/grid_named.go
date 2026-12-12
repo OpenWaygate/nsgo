@@ -406,8 +406,6 @@ func (n *gridLineNames) currentLineContains(name string) bool {
 	return slices.Contains(n.line(n.lineCount()-1), name)
 }
 
-func (n *gridLineNames) isEmpty() bool { return len(n.names) == 0 }
-
 func (n *gridLineNames) lineCount() int { return max(len(n.offsets)-1, 0) }
 
 // line returns the names of line i, or nothing when out of range.

@@ -8,26 +8,6 @@ import "slices"
 // and that node sizes and positions them against its padding box and
 // records them as its hoisted children.
 
-// resolveStaticOffset is the offset of an out-of-flow box's border box from
-// its static position, given its final size and margins: its margin box is
-// aligned within the static-position area, falling back when a safe
-// alignment overflows.
-func resolveStaticOffset(sp Point[axisStaticPosition], size Size[float32], margin Rect[float32]) Point[float32] {
-	return Point[float32]{
-		X: resolveStaticOffsetAxis(sp.X, size.Width, Line[float32]{margin.Left, margin.Right}),
-		Y: resolveStaticOffsetAxis(sp.Y, size.Height, Line[float32]{margin.Top, margin.Bottom}),
-	}
-}
-
-func resolveStaticOffsetAxis(sp axisStaticPosition, size float32, margin Line[float32]) float32 {
-	marginBox := size + margin.Start + margin.End
-	keyword := sp.align.keyword
-	if sp.align.safety == Safe && marginBox > sp.area.End-sp.area.Start {
-		keyword = sp.align.fallback
-	}
-	return alignInLine(sp.area, marginBox, keyword) + margin.Start
-}
-
 // alignInLine positions a box of size within container, aligned to edge.
 func alignInLine(container Line[float32], size float32, edge axisStaticEdge) float32 {
 	switch edge {

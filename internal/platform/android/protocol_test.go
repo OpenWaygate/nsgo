@@ -110,19 +110,27 @@ func driverProtocolConstants(t *testing.T) *types.Package {
 	}
 	fset := token.NewFileSet()
 	dir := filepath.Join("..", "..", "driver")
-	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
-		if strings.HasSuffix(fi.Name(), "_test.go") {
-			return false
-		}
-		ok, err := build.Default.MatchFile(dir, fi.Name())
-		return err == nil && ok
-	}, 0)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var files []*ast.File
-	for _, f := range pkgs["driver"].Files {
-		files = append(files, f)
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		ok, err := build.Default.MatchFile(dir, name)
+		if err != nil || !ok {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.Name.Name == "driver" {
+			files = append(files, f)
+		}
 	}
 	conf := types.Config{Importer: importer.ForCompiler(fset, "source", nil)}
 	pkg, err := conf.Check("github.com/nsgo-dev/nsgo/internal/driver", fset, files, nil)

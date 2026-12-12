@@ -326,15 +326,6 @@ type trackIntervals struct {
 
 func (t *trackIntervals) isEmpty() bool { return len(t.intervals) == 0 }
 
-func (t *trackIntervals) stateAt(coordinate int16) cellState {
-	for _, iv := range t.intervals {
-		if iv.start <= coordinate && coordinate < iv.end {
-			return iv.state
-		}
-	}
-	return cellUnoccupied
-}
-
 // paint marks the cells start..end as state.
 func (t *trackIntervals) paint(start, end int16, state cellState) {
 	if start >= end {
@@ -448,15 +439,6 @@ func releaseCellOccupancyMatrix(m *cellOccupancyMatrix) {
 		t.hasCursor = false
 	}
 	gridMatrixPool.Put(m)
-}
-
-func newCellOccupancyMatrix(columns, rows trackCounts) *cellOccupancyMatrix {
-	return &cellOccupancyMatrix{
-		columns:         columns,
-		rows:            rows,
-		rowIntervals:    make([]trackIntervals, rows.len()),
-		columnIntervals: make([]trackIntervals, columns.len()),
-	}
 }
 
 func (m *cellOccupancyMatrix) trackLists(axis AbsoluteAxis) []trackIntervals {

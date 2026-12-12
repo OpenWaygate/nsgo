@@ -127,11 +127,6 @@ func RoundFrom(n Node, origin Point[float32], ratio float32) {
 	roundLayout(n, origin.X, origin.Y, pixel(origin.X, r), pixel(origin.Y, r), r)
 }
 
-// sameOutput reports whether two outputs are the same.
-func sameOutput(a, b *layoutOutput) bool {
-	return a.scrollableOverflow == b.scrollableOverflow && sameForParent(a, b)
-}
-
 // clipsOverflow reports whether a box keeps its content's overflow from
 // its parent on both axes (scrollableOverflowContribution).
 func clipsOverflow(s *Style) bool {

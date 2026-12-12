@@ -396,13 +396,8 @@ type ascUploadOperation struct {
 	} `json:"requestHeaders"`
 }
 
-// uploadAppStoreListings uploads all localized metadata, screenshots and previews
+// uploadAppStoreListingsResult uploads all localized metadata, screenshots and previews
 // to App Store Connect API v1.
-func uploadAppStoreListings(ctx context.Context, listings *storeListings, client *appStoreClient) error {
-	_, err := uploadAppStoreListingsResult(ctx, listings, client)
-	return err
-}
-
 func uploadAppStoreListingsResult(ctx context.Context, listings *storeListings, client *appStoreClient) (appStoreListingsResult, error) {
 	if client == nil {
 		var err error
@@ -1002,12 +997,6 @@ func planAppStoreListingsDryRun(ctx context.Context, listings *storeListings, cl
 		}
 	}
 	return verRes, plans, nil
-}
-
-// planAppStoreListingsMedia inspects remote App Store Connect media sets without mutating them.
-func planAppStoreListingsMedia(ctx context.Context, listings *storeListings, client *appStoreClient) ([]mediaSetPlan, error) {
-	_, plans, err := planAppStoreListingsDryRun(ctx, listings, client)
-	return plans, err
 }
 
 func (c *appStoreClient) planMediaSets(ctx context.Context, locale, verLocID string, media map[string][]string, spec ascMediaSetSpec) ([]mediaSetPlan, error) {

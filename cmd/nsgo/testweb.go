@@ -523,7 +523,9 @@ func (p *webPage) do(op webOp, data *any) error {
 			return fmt.Errorf("an empty drag")
 		}
 		x, y := op.Path[0].X, op.Path[0].Y
-		p.mouse("mouseMoved", x, y, "none", 0, 0)
+		if err := p.mouse("mouseMoved", x, y, "none", 0, 0); err != nil {
+			return err
+		}
 		if err := p.mouse("mousePressed", x, y, "left", 1, 1); err != nil {
 			return err
 		}
@@ -532,7 +534,9 @@ func (p *webPage) do(op webOp, data *any) error {
 			n := int(math.Max(math.Abs(to.X-x), math.Abs(to.Y-y))/10) + 1
 			for i := 1; i <= n; i++ {
 				f := float64(i) / float64(n)
-				p.mouse("mouseMoved", x+(to.X-x)*f, y+(to.Y-y)*f, "left", 1, 0)
+				if err := p.mouse("mouseMoved", x+(to.X-x)*f, y+(to.Y-y)*f, "left", 1, 0); err != nil {
+					return err
+				}
 				time.Sleep(16 * time.Millisecond)
 			}
 			x, y = to.X, to.Y
@@ -543,7 +547,9 @@ func (p *webPage) do(op webOp, data *any) error {
 	case "touchDrag":
 		return p.touchDrag(op)
 	case "scroll":
-		p.mouse("mouseMoved", op.X, op.Y, "none", 0, 0)
+		if err := p.mouse("mouseMoved", op.X, op.Y, "none", 0, 0); err != nil {
+			return err
+		}
 		n := int(math.Max(math.Abs(op.DX), math.Abs(op.DY))/20) + 1
 		// Small pixel deltas follow the touchpad path, including OnWheel.
 		for range n {

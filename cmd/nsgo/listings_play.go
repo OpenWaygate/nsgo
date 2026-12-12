@@ -150,10 +150,6 @@ func googlePlayClientFromEnvWithScope(ctx context.Context, baseURL, scope string
 	return newGooglePlayClientFromADCWithScope(ctx, baseURL, scope, httpClient)
 }
 
-func newGooglePlayClientFromADC(ctx context.Context, baseURL string, httpClient *http.Client) (*googlePlayClient, error) {
-	return newGooglePlayClientFromADCWithScope(ctx, baseURL, googlePlayPublisherScope, httpClient)
-}
-
 func newGooglePlayClientFromADCWithScope(ctx context.Context, baseURL, scope string, httpClient *http.Client) (*googlePlayClient, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -367,10 +363,6 @@ func parseRSAPrivateKey(pemText string) (*rsa.PrivateKey, error) {
 	return x509.ParsePKCS1PrivateKey(block.Bytes)
 }
 
-func signGoogleServiceAccountJWT(email, tokenURI string, key *rsa.PrivateKey, now time.Time) (string, error) {
-	return signGoogleServiceAccountJWTWithScope(email, tokenURI, googlePlayPublisherScope, key, now)
-}
-
 func signGoogleServiceAccountJWTWithScope(email, tokenURI, scope string, key *rsa.PrivateKey, now time.Time) (string, error) {
 	headerBytes, err := json.Marshal(map[string]string{
 		"alg": "RS256",
@@ -408,10 +400,6 @@ type oauthTokenError struct {
 
 func (e *oauthTokenError) Error() string {
 	return fmt.Sprintf("Google OAuth2 token exchange failed (HTTP %d): %s", e.StatusCode, e.Body)
-}
-
-func fetchGooglePlayAccessToken(ctx context.Context, client *http.Client, email, tokenURI string, key *rsa.PrivateKey, now time.Time) (string, int, error) {
-	return fetchGooglePlayAccessTokenWithScope(ctx, client, email, tokenURI, googlePlayPublisherScope, key, now)
 }
 
 func fetchGooglePlayAccessTokenWithScope(ctx context.Context, client *http.Client, email, tokenURI, scope string, key *rsa.PrivateKey, now time.Time) (string, int, error) {
