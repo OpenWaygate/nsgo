@@ -1,4 +1,4 @@
-# Every third-party action in .github/workflows and .github/actions is pinned to a commit SHA, which nobody updates by hand; Dependabot keeps those pins current. Go modules come as one grouped pull request for minor and patch releases, so a monthly sweep stays reviewable, while each major version arrives on its own.
+# Every third-party action in .github/workflows and .github/actions is pinned to a commit SHA, which nobody updates by hand; Dependabot keeps those pins current. Go modules come as one grouped pull request for minor and patch releases, so a monthly sweep stays reviewable, while each major version arrives on its own. The base images in .github/containers come as one grouped weekly pull request that moves their digest pins.
 version: 2
 updates:
   - package-ecosystem: github-actions
