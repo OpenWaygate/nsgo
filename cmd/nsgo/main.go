@@ -239,7 +239,7 @@ func main() {
 	case "check":
 		fs := flag.NewFlagSet("check", flag.ExitOnError)
 		target := fs.String("target", "", "vet for these comma-separated `targets` instead of the host (all for available Go/Xcode targets; a bare OS such as windows vets both its architectures)")
-		jobs := fs.Int("jobs", 0, "vet up to `n` targets at once, each go vet with n compile workers (default: one target at a time, with go's own default)")
+		jobs := fs.Int("jobs", 0, "vet up to `n` targets at once, splitting the CPUs' compile workers among them (default: half the CPUs)")
 		if err = parseCommand(fs, args, 1); err != nil {
 			break
 		}
