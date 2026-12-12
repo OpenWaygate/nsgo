@@ -12,7 +12,6 @@ on:
       - ".github/containers/**"
       - ".github/actions/apt/packages.txt"
       - ".github/workflows/containers.yml"
-      - "go.mod"
   push:
     branches:
       - main
@@ -20,7 +19,6 @@ on:
       - ".github/containers/**"
       - ".github/actions/apt/packages.txt"
       - ".github/workflows/containers.yml"
-      - "go.mod"
   schedule:
     - cron: "0 2 * * 0"
   workflow_dispatch:
