@@ -8,7 +8,7 @@ ARG GOVULNCHECK_VERSION=v1.10.0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update && \
+RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update && \
     apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 install -y --no-install-recommends \
       ca-certificates \
       curl \

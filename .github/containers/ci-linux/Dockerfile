@@ -11,7 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 COPY .github/actions/apt/packages.txt /tmp/packages.txt
 
 RUN set -eu; \
-    apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update; \
+    apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update; \
     apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 install -y --no-install-recommends \
       $(grep -v -E '^[[:space:]]*(#|$)' /tmp/packages.txt) \
       bsdutils \
