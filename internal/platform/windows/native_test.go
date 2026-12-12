@@ -854,19 +854,21 @@ window.nsgo.postMessage('ready');
 	if top, from, to, ok := placed(); !ok || !near(top, px(30)) || !near(from, px(30)) || !near(to, px(160)) {
 		t.Fatalf("the page is at %d showing %d to %d (%v), want %d showing %d to %d", top, from, to, ok, px(30), px(30), px(160))
 	}
-	// One notch scrolls 48pt: the top goes under the scroll view's edge.
+	// One notch scrolls as far as the system's wheel setting says, at most to the end of the 420pt content in the 150pt scroll view: the top goes under the scroll view's edge. The wheel animates there, so the page passes through every offset on the way and only the end is checked.
+	offset := min(float64(wheelStep(false)), 270)
+	wantTop, wantTo := px(30-offset), px(min(230-offset, 160))
 	at := point{px(15), px(15)}
 	clientToScreen.Call(hwnd, uintptr(unsafe.Pointer(&at)))
 	postMessageW.Call(hwnd, wmMouseWheel, uintptr(uint32(uint16(0xff88))<<16), uintptr(uint32(at.Y)<<16|uint32(at.X)&0xffff))
 	deadline = time.Now().Add(5 * time.Second)
 	for {
 		top, from, to, _ := placed()
-		if near(top, px(-18)) && near(from, px(10)) && near(to, px(160)) {
+		if near(top, wantTop) && near(from, px(10)) && near(to, wantTo) {
 			break
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("after scrolling the page is at %d showing %d to %d, want %d showing %d to %d",
-				top, from, to, px(-18), px(10), px(160))
+				top, from, to, wantTop, px(10), wantTo)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

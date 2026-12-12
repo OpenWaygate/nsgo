@@ -397,6 +397,8 @@ jobs:
         run: go tool nsgo test -run '^TestWeb(Automation|MCP)EndToEnd$' ./cmd/nsgo -- -count=1
       - name: Keep results and screenshots
         if: always()
+        # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gallery-web
@@ -721,6 +723,8 @@ jobs:
         run: go tool nsgo test -target macos -run '^(TestViewReportsRequestedMouseEvents|TestMouseReportingPreferenceRestoresSelection|TestMousePixelProtocolUsesRenderedCoordinates|TestShiftKeepsSelectionWhileMouseReportsEnabled|TestTerminalNativeMouseAndTouchpad)$' -screenshots terminal-mouse-screenshots ./base/terminal
       - name: Keep terminal input screenshots
         if: always()
+        # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: terminal-mouse-macos
@@ -789,6 +793,8 @@ jobs:
         run: go tool nsgo test -target macos -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
       - name: Keep gallery results and screenshots
         if: always()
+        # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gallery-macos
