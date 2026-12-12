@@ -3,8 +3,10 @@ package main
 import (
 	"archive/zip"
 	"context"
+	"crypto/sha256"
 	_ "embed"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -48,7 +50,6 @@ func buildWatchApp(ctx context.Context, p *project, dir string, simulator bool) 
 	if err != nil {
 		return "", err
 	}
-	defer os.RemoveAll(filepath.Dir(host))
 	sdkName := sys.sdkName(simulator)
 	sdk, err := output(ctx, "xcrun", "--sdk", sdkName, "--show-sdk-path")
 	if err != nil {
@@ -105,29 +106,57 @@ func buildWatchApp(ctx context.Context, p *project, dir string, simulator bool) 
 	return app, run(ctx, "codesign", "--force", "--sign", "-", app)
 }
 
-// compileWatchHost compiles the host into an object in a directory of its
-// own, which the caller removes, and returns the object's path.
+// compileWatchHost compiles the host into an object kept in the user's cache by
+// the source, the target and the toolchain, as StoreKit and the widgets are, so
+// builds compile it once, and returns the object's path.
 func compileWatchHost(ctx context.Context, simulator bool) (string, error) {
-	stage(ctx, "compiling the watch host")
-	tmp, err := os.MkdirTemp("", "nsgo-watch-")
-	if err != nil {
-		return "", err
-	}
-	src, obj := filepath.Join(tmp, "Host.swift"), filepath.Join(tmp, "Host.o")
-	if err := os.WriteFile(src, watchHost, 0o644); err != nil {
-		os.RemoveAll(tmp)
-		return "", err
-	}
 	sdkName := watchOS.sdkName(simulator)
 	sdk, err := output(ctx, "xcrun", "--sdk", sdkName, "--show-sdk-path")
 	if err != nil {
-		os.RemoveAll(tmp)
 		return "", fmt.Errorf("the watchOS SDK needs Xcode: %w", err)
 	}
-	if err := run(ctx, "xcrun", "--sdk", sdkName, "swiftc", "-c", "-target", watchOS.triple(simulator), "-sdk", sdk,
-		"-O", "-parse-as-library", "-module-name", "NSGoWatch", src, "-o", obj); err != nil {
-		os.RemoveAll(tmp)
+	version, err := output(ctx, "xcrun", "--sdk", sdkName, "swiftc", "--version")
+	if err != nil {
+		return "", fmt.Errorf("the watchOS SDK needs Xcode's swiftc: %w", err)
+	}
+	triple := watchOS.triple(simulator)
+	sum := sha256.New()
+	for _, part := range []string{version, sdk, triple, string(watchHost)} {
+		fmt.Fprintf(sum, "%d:%s", len(part), part)
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
 		return "", err
+	}
+	dir := filepath.Join(cache, "nsgo", "watch", hex.EncodeToString(sum.Sum(nil)[:16]))
+	obj := filepath.Join(dir, "Host.o")
+	if _, err := os.Stat(obj); err == nil {
+		return obj, nil
+	}
+	stage(ctx, "compiling the watch host")
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		return "", err
+	}
+	tmp, err := os.MkdirTemp(filepath.Dir(dir), "tmp-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(tmp)
+	src := filepath.Join(tmp, "Host.swift")
+	if err := os.WriteFile(src, watchHost, 0o644); err != nil {
+		return "", err
+	}
+	if err := os.Mkdir(filepath.Join(tmp, "out"), 0o755); err != nil {
+		return "", err
+	}
+	if err := run(ctx, "xcrun", "--sdk", sdkName, "swiftc", "-c", "-target", triple, "-sdk", sdk,
+		"-O", "-parse-as-library", "-module-name", "NSGoWatch", src, "-o", filepath.Join(tmp, "out", "Host.o")); err != nil {
+		return "", err
+	}
+	if err := os.Rename(filepath.Join(tmp, "out"), dir); err != nil {
+		if _, statErr := os.Stat(obj); statErr != nil {
+			return "", err
+		}
 	}
 	return obj, nil
 }

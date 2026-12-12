@@ -18,6 +18,80 @@ import (
 	"testing"
 )
 
+func TestCompileWatchHostCache(t *testing.T) {
+	home := t.TempDir()
+	cache := filepath.Join(home, "cache")
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LocalAppData", cache)
+
+	sdkPath := "/Xcode.app/WatchSimulator.sdk"
+	swiftVersion := "Apple Swift version 6.2"
+	var compiles int
+	ctx := withProcessRunner(t, func(_ context.Context, cmd processCommand) ([]byte, error) {
+		if cmd.name != "xcrun" {
+			t.Fatalf("unexpected command: %s %q", cmd.name, cmd.args)
+		}
+		switch {
+		case slices.Contains(cmd.args, "--show-sdk-path"):
+			return []byte(sdkPath + "\n"), nil
+		case slices.Contains(cmd.args, "--version"):
+			return []byte(swiftVersion + "\n"), nil
+		case slices.Contains(cmd.args, "swiftc"):
+			compiles++
+			outIdx := slices.Index(cmd.args, "-o")
+			if outIdx < 0 || outIdx+1 >= len(cmd.args) {
+				t.Fatalf("swiftc missing -o: %q", cmd.args)
+			}
+			return nil, os.WriteFile(cmd.args[outIdx+1], []byte("watch-host-obj"), 0o644)
+		default:
+			t.Fatalf("unexpected xcrun args: %q", cmd.args)
+			return nil, nil
+		}
+	})
+
+	obj1, err := compileWatchHost(ctx, true)
+	if err != nil {
+		t.Fatalf("first compileWatchHost: %v", err)
+	}
+	if compiles != 1 {
+		t.Fatalf("first compile count = %d, want 1", compiles)
+	}
+	userCache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPrefix := filepath.Join(userCache, "nsgo", "watch") + string(filepath.Separator)
+	if !strings.HasPrefix(obj1, wantPrefix) || filepath.Base(obj1) != "Host.o" {
+		t.Fatalf("cached object path = %q, want under %q", obj1, wantPrefix)
+	}
+
+	// Second call with identical inputs hits the disk cache without running swiftc.
+	obj2, err := compileWatchHost(ctx, true)
+	if err != nil {
+		t.Fatalf("second compileWatchHost: %v", err)
+	}
+	if obj2 != obj1 {
+		t.Errorf("cache hit path = %q, want %q", obj2, obj1)
+	}
+	if compiles != 1 {
+		t.Errorf("cache hit re-ran swiftc: compiles = %d, want 1", compiles)
+	}
+
+	// Changing simulator/device or SDK invalidates the key and writes a separate cache entry.
+	sdkPath = "/Xcode.app/WatchOS.sdk"
+	obj3, err := compileWatchHost(ctx, false)
+	if err != nil {
+		t.Fatalf("device compileWatchHost: %v", err)
+	}
+	if obj3 == obj1 {
+		t.Errorf("device object reused simulator cache path %q", obj3)
+	}
+	if compiles != 2 {
+		t.Errorf("device compile count = %d, want 2", compiles)
+	}
+}
+
 // TestWatchHostCompile compiles watch/Host.swift for both watchOS device and
 // watchOS simulator SDKs and verifies the exported C bridge symbols and
 // permission/usage-description guards stay intact.
@@ -38,7 +112,6 @@ func TestWatchHostCompile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer os.RemoveAll(filepath.Dir(obj))
 
 			out, err := exec.Command("nm", "-gU", obj).Output()
 			if err != nil {

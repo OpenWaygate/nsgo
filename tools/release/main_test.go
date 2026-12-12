@@ -173,6 +173,23 @@ func TestReadChecksumsRefusesMalformedLines(t *testing.T) {
 	}
 }
 
+func TestBuildFailureIsDeterministicAndWritesNoChecksums(t *testing.T) {
+	root := repository(t, "v1.2.3")
+	write(t, filepath.Join(root, "cmd", "nsgo", "bad_linux.go"), "//go:build linux\n\npackage main\n\nvar _ = missingSymbol\n")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-q", "-m", "break linux")
+	git(t, root, "tag", "-f", "-a", "v1.2.3", "-m", "v1.2.3")
+
+	out := t.TempDir()
+	err := run(root, []string{"-out", out, "1.2.3"})
+	if err == nil || !strings.Contains(err.Error(), "building nsgo for linux/amd64") {
+		t.Fatalf("run = %v, want deterministic linux/amd64 build error", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(out, checksums)); !os.IsNotExist(statErr) {
+		t.Errorf("failed build wrote %s", checksums)
+	}
+}
+
 func TestTargetNames(t *testing.T) {
 	if got := (target{"windows", "arm64"}).binary(); got != "nsgo.exe" {
 		t.Errorf("windows binary = %q", got)
