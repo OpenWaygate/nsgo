@@ -115,37 +115,9 @@ func (o Opt) clamp(lo, hi Opt) Opt {
 	return Some(fclamp(o.Value, lo, hi))
 }
 
-func (o Opt) add(b Opt) Opt {
-	if o.Valid && b.Valid {
-		return Some(o.Value + b.Value)
-	}
-	return o
-}
-
-func (o Opt) sub(b Opt) Opt {
-	if o.Valid && b.Valid {
-		return Some(o.Value - b.Value)
-	}
-	return o
-}
-
-func (o Opt) minF(b float32) Opt {
-	if o.Valid {
-		return Some(fmin(o.Value, b))
-	}
-	return o
-}
-
 func (o Opt) maxF(b float32) Opt {
 	if o.Valid {
 		return Some(fmax(o.Value, b))
-	}
-	return o
-}
-
-func (o Opt) clampF(lo, hi float32) Opt {
-	if o.Valid {
-		return Some(fmax(fmin(o.Value, hi), lo))
 	}
 	return o
 }
@@ -223,13 +195,6 @@ func fmaxOpt(a float32, b Opt) float32 {
 	return a
 }
 
-func faddOpt(a float32, b Opt) float32 {
-	if b.Valid {
-		return a + b.Value
-	}
-	return a
-}
-
 func fsubOpt(a float32, b Opt) float32 {
 	if b.Valid {
 		return a - b.Value
@@ -244,15 +209,10 @@ func ceil32(v float32) float32 { return float32(math.Ceil(float64(v))) }
 
 func abs32(v float32) float32 { return math.Float32frombits(math.Float32bits(v) &^ (1 << 31)) }
 
-func isFinite32(v float32) bool { return !math.IsInf(float64(v), 0) && v == v }
-
 var (
 	inf32    = float32(math.Inf(1))
 	negInf32 = float32(math.Inf(-1))
 )
-
-// epsilon32 is Rust's f32::EPSILON.
-const epsilon32 = 1.1920929e-07
 
 // Size helpers.
 
@@ -279,8 +239,6 @@ func (s Size[T]) withAbstract(axis AbstractAxis, v T) Size[T] {
 	s.setAbstract(axis, v)
 	return s
 }
-
-func (s Size[T]) transpose() Size[T] { return Size[T]{s.Height, s.Width} }
 
 // main and cross read the size along a flex container's axes.
 func (s Size[T]) main(dir FlexDirection) T {
@@ -348,31 +306,16 @@ func sizeMin(a, b Size[float32]) Size[float32] {
 	return Size[float32]{fmin(a.Width, b.Width), fmin(a.Height, b.Height)}
 }
 
-func sizeHasNonZeroArea(s Size[float32]) bool { return s.Width > 0 && s.Height > 0 }
-
 // sizeSome turns a size into one with both dimensions present.
 func sizeSome(s Size[float32]) Size[Opt] { return Size[Opt]{Some(s.Width), Some(s.Height)} }
 
-// sizeClamp, sizeMaxOpt, sizeMinOpt, sizeAddOpt and sizeSubOpt are
-// Size<f32>'s maybe-math with a Size<Option<f32>> operand.
+// sizeClamp and sizeMaxOpt are Size<f32>'s maybe-math with a Size<Option<f32>> operand.
 func sizeClamp(v Size[float32], lo, hi Size[Opt]) Size[float32] {
 	return Size[float32]{fclamp(v.Width, lo.Width, hi.Width), fclamp(v.Height, lo.Height, hi.Height)}
 }
 
 func sizeMaxOpt(a Size[float32], b Size[Opt]) Size[float32] {
 	return Size[float32]{fmaxOpt(a.Width, b.Width), fmaxOpt(a.Height, b.Height)}
-}
-
-func sizeMinOpt(a Size[float32], b Size[Opt]) Size[float32] {
-	return Size[float32]{fminOpt(a.Width, b.Width), fminOpt(a.Height, b.Height)}
-}
-
-func sizeAddOpt(a Size[float32], b Size[Opt]) Size[float32] {
-	return Size[float32]{faddOpt(a.Width, b.Width), faddOpt(a.Height, b.Height)}
-}
-
-func sizeSubOpt(a Size[float32], b Size[Opt]) Size[float32] {
-	return Size[float32]{fsubOpt(a.Width, b.Width), fsubOpt(a.Height, b.Height)}
 }
 
 // The opts* helpers are Size<Option<f32>>'s methods.
@@ -389,28 +332,8 @@ func optsUnwrapOr(a Size[Opt], b Size[float32]) Size[float32] {
 
 func optsBoth(a Size[Opt]) bool { return a.Width.Valid && a.Height.Valid }
 
-func optsMin(a, b Size[Opt]) Size[Opt] {
-	return Size[Opt]{a.Width.min(b.Width), a.Height.min(b.Height)}
-}
-
-func optsMax(a, b Size[Opt]) Size[Opt] {
-	return Size[Opt]{a.Width.max(b.Width), a.Height.max(b.Height)}
-}
-
 func optsClamp(v, lo, hi Size[Opt]) Size[Opt] {
 	return Size[Opt]{v.Width.clamp(lo.Width, hi.Width), v.Height.clamp(lo.Height, hi.Height)}
-}
-
-func optsAdd(a, b Size[Opt]) Size[Opt] {
-	return Size[Opt]{a.Width.add(b.Width), a.Height.add(b.Height)}
-}
-
-func optsSub(a, b Size[Opt]) Size[Opt] {
-	return Size[Opt]{a.Width.sub(b.Width), a.Height.sub(b.Height)}
-}
-
-func optsMinF(a Size[Opt], b Size[float32]) Size[Opt] {
-	return Size[Opt]{a.Width.minF(b.Width), a.Height.minF(b.Height)}
 }
 
 func optsMaxF(a Size[Opt], b Size[float32]) Size[Opt] {
@@ -441,14 +364,6 @@ func optsAspectRatio(s Size[Opt], ratio Opt) Size[Opt] {
 }
 
 // Rect helpers.
-
-func (r Rect[T]) transpose() Rect[T] {
-	return Rect[T]{Left: r.Top, Right: r.Bottom, Top: r.Left, Bottom: r.Right}
-}
-
-func (r Rect[T]) horizontal() Line[T] { return Line[T]{r.Left, r.Right} }
-
-func (r Rect[T]) vertical() Line[T] { return Line[T]{r.Top, r.Bottom} }
 
 func (r Rect[T]) mainStart(dir FlexDirection) T {
 	if dir.isRow() {
@@ -490,14 +405,6 @@ func rectSumAxes(r Rect[float32]) Size[float32] {
 	return Size[float32]{r.Left + r.Right, r.Top + r.Bottom}
 }
 
-// rectAxisSum is Rect::grid_axis_sum.
-func rectAxisSum(r Rect[float32], axis AbsoluteAxis) float32 {
-	if axis == Horizontal {
-		return r.Left + r.Right
-	}
-	return r.Top + r.Bottom
-}
-
 func rectMainSum(r Rect[float32], dir FlexDirection) float32 {
 	if dir.isRow() {
 		return r.Left + r.Right
@@ -529,23 +436,6 @@ func rectUnwrapOr(r Rect[Opt], d float32) Rect[float32] {
 
 // Point helpers.
 
-func (p Point[T]) transpose() Point[T] { return Point[T]{p.Y, p.X} }
-
-func (p Point[T]) getAbstract(axis AbstractAxis) T {
-	if axis == Inline {
-		return p.X
-	}
-	return p.Y
-}
-
-func (p *Point[T]) setAbstract(axis AbstractAxis, v T) {
-	if axis == Inline {
-		p.X = v
-	} else {
-		p.Y = v
-	}
-}
-
 func (p Point[T]) main(dir FlexDirection) T {
 	if dir.isRow() {
 		return p.X
@@ -559,8 +449,6 @@ func (p Point[T]) cross(dir FlexDirection) T {
 	}
 	return p.X
 }
-
-func pointAdd(a, b Point[float32]) Point[float32] { return Point[float32]{a.X + b.X, a.Y + b.Y} }
 
 // Line helpers.
 

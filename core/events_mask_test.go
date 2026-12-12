@@ -51,11 +51,23 @@ func TestCoreViewEventMasksUniqueBits(t *testing.T) {
 
 	// Scan core/*.go for EventMask bit operations on driver.Event*.
 	coreFset := gotoken.NewFileSet()
-	corePkgs, err := parser.ParseDir(coreFset, ".", func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
+	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
+	}
+	var coreFiles []*ast.File
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(coreFset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.Name.Name == "core" {
+			coreFiles = append(coreFiles, f)
+		}
 	}
 	subscribed := map[string]bool{}
 	driverEventName := func(expr ast.Expr) (string, bool) {
@@ -72,7 +84,7 @@ func TestCoreViewEventMasksUniqueBits(t *testing.T) {
 		}
 		return sel.Sel.Name, true
 	}
-	for _, f := range corePkgs["core"].Files {
+	for _, f := range coreFiles {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.CallExpr:

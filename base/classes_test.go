@@ -5,7 +5,8 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
-	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,16 +32,30 @@ func TestEveryPartStyleHasAClass(t *testing.T) {
 			name = "base"
 		}
 		fset := token.NewFileSet()
-		pkgs, err := parser.ParseDir(fset, dir, func(fi fs.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
+		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)
 		}
-		checkClasses(t, pkgs[name])
+		var files []*ast.File
+		for _, entry := range entries {
+			fname := entry.Name()
+			if entry.IsDir() || !strings.HasSuffix(fname, ".go") || strings.HasSuffix(fname, "_test.go") {
+				continue
+			}
+			f, err := parser.ParseFile(fset, filepath.Join(dir, fname), nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Name.Name == name {
+				files = append(files, f)
+			}
+		}
+		checkClasses(t, name, files)
 	}
 }
 
-func checkClasses(t *testing.T, pkg *ast.Package) {
-	for _, f := range pkg.Files {
+func checkClasses(t *testing.T, pkgName string, files []*ast.File) {
+	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			spec, ok := n.(*ast.TypeSpec)
 			if !ok || !spec.Name.IsExported() {
@@ -67,7 +82,7 @@ func checkClasses(t *testing.T, pkg *ast.Package) {
 					continue
 				}
 				if got, ok := fields[class]; !ok || got != want {
-					t.Errorf("%s.%s.%s is a %s without %s %s beside it", pkg.Name, spec.Name.Name, name, typ, class, want)
+					t.Errorf("%s.%s.%s is a %s without %s %s beside it", pkgName, spec.Name.Name, name, typ, class, want)
 				}
 			}
 			return true

@@ -173,14 +173,6 @@ const (
 	finalIgnoresParentHeight
 )
 
-func (c *cache) finalKey() cacheKey {
-	return cacheKey{
-		kdAvailableSpace:           c.finalKdAvailable,
-		parentSize:                 c.finalParentSize,
-		knownDimensionsAreDefinite: c.finalDefinite,
-	}
-}
-
 func (c *cache) setFinalKey(k cacheKey) {
 	c.finalKdAvailable = k.kdAvailableSpace
 	c.finalParentSize = k.parentSize
@@ -300,18 +292,5 @@ func (c *cache) clear() bool {
 	c.recentlyUsed = 0
 	c.next = 0
 	c.filled = false
-	return true
-}
-
-// isEmpty reports whether the cache holds no results.
-func (c *cache) isEmpty() bool {
-	if c.finalFlags&finalPresent != 0 {
-		return false
-	}
-	for i := range c.measure {
-		if c.measure[i].valid {
-			return false
-		}
-	}
 	return true
 }

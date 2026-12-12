@@ -70,17 +70,12 @@ var (
 // IsAuto reports whether l is auto or unset.
 func (l Length) IsAuto() bool { return l.Unit <= UnitAuto }
 
-func (l Length) isLength() bool  { return l.Unit == UnitPx }
-func (l Length) isPercent() bool { return l.Unit == UnitPercent }
 func (l Length) isFr() bool      { return l.Unit == UnitFr }
 func (l Length) isContent() bool { return l.Unit == UnitContent }
 func (l Length) isStretch() bool { return l.Unit == UnitStretch }
 
 func (l Length) isMinContent() bool { return l.Unit == UnitMinContent }
 func (l Length) isMaxContent() bool { return l.Unit == UnitMaxContent }
-
-// isZero reports whether l is exactly 0px.
-func (l Length) isZero() bool { return l.Unit == UnitPx && l.Value == 0 }
 
 // isLengthOrPercentage reports whether l is a px length or a percentage.
 func (l Length) isLengthOrPercentage() bool { return l.Unit == UnitPx || l.Unit == UnitPercent }
@@ -180,22 +175,6 @@ func (l Length) definiteLimit(parentSize Opt) Opt {
 	return l.definiteValue(parentSize)
 }
 
-// resolvedPercentageSize resolves a percentage against a known basis.
-func (l Length) resolvedPercentageSize(parentSize float32) Opt {
-	if l.Unit == UnitPercent {
-		return Some(l.Value * parentSize)
-	}
-	return None
-}
-
-// intoOption is Dimension::into_option: a px length, or absent.
-func (l Length) intoOption() Opt {
-	if l.Unit == UnitPx {
-		return Some(l.Value)
-	}
-	return None
-}
-
 func sizeMaybeResolve(s Size[Length], basis Size[Opt]) Size[Opt] {
 	return Size[Opt]{s.Width.maybeResolve(basis.Width), s.Height.maybeResolve(basis.Height)}
 }
@@ -212,26 +191,6 @@ func rectResolveOrZero(r Rect[Length], basis Opt) Rect[float32] {
 		Right:  r.Right.resolveOrZero(basis),
 		Top:    r.Top.resolveOrZero(basis),
 		Bottom: r.Bottom.resolveOrZero(basis),
-	}
-}
-
-// rectResolveOrZeroSize resolves the horizontal sides against the width and
-// the vertical ones against the height.
-func rectResolveOrZeroSize(r Rect[Length], basis Size[Opt]) Rect[float32] {
-	return Rect[float32]{
-		Left:   r.Left.resolveOrZero(basis.Width),
-		Right:  r.Right.resolveOrZero(basis.Width),
-		Top:    r.Top.resolveOrZero(basis.Height),
-		Bottom: r.Bottom.resolveOrZero(basis.Height),
-	}
-}
-
-func rectMaybeResolve(r Rect[Length], basis Opt) Rect[Opt] {
-	return Rect[Opt]{
-		Left:   r.Left.maybeResolve(basis),
-		Right:  r.Right.maybeResolve(basis),
-		Top:    r.Top.maybeResolve(basis),
-		Bottom: r.Bottom.maybeResolve(basis),
 	}
 }
 
@@ -265,14 +224,6 @@ var (
 	MaxContentSpace = AvailableSpace{Kind: SpaceMaxContent}
 )
 
-// spaceFromOpt is AvailableSpace::from(Option<f32>): absent is max-content.
-func spaceFromOpt(o Opt) AvailableSpace {
-	if o.Valid {
-		return Definite(o.Value)
-	}
-	return MaxContentSpace
-}
-
 func (a AvailableSpace) isDefinite() bool { return a.Kind == SpaceDefinite }
 
 func (a AvailableSpace) isMinContent() bool { return a.Kind == SpaceMinContent }
@@ -285,21 +236,6 @@ func (a AvailableSpace) intoOption() Opt {
 		return Some(a.Value)
 	}
 	return None
-}
-
-func (a AvailableSpace) unwrapOr(d float32) float32 {
-	if a.Kind == SpaceDefinite {
-		return a.Value
-	}
-	return d
-}
-
-// or returns a if it is definite and d otherwise.
-func (a AvailableSpace) or(d AvailableSpace) AvailableSpace {
-	if a.Kind == SpaceDefinite {
-		return a
-	}
-	return d
 }
 
 // maybeSet replaces a with a definite v when v is present.
@@ -322,43 +258,11 @@ func (a AvailableSpace) computeFreeSpace(used float32) float32 {
 	return a.Value - used
 }
 
-func (a AvailableSpace) isRoughlyEqual(b AvailableSpace) bool {
-	if a.Kind != b.Kind {
-		return false
-	}
-	if a.Kind == SpaceDefinite {
-		return abs32(a.Value-b.Value) < epsilon32
-	}
-	return true
-}
-
-// Maybe-math with a float operand applies to definite space only; min with a
-// size turns a sizing constraint into that definite size.
-
-func (a AvailableSpace) minF(v float32) AvailableSpace {
-	if a.Kind == SpaceDefinite {
-		return Definite(fmin(a.Value, v))
-	}
-	return Definite(v)
-}
+// Maybe-math with a float operand applies to definite space only.
 
 func (a AvailableSpace) maxF(v float32) AvailableSpace {
 	if a.Kind == SpaceDefinite {
 		return Definite(fmax(a.Value, v))
-	}
-	return a
-}
-
-func (a AvailableSpace) clampF(lo, hi float32) AvailableSpace {
-	if a.Kind == SpaceDefinite {
-		return Definite(fmax(fmin(a.Value, hi), lo))
-	}
-	return a
-}
-
-func (a AvailableSpace) addF(v float32) AvailableSpace {
-	if a.Kind == SpaceDefinite {
-		return Definite(a.Value + v)
 	}
 	return a
 }
@@ -370,39 +274,11 @@ func (a AvailableSpace) subF(v float32) AvailableSpace {
 	return a
 }
 
-func (a AvailableSpace) minOpt(v Opt) AvailableSpace {
-	if !v.Valid {
-		return a
-	}
-	return a.minF(v.Value)
-}
-
-func (a AvailableSpace) maxOpt(v Opt) AvailableSpace {
-	if !v.Valid {
-		return a
-	}
-	return a.maxF(v.Value)
-}
-
 func (a AvailableSpace) clampOpt(lo, hi Opt) AvailableSpace {
 	if a.Kind != SpaceDefinite {
 		return a
 	}
 	return Definite(fclamp(a.Value, lo, hi))
-}
-
-func (a AvailableSpace) addOpt(v Opt) AvailableSpace {
-	if !v.Valid {
-		return a
-	}
-	return a.addF(v.Value)
-}
-
-func (a AvailableSpace) subOpt(v Opt) AvailableSpace {
-	if !v.Valid {
-		return a
-	}
-	return a.subF(v.Value)
 }
 
 func spacesOpts(s Size[AvailableSpace]) Size[Opt] {
@@ -419,10 +295,6 @@ func spacesSubF(s Size[AvailableSpace], v Size[float32]) Size[AvailableSpace] {
 
 func spacesMaxF(s Size[AvailableSpace], v Size[float32]) Size[AvailableSpace] {
 	return Size[AvailableSpace]{s.Width.maxF(v.Width), s.Height.maxF(v.Height)}
-}
-
-func spacesMinOpt(s Size[AvailableSpace], v Size[Opt]) Size[AvailableSpace] {
-	return Size[AvailableSpace]{s.Width.minOpt(v.Width), s.Height.minOpt(v.Height)}
 }
 
 func spacesClampOpt(s Size[AvailableSpace], lo, hi Size[Opt]) Size[AvailableSpace] {

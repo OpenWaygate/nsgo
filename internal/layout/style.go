@@ -281,10 +281,6 @@ func alignOf(k AlignKeyword) Align { return Align{Keyword: k} }
 
 func (a Align) isSafe() bool { return a.Safety == Safe }
 
-func (a Align) isStretchOrNormal() bool {
-	return a.Keyword == AlignStretch || a.Keyword == AlignNormal
-}
-
 // resolveSelfRelative turns self-start and self-end into start or end: an
 // item whose direction differs from its container's flips them on the
 // inline axis.
@@ -330,8 +326,6 @@ const (
 )
 
 func contentOf(k ContentKeyword) AlignContent { return AlignContent{Keyword: k} }
-
-func (a AlignContent) isSafe() bool { return a.Safety == Safe }
 
 // reversed swaps start and end keywords, as for a reversed axis.
 func (k ContentKeyword) reversed() ContentKeyword {
@@ -469,23 +463,9 @@ func (s *Style) gridTemplateTracks(axis AbsoluteAxis) []GridTemplateComponent {
 	return s.GridTemplateRows
 }
 
-func (s *Style) gridTemplateLineNames(axis AbsoluteAxis) [][]string {
-	if axis == Horizontal {
-		return s.GridTemplateColumnNames
-	}
-	return s.GridTemplateRowNames
-}
-
 func (s *Style) gridAutoTracks(axis AbsoluteAxis) []TrackSizing {
 	if axis == Horizontal {
 		return s.GridAutoColumns
 	}
 	return s.GridAutoRows
-}
-
-func (s *Style) gridPlacement(axis AbsoluteAxis) Line[GridPlacement] {
-	if axis == Horizontal {
-		return s.GridColumn
-	}
-	return s.GridRow
 }

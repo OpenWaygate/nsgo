@@ -1576,20 +1576,6 @@ func moneyKey(m playMoney) string {
 	return fmt.Sprintf("%s:%s.%09d", n.CurrencyCode, n.Units, n.Nanos)
 }
 
-func playMoneyEqual(a, b playMoney) bool {
-	return normalizePlayMoney(a) == normalizePlayMoney(b)
-}
-
-func playMoneyPtrEqual(a, b *playMoney) bool {
-	if a == nil && b == nil {
-		return true
-	}
-	if a == nil || b == nil {
-		return false
-	}
-	return playMoneyEqual(*a, *b)
-}
-
 // playPriceConverter caches convertRegionPrices responses within a single sync run.
 type playPriceConverter struct {
 	client *googlePlayClient

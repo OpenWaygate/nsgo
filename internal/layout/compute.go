@@ -358,14 +358,6 @@ func pixel(v float32, ratio float64) float64 {
 	return math.Floor(math.Round(p*64)/64 + 0.5)
 }
 
-// span is the distance in points from from to to, each rounded to a
-// device pixel, computed from the whole pixels between them: the same
-// pixels give the same float32 wherever they are, so a frame that stays
-// on its pixels compares equal as a scroll moves the edges.
-func span(from, to float32, ratio float64) float32 {
-	return float32((pixel(to, ratio) - pixel(from, ratio)) / ratio)
-}
-
 // sameSnap reports whether children carried from a and from b snap to
 // the same pixels relative to them: a and b are equal, or a whole number
 // of device pixels apart, as a box scrolled by whole pixels is

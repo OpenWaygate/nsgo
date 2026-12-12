@@ -357,15 +357,6 @@ func (r *appStoreProductsSyncReport) record(action, resource, summary string) {
 	})
 }
 
-func (r *appStoreProductsSyncReport) hasMutations() bool {
-	for _, c := range r.Changes {
-		if c.Action == "create" || c.Action == "update" {
-			return true
-		}
-	}
-	return false
-}
-
 // resolveProductsFilePath finds products.yaml from -products or the store listings directory.
 func resolveProductsFilePath(explicitPath, listingsDir string, p *project) (string, bool, error) {
 	if strings.TrimSpace(explicitPath) != "" {
@@ -1682,14 +1673,6 @@ func stringLiteral(expr ast.Expr) (string, bool) {
 type ascRelID struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
-}
-
-type ascRelSingle struct {
-	Data *ascRelID `json:"data"`
-}
-
-type ascRelMany struct {
-	Data []ascRelID `json:"data"`
 }
 
 type ascRichResource struct {

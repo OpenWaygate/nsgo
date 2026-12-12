@@ -323,9 +323,9 @@ func (m collapsibleMarginSet) collapseWithSet(o collapsibleMarginSet) collapsibl
 
 func (m collapsibleMarginSet) resolve() float32 { return m.positive + m.negative }
 
-// baselines are a box's first and last baselines.
+// baselines holds a box's first baseline.
 type baselines struct {
-	first, last Opt
+	first Opt
 }
 
 // layoutOutput is Taffy's LayoutOutput: what a child reports to its parent.

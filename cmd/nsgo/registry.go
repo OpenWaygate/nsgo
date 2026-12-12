@@ -79,24 +79,6 @@ func (idx *registryIndex) lookup(name string) (registryItem, bool) {
 	return registryItem{}, false
 }
 
-// list returns the items whose name, description, or tags contain every word, case-insensitively.
-func (idx *registryIndex) list(words []string) []registryItem {
-	if idx == nil || len(idx.Items) == 0 {
-		return nil
-	}
-	needles := make([]string, len(words))
-	for i, w := range words {
-		needles[i] = strings.ToLower(w)
-	}
-	var matched []registryItem
-	for _, item := range idx.Items {
-		if item.matchesWords(item.Name, needles) {
-			matched = append(matched, item)
-		}
-	}
-	return matched
-}
-
 func (item registryItem) matchesWords(displayName string, needles []string) bool {
 	if len(needles) == 0 {
 		return true
@@ -119,26 +101,6 @@ func (item registryItem) matchesWords(displayName string, needles []string) bool
 		}
 	}
 	return true
-}
-
-// listRegistryItems writes the matching items' names, kinds, modules, and descriptions to out.
-func listRegistryItems(idx *registryIndex, words []string, out io.Writer) error {
-	items := idx.list(words)
-	if len(items) == 0 {
-		return nil
-	}
-	var nameWidth, kindWidth, modWidth int
-	for _, item := range items {
-		nameWidth = max(nameWidth, len(item.Name))
-		kindWidth = max(kindWidth, len(item.kind()))
-		modWidth = max(modWidth, len(item.Module))
-	}
-	var b bytes.Buffer
-	for _, item := range items {
-		fmt.Fprintf(&b, "%-*s  %-*s  %-*s  %s\n", nameWidth, item.Name, kindWidth, item.kind(), modWidth, item.Module, item.Description)
-	}
-	_, err := out.Write(b.Bytes())
-	return err
 }
 
 // parseRegistryIndex parses and validates a version 1 YAML registry index.

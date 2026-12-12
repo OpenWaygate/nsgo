@@ -314,19 +314,17 @@ func validateRateThreshold(label string, v *float64) error {
 }
 
 type vitalsResolvedProject struct {
-	pkg          string
-	bundleID     string
-	appID        string
-	track        string
-	platform     string
-	version      string
-	hasProject   bool
-	storeVitals  bool
-	crashRate    *float64
-	anrRate      *float64
-	maxCrashes   *int
-	maxRegress   *int
-	playListings bool
+	pkg        string
+	bundleID   string
+	appID      string
+	track      string
+	platform   string
+	version    string
+	hasProject bool
+	crashRate  *float64
+	anrRate    *float64
+	maxCrashes *int
+	maxRegress *int
 }
 
 func resolveVitalsProject(o *vitalsOptions, path string) (vitalsResolvedProject, error) {

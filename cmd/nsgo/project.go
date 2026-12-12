@@ -17,7 +17,6 @@ import (
 
 // Type aliases for nsgo.yaml's nested config types, which live in package project.
 type (
-	widget           = projectcfg.Widget
 	licensePolicy    = projectcfg.LicensePolicy
 	licenseNotice    = projectcfg.LicenseNotice
 	launchScreen     = projectcfg.LaunchScreen
@@ -26,19 +25,14 @@ type (
 	androidIcon      = projectcfg.AndroidIcon
 	androidChannel   = projectcfg.AndroidChannel
 	cloudConfig      = projectcfg.CloudConfig
-	privacySettings  = projectcfg.PrivacySettings
 	fileType         = projectcfg.FileType
 	command          = projectcfg.Command
 	widgetKind       = projectcfg.WidgetKind
 	widgetParameter  = projectcfg.WidgetParameter
 	liveActivities   = projectcfg.LiveActivities
 	appClip          = projectcfg.AppClip
-	storeCompliance  = projectcfg.StoreCompliance
 	linuxDeps        = projectcfg.LinuxDeps
 	updatesConfig    = projectcfg.UpdatesConfig
-	steamConfig      = projectcfg.SteamConfig
-	storeConfig      = projectcfg.StoreConfig
-	itchConfig       = projectcfg.ItchConfig
 	assetPackConfig  = projectcfg.AssetPack
 	signing          = projectcfg.Signing
 	registryConfig   = projectcfg.Registry

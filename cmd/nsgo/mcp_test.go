@@ -306,7 +306,7 @@ func TestMCPAppResourceCatalog(t *testing.T) {
 
 	assertNotFound := func(uri string, err error) {
 		t.Helper()
-		if rpcErr, ok := errors.AsType[*jsonrpc.Error](err); !ok || rpcErr.Code != mcp.CodeResourceNotFound || !strings.Contains(string(rpcErr.Data), uri) {
+		if rpcErr, ok := errors.AsType[*jsonrpc.Error](err); !ok || rpcErr.Code != jsonrpc.CodeInvalidParams || !strings.Contains(string(rpcErr.Data), uri) {
 			t.Fatalf("read %s: got %v, want ResourceNotFoundError(%q)", uri, err, uri)
 		}
 	}
