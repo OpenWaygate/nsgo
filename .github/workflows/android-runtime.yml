@@ -5,6 +5,10 @@ name: Android runtime
 on:
   workflow_dispatch:
 
+concurrency:
+  group: android-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

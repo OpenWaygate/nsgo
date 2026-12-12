@@ -1,8 +1,22 @@
 name: Set up Go
-description: Installs go.mod's Go and restores the module and build caches and the pinned downloads that cache.yml saves on main.
+description: Installs go.mod's Go and restores the module and build caches and, when requested, the pinned downloads that cache.yml saves on main.
 
 # A pull request or merge group can read a cache main saved, but what it saves itself only its own later runs can read. setup-go's own cache saved one per pull request and per runner image that main had none for, and those filled the repository's 10 GB and evicted each other, so the jobs only restore here and cache.yml alone saves, on main.
 # The newest cache for the same go.mod and go.sum comes first; failing that, the newest of any, whose modules and compiled packages still mostly match.
+
+inputs:
+  downloads:
+    description: "Whether to restore ../nsgo-downloads and set NSGO_DOWNLOADS_DIR."
+    required: false
+    default: "false"
+
+outputs:
+  go-cache-hit:
+    description: "Whether the Go cache matched the exact key."
+    value: ${{ steps.go-cache.outputs.cache-hit }}
+  downloads-cache-hit:
+    description: "Whether the pinned downloads cache matched the exact key."
+    value: ${{ steps.downloads-cache.outputs.cache-hit }}
 
 runs:
   using: composite
@@ -18,6 +32,7 @@ runs:
         echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
         echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
     - name: Restore the Go caches
+      id: go-cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -29,6 +44,8 @@ runs:
           go-${{ runner.os }}-${{ runner.arch }}-
     # The release archives nsgo build packages, such as Sparkle, WinSparkle and AppImage's runtime, which nsgo fetch lists. nsgo keeps them in NSGO_DOWNLOADS_DIR and verifies each against its pinned checksum, so a cache for older pins only adds the files that changed. They are the same files on every system, so one cache serves all three.
     - name: Restore the pinned downloads
+      id: downloads-cache
+      if: inputs.downloads == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ../nsgo-downloads
@@ -36,6 +53,7 @@ runs:
         restore-keys: nsgo-downloads-
         enableCrossOsArchive: true
     - name: Point nsgo at the pinned downloads
+      if: inputs.downloads == 'true'
       shell: bash
       # RUNNER_WORKSPACE is the checkout's parent, written as the system's Go reads it, a drive letter on Windows included.
       run: echo "NSGO_DOWNLOADS_DIR=$RUNNER_WORKSPACE/nsgo-downloads" >> "$GITHUB_ENV"

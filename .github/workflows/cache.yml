@@ -21,7 +21,7 @@ on:
 
 concurrency:
   group: cache
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -45,18 +45,42 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check whether today's Go cache already exists
+        id: check-cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEY: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          hit=false
+          while IFS= read -r key; do
+            if [ "$key" = "$KEY" ]; then
+              hit=true
+              break
+            fi
+          done < <(gh cache list --ref refs/heads/main --key "$KEY" --limit 20 --json key --jq '.[].key')
+          echo "hit=$hit" >> "$GITHUB_OUTPUT"
+          if [ "$hit" = true ]; then
+            echo "::notice::Go cache $KEY already exists on main; skipping rebuild."
+          fi
       - name: Set up Go
+        if: steps.check-cache.outputs.hit != 'true'
         uses: ./.github/actions/setup-go
       - name: Name the Go caches
         id: paths
+        if: steps.check-cache.outputs.hit != 'true'
         shell: bash
         run: |
           echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
           echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
       # Vetting the host's packages populates GOMODCACHE and the host GOCACHE (~1 GB) used by test.yml and check.yml without crossing GitHub's 10 GB repository cache limit: warming all 13 cross-target builds here produced an ~8 GB Linux cache alone that evicted the macOS, Windows, apt and downloads caches.
       - name: Vet the host's packages
+        if: steps.check-cache.outputs.hit != 'true'
         run: go tool nsgo check
       - name: Save the Go caches
+        if: steps.check-cache.outputs.hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -64,6 +88,7 @@ jobs:
             ${{ steps.paths.outputs.build }}
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
       - name: Delete main's older Go caches
+        if: steps.check-cache.outputs.hit != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,19 +116,55 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check whether today's Linux caches already exist
+        id: check-cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APT_LIST: ${{ hashFiles('.github/actions/apt/packages.txt') }}
+          DOWNLOADS_KEY: nsgo-downloads-${{ hashFiles('cmd/nsgo/updates.go', 'cmd/nsgo/appimage.go') }}
+        run: |
+          set -euo pipefail
+          has_key() {
+            local target=$1 key
+            while IFS= read -r key; do
+              if [ "$key" = "$target" ]; then
+                return 0
+              fi
+            done < <(gh cache list --ref refs/heads/main --key "$target" --limit 20 --json key --jq '.[].key')
+            return 1
+          }
+          apt_hit=false
+          downloads_hit=false
+          if [ -n "${ImageOS:-}" ] && [ -n "${ImageVersion:-}" ] && has_key "apt-$ImageOS-$APT_LIST-$ImageVersion"; then
+            apt_hit=true
+            echo "::notice::apt cache already exists on main; skipping download."
+          fi
+          if has_key "$DOWNLOADS_KEY"; then
+            downloads_hit=true
+            echo "::notice::Pinned downloads cache $DOWNLOADS_KEY already exists on main; skipping download."
+          fi
+          echo "apt_hit=$apt_hit" >> "$GITHUB_OUTPUT"
+          echo "downloads_hit=$downloads_hit" >> "$GITHUB_OUTPUT"
       - name: Set up Go
+        if: steps.check-cache.outputs.downloads_hit != 'true'
         uses: ./.github/actions/setup-go
+        with:
+          downloads: 'true'
       - name: Download the Linux test packages
         id: apt
+        if: steps.check-cache.outputs.apt_hit != 'true'
         uses: ./.github/actions/apt
         with:
           download-only: true
       - name: Save the Linux test packages
+        if: steps.check-cache.outputs.apt_hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/nsgo-apt
           key: ${{ steps.apt.outputs.key }}
       - name: Download the pinned release archives
+        if: steps.check-cache.outputs.downloads_hit != 'true'
         run: |
           set -euo pipefail
           mkdir -p "$NSGO_DOWNLOADS_DIR"
@@ -114,23 +175,34 @@ jobs:
             fi
           done
       - name: Save the pinned downloads
+        if: steps.check-cache.outputs.downloads_hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ../nsgo-downloads
           key: nsgo-downloads-${{ hashFiles('cmd/nsgo/updates.go', 'cmd/nsgo/appimage.go') }}
           enableCrossOsArchive: true
       - name: Delete main's older package caches
+        if: steps.check-cache.outputs.apt_hit != 'true' || steps.check-cache.outputs.downloads_hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          APT_HIT: ${{ steps.check-cache.outputs.apt_hit }}
+          DOWNLOADS_HIT: ${{ steps.check-cache.outputs.downloads_hit }}
           APT: ${{ steps.apt.outputs.key }}
           DOWNLOADS: nsgo-downloads-${{ hashFiles('cmd/nsgo/updates.go', 'cmd/nsgo/appimage.go') }}
         run: |
           set -euo pipefail
-          for prefix in apt- nsgo-downloads-; do
-            gh cache list --ref refs/heads/main --key "$prefix" --limit 100 --json id,key --jq '.[] | "\(.id) \(.key)"' | while read -r id key; do
-              if [ "$key" != "$APT" ] && [ "$key" != "$DOWNLOADS" ]; then
+          if [ "$APT_HIT" != true ]; then
+            gh cache list --ref refs/heads/main --key "apt-" --limit 100 --json id,key --jq '.[] | "\(.id) \(.key)"' | while read -r id key; do
+              if [ "$key" != "$APT" ]; then
                 gh cache delete "$id"
               fi
             done
-          done
+          fi
+          if [ "$DOWNLOADS_HIT" != true ]; then
+            gh cache list --ref refs/heads/main --key "nsgo-downloads-" --limit 100 --json id,key --jq '.[] | "\(.id) \(.key)"' | while read -r id key; do
+              if [ "$key" != "$DOWNLOADS" ]; then
+                gh cache delete "$id"
+              fi
+            done
+          fi

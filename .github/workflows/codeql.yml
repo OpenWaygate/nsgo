@@ -7,16 +7,17 @@ on:
     branches:
       - main
     paths-ignore:
-      - "**/*.md"
-      - docs/**
+      - "docs/**"
+      - "changelog.d/**"
+      - "**.md"
   schedule:
     - cron: "0 15 * * 1"
   workflow_dispatch:
 
-# A scan of main is the branch's record and finishes.
+# Each scan reads the full checkout at HEAD, so a newer push on main supersedes an older queued or running scan.
 concurrency:
   group: codeql-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -48,8 +49,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The pushed commit and its parent: their difference is what a one-commit push changes.
-          fetch-depth: 2
+          # A multi-commit push starts before HEAD~1, so fetch the commit history without blobs so git diff --name-only between BEFORE and AFTER always resolves.
+          fetch-depth: 0
+          filter: blob:none
       - name: Decide whether the change can affect ${{ matrix.language }}
         id: scope
         env:

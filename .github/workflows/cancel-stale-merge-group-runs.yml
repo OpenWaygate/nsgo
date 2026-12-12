@@ -1,12 +1,10 @@
 name: Cancel stale merge group runs
 
-# Cancels the unfinished runs of merge groups the merge queue has dropped. When a group is invalidated (an entry ahead of it fails or leaves the queue, or a pull request jumps the queue), GitHub builds new groups on fresh gh-readonly-queue branches but leaves the old groups' runs queued or running. Enough of them pile up that new groups' runs sit pending with no jobs until the queue's check timeout nearly expires, so this sweeps them on a schedule and whenever a new group starts.
+# Cancels the unfinished runs of merge groups the merge queue has dropped. When a group is invalidated (an entry ahead of it fails or leaves the queue, or a pull request jumps the queue), GitHub builds new groups on fresh gh-readonly-queue branches but leaves the old groups' runs queued or running. Enough of them pile up that new groups' runs sit pending with no jobs until the queue's check timeout nearly expires, so this sweeps them whenever a new group starts.
 #
 # A run is stale when its head commit is no longer the head commit of any merge queue entry. The live set is read after the runs are listed, so a group created in between is never mistaken for a dropped one, and runs younger than five minutes are left for the next sweep in case the queue's API lags behind its branches. If the merge queue cannot be read, nothing is cancelled. This workflow is not a required check; on merge_group it never cancels its own group's runs.
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
