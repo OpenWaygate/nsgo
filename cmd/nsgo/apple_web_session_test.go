@@ -476,9 +476,9 @@ func TestAppleWebSessionCachePersistenceLockAndDESQuoting(t *testing.T) {
 	}
 
 	// Logout clears cached sessions.
-	removed, err := deleteAppleWebSession(t.Context(), "")
+	removed, err := clearAppleWebSession(t.Context(), "")
 	if err != nil || !removed {
-		t.Fatalf("deleteAppleWebSession = (%v, %v), want (true, nil)", removed, err)
+		t.Fatalf("clearAppleWebSession = (%v, %v), want (true, nil)", removed, err)
 	}
 	if _, err := loadAppleWebSession(t.Context(), "", fake.clientOptions()); !errors.Is(err, errAppleWebSessionMissing) {
 		t.Fatalf("after logout got %v, want errAppleWebSessionMissing", err)

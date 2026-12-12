@@ -950,8 +950,8 @@ func (t *tailwindTheme) variant(v string, c *classCond) (classKey, bool) {
 		return classKey{order: rankGroup, value: int64(b.order), name: name}, true
 	}
 	// Breakpoints: md:, max-md:, min-[600px]:, max-[600px]:.
-	name, max := strings.CutPrefix(v, "max-")
-	if !max {
+	name, isMax := strings.CutPrefix(v, "max-")
+	if !isMax {
 		name = strings.TrimPrefix(v, "min-")
 	}
 	var width Points
@@ -973,13 +973,13 @@ func (t *tailwindTheme) variant(v string, c *classCond) (classKey, bool) {
 		width = t.breakpoints[i].width
 	}
 	thousandths := int64(width * 1000)
-	if max {
+	if isMax {
 		if c.maxWidth == 0 || width < c.maxWidth {
 			c.maxWidth = width
 		}
 		return classKey{order: rankMax, value: named - thousandths}, true
 	}
-	c.minWidth = maxPoints(c.minWidth, width)
+	c.minWidth = max(c.minWidth, width)
 	return classKey{order: rankMin, value: thousandths}, true
 }
 
@@ -996,10 +996,6 @@ func dataVariant(v string) (string, bool) {
 		}
 	}
 	return name, true
-}
-
-func maxPoints(a, b Points) Points {
-	return max(a, b)
 }
 
 // arbitrary returns the value of `[value]`, underscores as spaces.

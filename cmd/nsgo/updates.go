@@ -93,11 +93,6 @@ func (p *project) resolveUpdatesRuntime(ctx context.Context) error {
 	return nil
 }
 
-// checkChannel refuses a channel updates.channel or -channel cannot name.
-func checkChannel(channel string) error {
-	return projectcfg.ValidateChannel(channel)
-}
-
 // channel is the channel the builds are handed out through.
 func (p *project) channel() string {
 	return p.Config.Channel()
@@ -180,7 +175,7 @@ func (p *project) appcastURL(target string) string {
 // channel nsgo knows, the key the direct one signs with, or a feed for it
 // to read.
 func (p *project) checkUpdateFeed(target string) error {
-	if err := checkChannel(p.Updates.Channel); err != nil {
+	if err := projectcfg.ValidateChannel(p.Updates.Channel); err != nil {
 		return err
 	}
 	if err := p.checkRelease(); err != nil {

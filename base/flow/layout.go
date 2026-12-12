@@ -595,7 +595,7 @@ func straighten(vertices []vertex, layers [][]int, chains [][]int, gaps spacing)
 				}
 				n = end - begin
 			}
-			x := clamp(sum/float64(n), lo, hi)
+			x := math.Max(lo, math.Min(sum/float64(n), hi))
 			for k := begin; k < end; k++ {
 				xs[k] = x
 			}

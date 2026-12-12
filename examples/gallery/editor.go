@@ -227,8 +227,6 @@ func (t *pageTimer) cancel() {
 	}
 }
 
-func sameRange(a, b editor.Range) bool { return a == b }
-
 // editorDemo is ui/editor's Editor beside its options: a sample file per
 // language, the find and replace of its Search, the commands of its Ref
 // and what its events report; a context menu of editing commands. On the
@@ -471,7 +469,7 @@ func editorDemo(cx *core.Scope) core.Node {
 	}
 	fixesFor := func(d editor.Diagnostic) []lspAction {
 		for _, p := range problems.GetUntracked() {
-			if p.diagnostic.Message == d.Message && sameRange(p.diagnostic.Range, d.Range) {
+			if p.diagnostic.Message == d.Message && p.diagnostic.Range == d.Range {
 				return p.fixes
 			}
 		}

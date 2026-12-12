@@ -7,8 +7,6 @@ import (
 	"os"
 	"strings"
 	"sync"
-
-	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 // goTags merges GOFLAGS, project tags (including release_tags for the release variant), and the tool's tags.
@@ -170,9 +168,6 @@ func uniqueTags(tags []string) []string {
 	}
 	return out
 }
-
-// validTag reports whether tag is a build tag a //go:build line can name: letters, digits, underscores and dots.
-func validTag(tag string) bool { return projectcfg.ValidTag(tag) }
 
 // targetTags are the tags target's build adds to the app's, as buildHarmony, watchos.go and miniprogram.go pass them: nsgoharmony for harmonyos, nsgowatch for watchos and watchos_simulator, and miniprogramTags for every miniprogram_<platform>.
 func targetTags(target string) []string {

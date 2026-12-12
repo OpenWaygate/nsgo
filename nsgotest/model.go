@@ -674,7 +674,7 @@ func (a *App) apply(b *driver.MountBatch) {
 				}
 			}
 			a.anim.Forget(it.ID)
-			a.deleteGPUView(it.ID)
+			delete(a.gpuViews, it.ID)
 			delete(a.views, it.ID)
 			delete(a.edits, it.ID)
 			delete(a.bound, it.ID)

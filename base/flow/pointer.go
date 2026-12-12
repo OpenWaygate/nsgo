@@ -1,10 +1,6 @@
 package flow
 
-import (
-	"math"
-
-	"github.com/nsgo-dev/nsgo/core"
-)
+import "github.com/nsgo-dev/nsgo/core"
 
 // hit returns the node at a point of the diagram, or -1.
 func (v *view) hit(p core.Point) int {
@@ -59,5 +55,3 @@ func (v *view) reveal(id string, center bool) {
 	}
 	cam.Reveal(b)
 }
-
-func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(v, hi)) }

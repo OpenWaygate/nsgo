@@ -659,9 +659,6 @@ func (d *display) visibleLine(line int) bool {
 	return cr.blockIdx < 0 && cr.relLine == relLine
 }
 
-// rowsOfLines is the rows of lines from to to, sorted.
-func (d *display) rowAt(line int) int { return d.lineRow(line) }
-
 // colAt is the display column at byte b of text: tabs to the next stop,
 // wide characters two columns.
 func colAt(text string, b, tab int) int {
@@ -738,9 +735,4 @@ func (l *language) wordAt(text string, col int) (int, int) {
 		end += n
 	}
 	return start, end
-}
-
-// searchRows is the index of the first row of rows at or after line.
-func searchRows(rows []dispRow, line int) int {
-	return sort.Search(len(rows), func(i int) bool { return rows[i].line >= line })
 }

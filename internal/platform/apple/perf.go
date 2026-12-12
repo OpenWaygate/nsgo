@@ -212,7 +212,3 @@ func dictValue(dictionary uintptr, key string) uintptr {
 	defer Release(k)
 	return cfDictionaryGetValue(dictionary, k)
 }
-
-func hasPrefix(s, prefix string) bool {
-	return strings.HasPrefix(s, prefix)
-}

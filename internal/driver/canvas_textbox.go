@@ -42,13 +42,11 @@ func (d *Drawing) WrapText(text string, width float32, font Font) []TextLine {
 	}
 	lines := slices.Clone(ll.TextLines())
 	for i := range lines {
-		s, e := min(max0(lines[i].Start), len(text)), min(max0(lines[i].End), len(text))
+		s, e := min(max(lines[i].Start, 0), len(text)), min(max(lines[i].End, 0), len(text))
 		lines[i].Text = text[s:max(s, e)]
 	}
 	return lines
 }
-
-func max0(n int) int { return max(n, 0) }
 
 // FillTextBox draws text wrapped at width, as WrapText lays it out, with
 // its first line's top at y and each line aligned between x and x+width by

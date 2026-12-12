@@ -178,7 +178,7 @@ func Sniff(data []byte) Format {
 		return WebP
 	case driver.IsKTX2(data):
 		return KTX2
-	case sniffSVG(data):
+	case svgdecode.Sniff(data):
 		return SVG
 	}
 	return Unknown

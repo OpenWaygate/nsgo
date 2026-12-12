@@ -1238,7 +1238,7 @@ func (s *surface) buildEnvironment(lazy bool) driver.Environment {
 		Locale:                    locale,
 		LocaleSettings:            apple.LocaleSettings(),
 		OS:                        driver.OSIOS,
-		OSVersion:                 osVersion(),
+		OSVersion:                 apple.OSVersion(),
 		Idiom:                     idiom,
 		Gamepads:                  true,
 		CanRenderDrawings:         true,

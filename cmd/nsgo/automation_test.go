@@ -770,13 +770,13 @@ func TestCheckDevAutomation(t *testing.T) {
 		{"native", "darwin", true, "-release"},
 		{"native", "windows", true, "-release"},
 	} {
-		err := checkDevAutomation(tc.target, tc.goos, tc.release)
+		err := automationTargetError(tc.target, tc.goos, tc.release)
 		if tc.want == "" {
 			if err != nil {
-				t.Errorf("checkDevAutomation(%q, %q, %v) = %v, want nil", tc.target, tc.goos, tc.release, err)
+				t.Errorf("automationTargetError(%q, %q, %v) = %v, want nil", tc.target, tc.goos, tc.release, err)
 			}
 		} else if err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("checkDevAutomation(%q, %q, %v) = %v, want %q", tc.target, tc.goos, tc.release, err, tc.want)
+			t.Errorf("automationTargetError(%q, %q, %v) = %v, want %q", tc.target, tc.goos, tc.release, err, tc.want)
 		}
 	}
 }

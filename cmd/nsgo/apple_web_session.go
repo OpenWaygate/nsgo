@@ -1886,12 +1886,6 @@ func clearAppleWebSession(ctx context.Context, appleID string) (bool, error) {
 	return removed, err
 }
 
-// deleteAppleWebSession removes the cached session for appleID, or all cached
-// sessions when appleID is empty.
-func deleteAppleWebSession(ctx context.Context, appleID string) (bool, error) {
-	return clearAppleWebSession(ctx, appleID)
-}
-
 // --- Shared Iris & Developer Portal client ---
 
 type appleWebClient struct {

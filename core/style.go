@@ -527,8 +527,7 @@ const (
 	RowReverse
 )
 
-func (d FlexDirection) row() bool     { return d == Row || d == RowReverse }
-func (d FlexDirection) reverse() bool { return d == ColumnReverse || d == RowReverse }
+func (d FlexDirection) row() bool { return d == Row || d == RowReverse }
 
 // FlexWrap says whether children wrap onto more lines.
 type FlexWrap uint8

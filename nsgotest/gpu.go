@@ -172,10 +172,6 @@ func (a *App) resizeGPUView(v *View) {
 	}
 }
 
-func (a *App) deleteGPUView(id driver.NodeID) {
-	delete(a.gpuViews, id)
-}
-
 func (a *App) submitGPU(frame driver.GPUFrame) {
 	owner := a
 	if a.owner != nil {
