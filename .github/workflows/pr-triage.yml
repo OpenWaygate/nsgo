@@ -1,10 +1,10 @@
 name: Pull request triage
 
-# Path labels, a Conventional Commit title check, a size label, a local CI label and a warning about the Android runtime's binaries for every pull request, forks included, in a single job, so each push or edit takes one runner.
+# Path labels, a Conventional Commit title check, a size label, a local CI label and a warning about the Android runtime's binaries for every pull request, forks included, in two jobs, so each push or edit takes few of the runners the organization's repositories share.
 #
-# pull_request_target runs with a write token so that fork pull requests can be labelled, and in exchange it must never check out or run the pull request's code. No step here checks anything out: the labeler reads .github/labeler.yml from the base branch through the API, the title reaches its script only through the environment, never through ${{ }} interpolation, and the local CI step reads the body and the binaries step the changed files through the API.
+# pull_request_target runs with a write token so that fork pull requests can be labelled, and in exchange it must never check out or run the pull request's code. No job here checks anything out: the labeler reads .github/labeler.yml from the base branch through the API, the title reaches its script only through the environment, never through ${{ }} interpolation, and the local CI step reads the body and the binaries step the changed files through the API.
 #
-# The title check is a required status check, so this job keeps its name and also reports on the merge queue's merge_group event. A merge group has no pull request title to read; the title was already checked on the pull request, and editing it there re-runs the check, so the job passes without doing anything there. On edited events, steps skip work whose inputs cannot have changed (paths, size and Android binaries when the base branch did not change; local CI when the body did not change), while the title check runs on every pull_request_target event so the required status check never passes on an invalid title.
+# The title check is a required status check, so it also has to report on the merge queue's merge_group event. A merge group has no pull request title to read; the title was already checked on the pull request, and editing it there re-runs the check, so the job passes without doing anything there, and the labels job does not run at all.
 
 on:
   pull_request_target:
@@ -24,26 +24,21 @@ permissions:
   pull-requests: write
 
 jobs:
-  # The labeler runs first so later steps can add and update labels on top of it, all inside the required Conventional title job.
-  title:
-    name: Conventional title
+  # The labeler writes the whole label set, so the steps that add a label run after it, and the title job after this one.
+  labels:
+    name: Labels
+    # A merge group has no body or head of its own: the labels were set when the pull request was reviewed.
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # The job itself runs on merge_group so the required check reports success there.
-      - name: Pass in the merge queue
-        if: github.event_name == 'merge_group'
-        run: echo "The title was checked on the pull request."
-
       - name: Label the paths
-        if: github.event_name == 'pull_request_target' && (github.event.action != 'edited' || github.event.changes.base != null)
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           # Keep labels a maintainer added by hand; "documentation" in particular may come from a docs: title too.
           sync-labels: false
 
       - name: Label the size
-        if: github.event_name == 'pull_request_target' && (github.event.action != 'edited' || github.event.changes.base != null)
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -71,7 +66,7 @@ jobs:
             }
       - name: Label the local CI declaration
         # Bots such as Dependabot do not fill the template, so they get no label and no comment.
-        if: github.event_name == 'pull_request_target' && github.event.pull_request.user.type != 'Bot' && (github.event.action != 'edited' || github.event.changes.body != null)
+        if: github.event.pull_request.user.type != 'Bot'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -210,7 +205,7 @@ jobs:
             }
       - name: Warn about the Android runtime's binaries
         # classes.dex and classes.jar, rebuilt from main, are committed only in a release's chore/release-X.Y.Z pull request, which tools/changelog release fills, or a bot/android-runtime one; one from anywhere else makes every other Android pull request conflict, as Git cannot merge binaries.
-        if: ${{ github.event_name == 'pull_request_target' && (github.event.action != 'edited' || github.event.changes.base != null) && !(github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'bot/android-runtime' || startsWith(github.head_ref, 'chore/release-'))) }}
+        if: ${{ !(github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'bot/android-runtime' || startsWith(github.head_ref, 'chore/release-'))) }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -224,8 +219,18 @@ jobs:
               core.warning(`This pull request changes ${changed.join(' and ')}, which a release's changelog pull request or a bot/android-runtime one rebuilds after merge. Drop them with: git checkout origin/main -- ${changed.join(' ')}`);
             }
 
-      - name: Check Conventional title
-        if: github.event_name == 'pull_request_target'
+  title:
+    name: Conventional title
+    needs: labels
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The job itself runs on merge_group so the required check reports success there.
+      - name: Pass in the merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "The title was checked on the pull request."
+      - if: github.event_name == 'pull_request_target'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TITLE: ${{ github.event.pull_request.title }}

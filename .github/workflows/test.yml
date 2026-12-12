@@ -32,10 +32,9 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     uses: ./.github/workflows/changes.yml
 
-  # The required check test: the whole suite and the native GTK, WebKit, GStreamer, Wayland and D-Bus tests, one runner for all of them. Docs-only pull requests skip the native dependencies and run only the documentation, skills and changelog checks.
+  # The required check test: the whole suite and the native GTK, WebKit, GStreamer, Wayland and D-Bus tests, one runner for all of them.
   test:
-    needs: changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     # NSGO_TEST_RUNNER=cirun-linux moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, outside the organization's 20 shared runners; the run ID suffix ties each VM to its job.
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     timeout-minutes: 90
@@ -47,23 +46,15 @@ jobs:
       - name: Set up Go
         uses: ./.github/actions/setup-go
         with:
-          downloads: ${{ needs.changes.outputs.code != 'false' && 'true' || 'false' }}
-      - name: Test documentation, skills and changelog fragments
-        if: needs.changes.outputs.code == 'false'
-        run: |
-          go tool nsgo test -run '^(TestSkills|TestSkillsReportsMissingIdentifier|TestGoVersions|TestSupportTiersManifest|TestLayering|TestDriverHooks)$' ./internal/moduletest
-          go tool nsgo test -run '^TestRepositoryFragments$' ./tools/changelog
+          downloads: 'true'
       - name: Set up Java for Android runtime tests
-        if: needs.changes.outputs.code != 'false'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
       - name: Install native test dependencies
-        if: needs.changes.outputs.code != 'false'
         uses: ./.github/actions/apt
       - name: Describe the machine
-        if: needs.changes.outputs.code != 'false'
         # Crashes that land only on some runners (#2818) can then be matched to an image, a kernel or a library version.
         env:
           RUNNER: ${{ runner.name }}
@@ -74,7 +65,6 @@ jobs:
           echo "cpus: $(nproc)"
           dpkg-query -W -f '${Package} ${Version}\n' 'libgtk-4-1' 'libc6' 'libglib2.0-0*'
       - name: Allow WebKit's sandbox on the runner
-        if: needs.changes.outputs.code != 'false'
         run: |
           # Ubuntu restricts unprivileged user namespaces. Grant bubblewrap that permission so WebKit can keep its sandbox enabled.
           sudo tee /etc/apparmor.d/nsgo-ci-bwrap > /dev/null <<'PROFILE'
@@ -87,7 +77,6 @@ jobs:
           sudo apparmor_parser --replace /etc/apparmor.d/nsgo-ci-bwrap
           bwrap --unshare-user --unshare-net --ro-bind / / /usr/bin/true
       - name: Test native Sushi file previews
-        if: needs.changes.outputs.code != 'false'
         env:
           SUSHI_PERSIST: '1'
           NSGO_TEST_SUSHI: '1'
@@ -95,13 +84,11 @@ jobs:
           GSK_RENDERER: cairo
         run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^TestQuickLookWithSushi$' ./internal/platform/linux -- -count=1 -timeout=90s
       - name: Start a virtual audio output
-        if: needs.changes.outputs.code != 'false'
         run: |
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=nsgo_test
           pactl set-default-sink nsgo_test
       - name: Test native window limits and titlebar buttons
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           NSGO_REQUIRE_WINDOW_MANAGER: "1"
@@ -115,34 +102,28 @@ jobs:
             go tool nsgo test -run "^TestWindowConstraints" -timeout 2m ./internal/platform/linux
           SCRIPT
       - name: Test HarmonyOS Wasm backend under Node.js
-        if: needs.changes.outputs.code != 'false'
         # The gallery's TestHarmonyOSPages needs an ArkUI emulator connected through hdc, which this runner does not have.
         # nsgo test runs a js/wasm test binary through nsgo __wasmexec, which keeps the process within Go's environment size limit.
         run: go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/harmonyos -- -count=1
       - name: Test mini program and mini game Wasm backends under Node.js
-        if: needs.changes.outputs.code != 'false'
         run: |
           go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/canvas2d -- -count=1
           go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -count=1
           go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -tags=nsgominigame -count=1
       - name: Test package miniprogram in mini program and mini game builds under Node.js
-        if: needs.changes.outputs.code != 'false'
         # Current's Kind and Platform come from the build's tags and nsgoMP.host, which only these tag sets compile.
         run: |
           go tool nsgo test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram -count=1
           go tool nsgo test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram,nsgominigame -count=1
       - name: Test headless testhost packages
-        if: needs.changes.outputs.code != 'false'
         # Go's ./... wildcard skips testdata directories, so run the six headless testhost packages in one invocation.
         run: go tool nsgo test ./internal/testhost/testdata/press ./internal/testhost/testdata/keys ./internal/testhost/testdata/pick ./internal/testhost/testdata/permissions ./internal/testhost/testdata/network ./internal/testhost/testdata/audiooutput
       - name: Test native press routing, modifiers and visible labels
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/press
       - name: Test native local service discovery
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -154,14 +135,12 @@ jobs:
           sudo avahi-daemon --check || sudo avahi-daemon --daemonize --no-rlimits
           xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/discovery
       - name: Test native editing keys and bindings
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           NSGO_TEST_XKB_LAYOUTS: '1'
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/keys
       - name: Test native window state and non-activating panels
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -173,13 +152,11 @@ jobs:
           go tool nsgo test -target linux -timeout 2m ./internal/testhost/testdata/windowstate
           SH
       - name: Test context menus shown by panels
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/popup
       - name: Test native web sources and restricted history
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -187,32 +164,27 @@ jobs:
           xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/websource
           xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/webhistory
       - name: Test native raised sound limits
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/soundlimits
       - name: Test native photo pick answers
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/pick
       - name: Test permission answers on a target
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/permissions
       - name: Test native audio playback controls
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           PULSE_SINK: nsgo_test
         run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/audio
       - name: Test Linux audio output
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -220,7 +192,7 @@ jobs:
         run: xvfb-run -a go tool nsgo test ./internal/platform/linux -run '^TestLinuxAudio' -- -count=1
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.
-        if: github.event_name != 'pull_request' && needs.changes.outputs.code != 'false'
+        if: github.event_name != 'pull_request'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -228,20 +200,17 @@ jobs:
           NSGO_GALLERY_PERF_SECONDS: '3'
         run: xvfb-run -a go tool nsgo test -target linux -fps -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
       - name: Compare native Cairo atlas pixels and image tint
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux -run '^(TestCanvasAtlas(MatchesDrawImageFrom|Sampling)|TestCanvasImageTint)$' ./internal/testhost/testdata/capture
       - name: Test Linux shader pixel frames
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/shaderpixels
       - name: Test Linux owned-window visibility and minimization
-        if: needs.changes.outputs.code != 'false'
         env:
           NSGO_OWNED_WINDOWS_REQUIRE_WM: '1'
           GDK_BACKEND: x11
@@ -256,14 +225,12 @@ jobs:
           go tool nsgo test -run '^TestOwnedWindowsFollow' ./internal/platform/linux -- -count=1
           SCRIPT
       - name: Test Linux launcher menus, recent files and trays
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GIO_USE_VFS: local
         run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^(TestLauncherQuicklistOverDBus|TestRecentFilesPreserveOtherApplications|TestTrayServesItsItemAndMenuOverDBus|TestTrayDrawsItsView)$' ./internal/platform/linux
       - name: Test X11 frontmost player states
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -289,7 +256,6 @@ jobs:
           SCRIPT
           xvfb-run -a dbus-run-session -- bash "$fixture/check.sh" "$fixture"
       - name: Test Wayland frontmost applications
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: wayland
           GSK_RENDERER: cairo
@@ -328,25 +294,21 @@ jobs:
           SCRIPT
           dbus-run-session -- bash "$XDG_RUNTIME_DIR/check.sh"
       - name: Test Linux display frame timestamps
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/frameclock
       - name: Test Linux DevTools presentation bounds
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./testdata/devtools-geometry
       - name: Test native radio and tab focus
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: xvfb-run -a go tool nsgo test -target linux -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
       - name: Test Linux MCP automation end to end
-        if: needs.changes.outputs.code != 'false'
         env:
           NSGO_AUTOMATION_E2E: '1'
           GDK_BACKEND: x11
@@ -354,12 +316,10 @@ jobs:
           GTK_A11Y: none
         run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^TestLinuxAutomationEndToEnd$' ./cmd/nsgo -- -count=1
       - name: Test terminal cells and input under a PTY
-        if: needs.changes.outputs.code != 'false'
         env:
           TERM: xterm-256color
         run: script -q -e -c 'go tool nsgo test -target tui ./examples/tui' /dev/null
       - name: Test every package
-        if: needs.changes.outputs.code != 'false'
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
@@ -885,13 +845,19 @@ jobs:
       - name: Test native shader pixel frames
         run: go tool nsgo test -target macos -activate ./internal/testhost/testdata/shaderpixels
 
-  # Precompiling the apple test binary once keeps each of the 200 fresh processes fast while preserving process isolation (#801).
+  # The stress loop below starts a fresh process 200 times and takes about 6m41s, while the rest of the apple job takes about 4 minutes beside it.
   apple-stress:
     needs: changes
-    # Never on a pull request: a stress loop on a macOS runner, which the organization's repositories share. Runs in the merge queue, by hand and for a release, and skips a change that cannot affect Apple's targets (changes.yml); a failed changes job runs it.
+    # Never on a pull request: a stress loop on two more macOS runners, which the organization's repositories share. Runs in the merge queue, by hand and for a release, and skips a change that cannot affect Apple's targets (changes.yml); a failed changes job runs it.
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.apple != 'false')) }}
     runs-on: macos-26
     timeout-minutes: 30
+    # The 200 fresh processes are independent, so two runners take 100 each and
+    # the job ends in about half the time; each half still reports its crashes.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -905,11 +871,13 @@ jobs:
       - name: Stress overlapping sound playback in fresh processes
         env:
           GOTRACEBACK: crash
+          HALF: ${{ matrix.half }}
         run: |
-          go test -c -tags nsgocheck -ldflags '-s=false -w=false' -o "$RUNNER_TEMP/apple.test" ./internal/platform/apple
-          cd internal/platform/apple
-          for i in $(seq 1 200); do
-            "$RUNNER_TEMP/apple.test" -test.run '^(TestAuthenticationServicesLoads|TestASoundDecodesOnceAndPlaysOverlapping)$' -test.count=1 -test.timeout=30s || { echo "run $i failed"; exit 1; }
+          first=$(( (HALF - 1) * 100 + 1 ))
+          last=$(( HALF * 100 ))
+          for i in $(seq $first $last); do
+            go tool nsgo test -ldflags '-s=false -w=false' -run '^(TestAuthenticationServicesLoads|TestASoundDecodesOnceAndPlaysOverlapping)$' \
+              ./internal/platform/apple -- -count=1 -timeout=30s || { echo "run $i failed"; exit 1; }
           done
       - name: Print crash reports
         if: failure()
@@ -939,18 +907,6 @@ jobs:
         env:
           NSGO_SIMULATOR_E2E: "1"
         run: |
-          # Overlap cold simulator boot with Go and test-binary compilation before nsgo test calls bootSimulator.
-          iphone=$(xcrun simctl list devices available -j | jq -r '([.devices | to_entries[] | select(.key | contains("iOS"))] | sort_by(.key | split("-") | .[1:] | map(tonumber)) | reverse | map(.value[] | select(.deviceTypeIdentifier | contains("iPhone")))) as $all | (($all | map(select(.state == "Booted")) | first) // ($all | first)) | .udid // empty')
-          if [ -n "$iphone" ]; then
-            xcrun simctl boot "$iphone" >/dev/null 2>&1 &
-            boot_pid=$!
-          fi
-          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
-          go test -c -tags nsgocheck -o "$RUNNER_TEMP/cmd_nsgo.test" ./cmd/nsgo
-          rm -f "$RUNNER_TEMP/nsgo" "$RUNNER_TEMP/cmd_nsgo.test"
-          if [ -n "${boot_pid:-}" ]; then
-            wait "$boot_pid" || true
-          fi
           # Booting a simulator on a hosted runner takes from about three to ten minutes, and the three cases run in one package, so go test's default ten-minute limit can end the last case before it starts.
           go tool nsgo test -run '^(TestSimulatorProcessResults|TestIOSSimulatorDevEndToEnd)$' ./cmd/nsgo -- -timeout=25m
           go tool nsgo test -run '^TestIOSDocumentTypesEndToEnd$' ./cmd/nsgo -- -timeout=15m
@@ -986,16 +942,6 @@ jobs:
         run: |
           # An iPhone shows one scene at a time, so the tests of several run on an iPad: the newest iOS runtime's first.
           ipad=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS"))] | sort_by(.key | split("-") | .[1:] | map(tonumber)) | reverse | map(.value[] | select(.deviceTypeIdentifier | contains("iPad"))) | first | .udid')
-          # Overlap cold iPad simulator boot with building nsgo before nsgo test calls bootSimulator.
-          if [ -n "$ipad" ]; then
-            xcrun simctl boot "$ipad" >/dev/null 2>&1 &
-            boot_pid=$!
-          fi
-          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
-          rm -f "$RUNNER_TEMP/nsgo"
-          if [ -n "${boot_pid:-}" ]; then
-            wait "$boot_pid" || true
-          fi
           # The release run timed out after launch in the first test to open a second scene on a freshly booted iPad (#2431).
           # Budget that cold multi-scene test separately; the other iPad tests still get one minute.
           go tool nsgo test -target ios_simulator -device "$ipad" -timeout 2m -run '^TestScenesShowTreesOfTheirOwn$' ./internal/platform/ios
@@ -1220,8 +1166,6 @@ jobs:
       - name: Test the Windows installer runtime's cleanup
         run: go tool nsgo test -run 'UninstallerCleanup' ./cmd/nsgo/windowsinstaller
       - name: Install CJK IME input profiles
-        # Hosted windows-2025 spends ~31-36m in DISM installing CJK IMEs, whereas cirun-windows pre-bakes them; skip on hosted PRs unless labeled run-ime.
-        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ime') }}
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1261,7 +1205,6 @@ jobs:
             Write-Host "  $($l.LanguageTag): $($l.InputMethodTips -join ', ')"
           }
       - name: Test native Windows CJK IME composition and focus transitions
-        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ime') }}
         env:
           NSGO_REQUIRE_IME: '1'
         run: |

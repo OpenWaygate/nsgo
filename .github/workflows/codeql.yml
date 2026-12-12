@@ -14,10 +14,10 @@ on:
     - cron: "0 15 * * 1"
   workflow_dispatch:
 
-# Each scan reads the full checkout at HEAD, so a newer push on main supersedes an older queued or running scan.
+# A scan of main is the branch's record and finishes.
 concurrency:
   group: codeql-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
