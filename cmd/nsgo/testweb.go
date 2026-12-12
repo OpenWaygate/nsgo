@@ -160,7 +160,9 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 		return nil, nil, err
 	}
 	var bctx struct{ BrowserContextID string }
-	json.Unmarshal(raw, &bctx)
+	if err := json.Unmarshal(raw, &bctx); err != nil {
+		return nil, nil, err
+	}
 	cleanup := sync.OnceFunc(func() {
 		b.mu.Lock()
 		b.on = nil
@@ -173,14 +175,20 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 		return nil, nil, err
 	}
 	var target struct{ TargetID string }
-	json.Unmarshal(raw, &target)
+	if err := json.Unmarshal(raw, &target); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
 	raw, err = b.call("", "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true})
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
 	var attached struct{ SessionID string }
-	json.Unmarshal(raw, &attached)
+	if err := json.Unmarshal(raw, &attached); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
 	session := attached.SessionID
 	page := &webPage{b: b, session: session}
 
@@ -214,7 +222,9 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 			}
 		case "Runtime.bindingCalled":
 			var ev struct{ Name, Payload string }
-			json.Unmarshal(m.Params, &ev)
+			if err := json.Unmarshal(m.Params, &ev); err != nil {
+				return
+			}
 			var op webOp
 			if ev.Name != "nsgoTest" || json.Unmarshal([]byte(ev.Payload), &op) != nil {
 				return
@@ -266,7 +276,9 @@ func formatConsoleEvent(params json.RawMessage) string {
 			Description string
 		}
 	}
-	json.Unmarshal(params, &ev)
+	if err := json.Unmarshal(params, &ev); err != nil {
+		return ""
+	}
 	var parts []string
 	for _, a := range ev.Args {
 		if s, ok := a.Value.(string); ok {
@@ -287,7 +299,9 @@ func formatExceptionEvent(params json.RawMessage) string {
 			Exception struct{ Description string }
 		}
 	}
-	json.Unmarshal(params, &ev)
+	if err := json.Unmarshal(params, &ev); err != nil {
+		return "uncaught: " + err.Error() + "\n"
+	}
 	return "uncaught: " + ev.ExceptionDetails.Text + " " + ev.ExceptionDetails.Exception.Description + "\n"
 }
 
@@ -590,7 +604,9 @@ func (p *webPage) do(op webOp, data *any) error {
 			return err
 		}
 		var shot struct{ Data string }
-		json.Unmarshal(raw, &shot)
+		if err := json.Unmarshal(raw, &shot); err != nil {
+			return err
+		}
 		*data = shot.Data
 		return nil
 	}

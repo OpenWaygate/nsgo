@@ -75,8 +75,9 @@ func TestUndoGroupsTypingAndRestoresSelections(t *testing.T) {
 	}
 	changes, sels, _ = s.buf.takeRedo()
 	s.afterEdit(changes)
-	if s.r().text() != "hello world" {
-		t.Fatalf("redo: %q", s.r().text())
+	s.setSels(sels)
+	if s.r().text() != "hello world" || s.primary().head != (pos{0, 11}) {
+		t.Fatalf("redo: %q at %v", s.r().text(), s.primary().head)
 	}
 }
 

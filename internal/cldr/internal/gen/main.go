@@ -311,15 +311,35 @@ func numberFormats(files map[string][]byte, locales []string, parentOf func(stri
 		decode(files, "cldr-numbers-full/main/"+l+"/numbers.json", &doc)
 		nums := doc["main"][l].Numbers
 		var system, minGroup string
-		json.Unmarshal(nums["defaultNumberingSystem"], &system)
-		json.Unmarshal(nums["minimumGroupingDigits"], &minGroup)
+		if raw := nums["defaultNumberingSystem"]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &system); err != nil {
+				log.Fatalf("%s: defaultNumberingSystem: %v", loc, err)
+			}
+		}
+		if raw := nums["minimumGroupingDigits"]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &minGroup); err != nil {
+				log.Fatalf("%s: minimumGroupingDigits: %v", loc, err)
+			}
+		}
 		var sym map[string]string
-		json.Unmarshal(nums["symbols-numberSystem-"+system], &sym)
+		if raw := nums["symbols-numberSystem-"+system]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &sym); err != nil {
+				log.Fatalf("%s: symbols-numberSystem-%s: %v", loc, system, err)
+			}
+		}
 		var decimal, percent struct {
 			Standard string `json:"standard"`
 		}
-		json.Unmarshal(nums["decimalFormats-numberSystem-"+system], &decimal)
-		json.Unmarshal(nums["percentFormats-numberSystem-"+system], &percent)
+		if raw := nums["decimalFormats-numberSystem-"+system]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &decimal); err != nil {
+				log.Fatalf("%s: decimalFormats-numberSystem-%s: %v", loc, system, err)
+			}
+		}
+		if raw := nums["percentFormats-numberSystem-"+system]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &percent); err != nil {
+				log.Fatalf("%s: percentFormats-numberSystem-%s: %v", loc, system, err)
+			}
+		}
 		if sym == nil || decimal.Standard == "" || percent.Standard == "" {
 			log.Fatalf("%s: no symbols or patterns of %s", loc, system)
 		}
@@ -495,12 +515,18 @@ func entries(files map[string][]byte, loc string, systems map[string]struct {
 		out["D."+style] = g.DateFormats[style]
 		out["T."+style] = g.TimeFormats[style]
 		var glue string
-		json.Unmarshal(g.DateTimeFormats[style], &glue)
+		if raw := g.DateTimeFormats[style]; len(raw) > 0 {
+			if err := json.Unmarshal(raw, &glue); err != nil {
+				log.Fatalf("%s: dateTimeFormats.%s: %v", loc, style, err)
+			}
+		}
 		out["DT."+style] = glue
 	}
 	if raw, ok := g.DateTimeFormats["availableFormats"]; ok {
 		var skel map[string]string
-		json.Unmarshal(raw, &skel)
+		if err := json.Unmarshal(raw, &skel); err != nil {
+			log.Fatalf("%s: availableFormats: %v", loc, err)
+		}
 		for k, v := range skel {
 			if !strings.Contains(k, "-alt-") && !strings.Contains(k, "-count-") {
 				out["S."+k] = v

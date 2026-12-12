@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"io"
 	"math/big"
 	"strings"
 	"unicode/utf16"
@@ -119,7 +120,9 @@ func readJKS(data []byte, password string) ([]keystoreEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		r.Seek(8, 1) // the entry's date
+		if _, err := r.Seek(8, io.SeekCurrent); err != nil { // the entry's date
+			return nil, err
+		}
 		switch tag {
 		case 1:
 			protected, err := blob()

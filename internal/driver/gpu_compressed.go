@@ -3,25 +3,7 @@ package driver
 import (
 	"encoding/binary"
 	"fmt"
-	"math"
 )
-
-var srgbToLinearLUT = func() [256]float32 {
-	var lut [256]float32
-	for i := range lut {
-		c := float64(i) / 255.0
-		if c <= 0.04045 {
-			lut[i] = float32(c / 12.92)
-		} else {
-			lut[i] = float32(math.Pow((c+0.055)/1.055, 2.4))
-		}
-	}
-	return lut
-}()
-
-func srgbByteToLinear(b byte) float32 {
-	return srgbToLinearLUT[b]
-}
 
 // ValidateCompressedTextureUpload validates that a compressed texture upload has block-aligned origin/extent, valid BytesPerRow stride, and sufficient bytes.
 func ValidateCompressedTextureUpload(format GPUTextureFormat, width, height, originX, originY uint32, layout GPUDataLayout, dataLen int) error {

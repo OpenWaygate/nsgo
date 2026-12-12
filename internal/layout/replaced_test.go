@@ -115,7 +115,7 @@ func TestCompressibleReplaced(t *testing.T) {
 // then resolved against its size, whatever the available space.
 func TestGridPercentageRerun(t *testing.T) {
 	for _, available := range []AvailableSpace{MaxContentSpace, Definite(200)} {
-		item := leafWith(Style{}, textContent("HH​HH​HH"))
+		item := leafWith(Style{}, textContent("HH\u200bHH\u200bHH"))
 		root := newNode(Style{
 			Display:             DisplayGrid,
 			GridTemplateColumns: []GridTemplateComponent{{Track: Track(FitContentPercent(0.5))}},
