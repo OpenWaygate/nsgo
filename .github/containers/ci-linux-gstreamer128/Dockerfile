@@ -1,0 +1,41 @@
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+
+ARG GO_VERSION=1.27.5
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update && \
+    apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      git \
+      gstreamer1.0-libav \
+      gstreamer1.0-plugins-bad \
+      gstreamer1.0-plugins-base \
+      gstreamer1.0-plugins-good \
+      gstreamer1.0-pulseaudio \
+      gstreamer1.0-tools \
+      jq \
+      libgtk-4-dev \
+      libgtk-4-media-gstreamer \
+      pulseaudio \
+      pulseaudio-utils \
+      xvfb && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install Go matching go.mod, verified against go.dev's published SHA-256.
+RUN set -eu; \
+    tarball="go${GO_VERSION}.linux-amd64.tar.gz"; \
+    sha256=$(curl -fsSL --retry 3 'https://go.dev/dl/?mode=json&include=all' \
+      | jq -r --arg ver "go${GO_VERSION}" '.[] | select(.version == $ver) | .files[] | select(.os == "linux" and .arch == "amd64") | .sha256' \
+      | head -n 1); \
+    test -n "$sha256"; \
+    curl -fsSL --retry 3 "https://go.dev/dl/${tarball}" -o "/tmp/${tarball}"; \
+    printf '%s  /tmp/%s\n' "$sha256" "$tarball" | sha256sum -c -; \
+    rm -rf /usr/local/go; \
+    tar -C /usr/local -xzf "/tmp/${tarball}"; \
+    rm -f "/tmp/${tarball}"
+
+ENV PATH="/usr/local/go/bin:/usr/local/bin:${PATH}"
+
+RUN gst-inspect-1.0 --version && pactl --version && go version
