@@ -1,3 +1,3 @@
 ### Changed
 
-- Scale `nsgo check` target concurrency (`-jobs 0`) to half the CPUs with `compileWorkers(slots)` per invocation, deduplicate `go fix -diff` across identical `GOOS` and target tags, and cache compiled watchOS host objects under `os.UserCacheDir()/nsgo/watch`.
+- `nsgo check -target` vets up to half the CPUs' worth of targets at once by default, splitting the compile workers among them, skips repeated `go fix` passes over the same files, and caches the compiled watchOS host between builds (#4268 by @OpenWaygate).

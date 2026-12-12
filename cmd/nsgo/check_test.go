@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -456,63 +458,60 @@ func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
 		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
 	})
 
-	type call struct {
-		goos string
-		args string
-	}
 	var mu sync.Mutex
-	var calls []call
+	var calls []string
 	ctx := withProcessRunner(t, func(_ context.Context, cmd processCommand) ([]byte, error) {
 		if cmd.name == "go" && len(cmd.args) == 2 && cmd.args[0] == "env" {
 			return nil, nil
 		}
 		if cmd.name == "go" && len(cmd.args) > 0 && (cmd.args[0] == "vet" || cmd.args[0] == "fix") {
-			goos := ""
-			for _, e := range cmd.env {
-				if v, ok := strings.CutPrefix(e, "GOOS="); ok {
-					goos = v
-				}
-			}
 			mu.Lock()
-			calls = append(calls, call{goos: goos, args: strings.Join(cmd.args, " ")})
+			calls = append(calls, lastEnvValue(cmd.env, "GOOS")+"/"+lastEnvValue(cmd.env, "GOARCH")+" "+strings.Join(cmd.args, " "))
 			mu.Unlock()
 		}
 		return nil, nil
 	})
 
-	targets := "tui_linux_arm64,tui_linux_x64,tui_windows_arm64,tui_windows_x64"
-	if host := hostTargetName(); host != "" {
-		targets += "," + host
+	// macos_universal vets as darwin/arm64, so it shares macos_arm64's go fix pass; each Windows architecture compiles its own files and keeps its own. On an arm64 Mac the host is macos_arm64, whose dev client go fix must still run when macos_universal claims the pass first.
+	names := []string{"macos_universal", "macos_arm64", "windows_arm64", "windows_x64"}
+	want := map[string]int{"darwin/arm64": 1, "windows/arm64": 1, "windows/amd64": 1}
+	host := hostTargetName()
+	if host != "" && !slices.Contains(names, host) {
+		names = append(names, host)
+		env, err := vetEnv(t.Context(), host)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[lastEnvValue(env, "GOOS")+"/"+lastEnvValue(env, "GOARCH")] = 1
 	}
-	if err := checkTargets(ctx, p, targets, 0); err != nil {
-		t.Fatalf("checkTargets: %v", err)
-	}
-
-	var fullFixes, platformFixes, hostDevVets, hostDevFixes int
-	for _, c := range calls {
-		if strings.HasPrefix(c.args, "fix ") {
+	for _, jobs := range []int{1, 0} {
+		mu.Lock()
+		calls = nil
+		mu.Unlock()
+		if err := checkTargets(ctx, p, strings.Join(names, ","), jobs); err != nil {
+			t.Fatalf("-jobs %d: %v", jobs, err)
+		}
+		fullFixes, platformFixes := map[string]int{}, map[string]int{}
+		var hostDevVets, hostDevFixes int
+		for _, c := range calls {
+			platform, args, _ := strings.Cut(c, " ")
 			switch {
-			case strings.HasSuffix(c.args, " ./..."):
-				fullFixes++
-			case strings.HasSuffix(c.args, " ./internal/platform/..."):
-				platformFixes++
-			case strings.Contains(c.args, "-tags nsgodev ") && strings.HasSuffix(c.args, " . ./internal/dev"):
+			case strings.HasPrefix(args, "fix ") && strings.HasSuffix(args, " ./..."):
+				fullFixes[platform]++
+			case strings.HasPrefix(args, "fix ") && strings.HasSuffix(args, " ./internal/platform/..."):
+				platformFixes[platform]++
+			case strings.HasPrefix(args, "fix ") && strings.Contains(args, "-tags nsgodev ") && strings.HasSuffix(args, " . ./internal/dev"):
 				hostDevFixes++
+			case strings.HasPrefix(args, "vet ") && strings.Contains(args, "-tags nsgodev ") && strings.HasSuffix(args, " . ./internal/dev"):
+				hostDevVets++
 			}
 		}
-		if strings.HasPrefix(c.args, "vet ") && strings.Contains(c.args, "-tags nsgodev ") && strings.HasSuffix(c.args, " . ./internal/dev") {
-			hostDevVets++
+		if !maps.Equal(fullFixes, want) || !maps.Equal(platformFixes, want) {
+			t.Errorf("-jobs %d: full fixes %v and platform fixes %v, want %v each\ncalls: %q", jobs, fullFixes, platformFixes, want, calls)
 		}
-	}
-	wantDistinct := 2 // linux+nsgotui, windows+nsgotui
-	if hostTargetName() != "" {
-		wantDistinct++ // host without nsgotui
-	}
-	if fullFixes != wantDistinct || platformFixes != wantDistinct {
-		t.Errorf("got %d full fixes and %d platform fixes, want %d each\ncalls: %+v", fullFixes, platformFixes, wantDistinct, calls)
-	}
-	if hostTargetName() != "" && (hostDevVets != 1 || hostDevFixes != 1) {
-		t.Errorf("host nsgodev vets=%d fixes=%d, want 1 each\ncalls: %+v", hostDevVets, hostDevFixes, calls)
+		if host != "" && (hostDevVets != 1 || hostDevFixes != 1) {
+			t.Errorf("-jobs %d: host nsgodev vets=%d fixes=%d, want 1 each\ncalls: %q", jobs, hostDevVets, hostDevFixes, calls)
+		}
 	}
 }
 

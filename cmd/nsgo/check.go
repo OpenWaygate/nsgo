@@ -79,7 +79,7 @@ func checkHost(ctx context.Context, p *project, jobs int) error {
 			return err
 		}
 	}
-	if err := vetVariants(ctx, p, nil, nil, jobs); err != nil {
+	if err := vetVariants(ctx, p, nil, nil, compileWorkers(1)); err != nil {
 		s.fail()
 		return err
 	}
@@ -142,7 +142,7 @@ func checkHost(ctx context.Context, p *project, jobs int) error {
 func runCheckTasks(ctx context.Context, jobs int, tasks []func(context.Context, int) error) error {
 	if len(tasks) <= 1 || hasCustomRunner(ctx) {
 		for _, fn := range tasks {
-			if err := fn(ctx, jobs); err != nil {
+			if err := fn(ctx, compileWorkers(1)); err != nil {
 				return err
 			}
 		}
@@ -430,17 +430,18 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				}
 				fixMu.Unlock()
 				if runFix {
-					// Guard each distinct GOOS and target-tag set with go fix -diff so modernization regressions fail check without repeating identical full-module passes across architectures or simulator variants.
+					// Guard each distinct GOOS, GOARCH, cgo setting and target-tag set with go fix -diff so modernization regressions fail check without repeating identical full-module passes, as for simulator variants or macos_universal beside macos_arm64.
 					err = goToolWithTags(ctx, p, env, targetTags(name), fixArgs(workerP, "./...")...)
 					if err == nil {
 						err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), fixArgs(workerP, "./internal/platform/...")...)
 					}
-					if err == nil && hostDev {
-						err = goToolWithTags(ctx, p, env, []string{"nsgodev"}, fixArgs(workerP, ".", "./internal/dev")...)
-					}
-					if err != nil {
-						err = fmt.Errorf("go fix: %w", err)
-					}
+				}
+				// The host's dev client is outside the deduplicated pass, so a sibling target with the same key never skips it.
+				if err == nil && hostDev {
+					err = goToolWithTags(ctx, p, env, []string{"nsgodev"}, fixArgs(workerP, ".", "./internal/dev")...)
+				}
+				if err != nil {
+					err = fmt.Errorf("go fix: %w", err)
 				}
 			}
 			if err != nil {
@@ -496,16 +497,9 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 	return errors.Join(failures...)
 }
 
-// fixDedupKey identifies the GOOS and target build tags that determine which Go
-// source files go fix analyzes for a target.
+// fixDedupKey identifies the GOOS, GOARCH, cgo setting and target build tags that determine which Go source files go fix analyzes for a target.
 func fixDedupKey(env, extra []string) string {
-	goos := ""
-	for _, entry := range env {
-		if v, ok := strings.CutPrefix(entry, "GOOS="); ok {
-			goos = v
-		}
-	}
-	return goos + "\x00" + strings.Join(extra, ",")
+	return strings.Join([]string{lastEnvValue(env, "GOOS"), lastEnvValue(env, "GOARCH"), lastEnvValue(env, "CGO_ENABLED"), strings.Join(extra, ",")}, "\x00")
 }
 
 // lockCheck waits until no other nsgo check runs in dir's module, saying once which process it waits for, and returns what ends its own turn. The lock is the operating system's on .nsgo/check.lock at the module's root, so a check that crashed or was killed holds it no longer; the file stays, as removing it would let a check that opened it before take a lock no later one sees.
