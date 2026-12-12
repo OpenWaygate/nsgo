@@ -11,6 +11,7 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"debug/buildinfo"
 	"encoding/hex"
@@ -26,6 +27,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -129,53 +131,97 @@ func build(root, out, version string) error {
 		return err
 	}
 	defer os.RemoveAll(work)
-	var sums strings.Builder
-	for _, t := range targets {
-		bin := filepath.Join(work, t.goos+"_"+t.goarch, t.binary())
-		// -buildvcs=true overrides a GOFLAGS that turns stamping off, since the stamped version is what nsgo version prints. GOWORK=off builds the module as tagged, not with a workspace's replacements.
-		cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=true", "-o", bin, "./cmd/nsgo")
-		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+t.goos, "GOARCH="+t.goarch, "GOWORK=off")
-		cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("building nsgo for %s/%s: %w", t.goos, t.goarch, err)
+
+	type targetResult struct {
+		sumLine string
+		output  []byte
+		err     error
+	}
+	results := make([]targetResult, len(targets))
+	workers := max(1, min(3, runtime.NumCPU()))
+	slots := make(chan struct{}, workers)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var wg sync.WaitGroup
+	for i, t := range targets {
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
 		}
-		exe, err := os.ReadFile(bin)
-		if err != nil {
-			return err
+		if ctx.Err() != nil {
+			break
 		}
-		info, err := buildinfo.ReadFile(bin)
-		if err != nil {
-			return fmt.Errorf("reading the build information of nsgo for %s/%s: %w", t.goos, t.goarch, err)
-		}
-		// The commit's time, so the same commit gives the same archive.
-		modified := time.Unix(0, 0).UTC()
-		if v, ok := setting(info, "vcs.time"); ok {
-			if parsed, err := time.Parse(time.RFC3339, v); err == nil {
-				modified = parsed
+		wg.Go(func() {
+			defer func() { <-slots }()
+			sumLine, output, err := buildTargetArchive(root, out, work, version, files, t)
+			results[i] = targetResult{sumLine: sumLine, output: output, err: err}
+			if err != nil {
+				cancel()
 			}
+		})
+	}
+	wg.Wait()
+
+	var sums strings.Builder
+	for _, r := range results {
+		if len(r.output) > 0 {
+			_, _ = os.Stderr.Write(r.output)
 		}
-		entries := []entry{{t.binary(), 0o755, exe}}
-		for _, name := range extras {
-			entries = append(entries, entry{name, 0o644, files[name]})
+	}
+	for _, r := range results {
+		if r.err != nil {
+			return r.err
 		}
-		var data []byte
-		if t.goos == "windows" {
-			data, err = zipArchive(entries, modified)
-		} else {
-			data, err = tarArchive(entries, modified)
-		}
-		if err != nil {
-			return err
-		}
-		name := t.archive(version)
-		if err := os.WriteFile(filepath.Join(out, name), data, 0o644); err != nil {
-			return err
-		}
-		sum := sha256.Sum256(data)
-		fmt.Fprintf(&sums, "%s  %s\n", hex.EncodeToString(sum[:]), name)
+		sums.WriteString(r.sumLine)
 	}
 	return os.WriteFile(filepath.Join(out, checksums), []byte(sums.String()), 0o644)
+}
+
+func buildTargetArchive(root, out, work, version string, files map[string][]byte, t target) (string, []byte, error) {
+	bin := filepath.Join(work, t.goos+"_"+t.goarch, t.binary())
+	// -buildvcs=true overrides a GOFLAGS that turns stamping off, since the stamped version is what nsgo version prints. GOWORK=off builds the module as tagged, not with a workspace's replacements.
+	cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=true", "-o", bin, "./cmd/nsgo")
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+t.goos, "GOARCH="+t.goarch, "GOWORK=off")
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
+	if err := cmd.Run(); err != nil {
+		return "", output.Bytes(), fmt.Errorf("building nsgo for %s/%s: %w", t.goos, t.goarch, err)
+	}
+	exe, err := os.ReadFile(bin)
+	if err != nil {
+		return "", output.Bytes(), err
+	}
+	info, err := buildinfo.ReadFile(bin)
+	if err != nil {
+		return "", output.Bytes(), fmt.Errorf("reading the build information of nsgo for %s/%s: %w", t.goos, t.goarch, err)
+	}
+	// The commit's time, so the same commit gives the same archive.
+	modified := time.Unix(0, 0).UTC()
+	if v, ok := setting(info, "vcs.time"); ok {
+		if parsed, err := time.Parse(time.RFC3339, v); err == nil {
+			modified = parsed
+		}
+	}
+	entries := []entry{{t.binary(), 0o755, exe}}
+	for _, name := range extras {
+		entries = append(entries, entry{name, 0o644, files[name]})
+	}
+	var data []byte
+	if t.goos == "windows" {
+		data, err = zipArchive(entries, modified)
+	} else {
+		data, err = tarArchive(entries, modified)
+	}
+	if err != nil {
+		return "", output.Bytes(), err
+	}
+	name := t.archive(version)
+	if err := os.WriteFile(filepath.Join(out, name), data, 0o644); err != nil {
+		return "", output.Bytes(), err
+	}
+	sum := sha256.Sum256(data)
+	return fmt.Sprintf("%s  %s\n", hex.EncodeToString(sum[:]), name), output.Bytes(), nil
 }
 
 // entry is a file at an archive's root.

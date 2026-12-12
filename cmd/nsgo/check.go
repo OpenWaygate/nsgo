@@ -18,10 +18,10 @@ import (
 // nsgo-tsx's type-checking. A directory without nsgo.yaml has no plugins; one with nsgo.yaml but no Go,
 // as a package's TSX app that a host runs, has nothing to vet, and runs its plugins' checks alone.
 
-// check checks p: its catalogs, go vet and its plugins' checks. Without targets go vet runs for the host, and in NSGo's repository for the dev client too; with targets it runs for them alone, up to jobs at once (checkTargets). jobs above 0 also bounds each go vet's compile workers (-p); 0 vets one target at a time with go's own default. Checks of one module wait for each other (lockCheck).
+// check checks p: its catalogs, go vet and its plugins' checks. Without targets go vet runs for the host, and in NSGo's repository for the dev client too; with targets it runs for them alone, up to jobs at once (checkTargets), defaulting to half the CPUs when jobs is 0, with each command's compile workers (-p) set by compileWorkers(slots). Checks of one module wait for each other (lockCheck).
 func check(ctx context.Context, p *project, target string, jobs int) error {
 	if jobs < 0 {
-		return fmt.Errorf("-jobs is %d; use 1 or more, or 0 for one target at a time", jobs)
+		return fmt.Errorf("-jobs is %d; use 1 or more, or 0 for half the CPUs", jobs)
 	}
 	unlock, err := lockCheck(ctx, p.Dir)
 	if err != nil {
@@ -154,9 +154,6 @@ func runCheckTasks(ctx context.Context, jobs int, tasks []func(context.Context, 
 	}
 	conc = min(conc, len(tasks))
 	workerP := compileWorkers(conc)
-	if jobs > 0 && jobs < workerP {
-		workerP = jobs
-	}
 	taskCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	errs := make([]error, len(tasks))
@@ -295,10 +292,11 @@ const emptyVetError = `go vet failed
 go: warning: "./..." matched no packages
 no packages to vet`
 
-// checkTargets vets the requested targets, up to jobs at once (one for 0).
-// It skips empty package sets and, only for Apple mobile targets included
-// through all, unavailable SDKs. Failures do not stop the other targets,
-// but cancellation stops starting new ones.
+// checkTargets vets the requested targets, up to jobs at once (half the CPUs
+// when jobs is 0), bounding each go vet and go fix invocation with
+// compileWorkers(slots). It skips empty package sets and, only for Apple mobile
+// targets included through all, unavailable SDKs. Failures do not stop the
+// other targets, but cancellation stops starting new ones.
 func checkTargets(ctx context.Context, p *project, target string, jobs int) error {
 	requested := strings.Split(target, ",")
 	names, err := expandTargets(requested)
@@ -318,18 +316,35 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		warnings []string
 	}
 	outcomes := make([]outcome, len(names))
-	slots := make(chan struct{}, max(1, min(jobs, len(names))))
-	var wg sync.WaitGroup
+	active := 0
 	for i, name := range names {
-		if ctx.Err() != nil {
-			break
-		}
 		_, _, apple := appleOSOf(name)
 		optional := apple && slices.Contains(requested, "all") && !slices.Contains(requested, name)
 		if optional && runtime.GOOS != "darwin" {
 			outcomes[i].why = "they need macOS with Xcode"
 			continue
 		}
+		active++
+	}
+	slotCount := jobs
+	if slotCount == 0 {
+		slotCount = max(1, runtime.NumCPU()/2)
+	}
+	slotCount = max(1, min(slotCount, active))
+	workerP := compileWorkers(slotCount)
+	slots := make(chan struct{}, slotCount)
+	var fixMu sync.Mutex
+	fixSeen := map[string]bool{}
+	var wg sync.WaitGroup
+	for i, name := range names {
+		if ctx.Err() != nil {
+			break
+		}
+		if outcomes[i].why != "" {
+			continue
+		}
+		_, _, apple := appleOSOf(name)
+		optional := apple && slices.Contains(requested, "all") && !slices.Contains(requested, name)
 		select {
 		case slots <- struct{}{}:
 		case <-ctx.Done():
@@ -355,7 +370,7 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				}
 			}
 			if err == nil {
-				err = vetVariants(ctx, p, env, targetTags(name), jobs)
+				err = vetVariants(ctx, p, env, targetTags(name), workerP)
 				if err != nil && ctx.Err() == nil && err.Error() == emptyVetError {
 					s.fail()
 					outcomes[i].why = emptyVetReason
@@ -364,45 +379,68 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 			}
 			if err == nil && repository {
 				// The test hosts build only with nsgotest, which no app build sets, and each must implement testhost.Surface, so the repository vets them for every target it checks.
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), vetArgs(jobs, "./internal/platform/...")...)
+				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), vetArgs(workerP, "./internal/platform/...")...)
 				if err != nil {
 					err = fmt.Errorf("test hosts: %w", err)
 				}
 				if err == nil && (strings.HasPrefix(name, "macos_") || strings.HasPrefix(name, "windows_")) {
-					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgoautomation"}), vetArgs(jobs, "./internal/platform/...")...)
+					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgoautomation"}), vetArgs(workerP, "./internal/platform/...")...)
 					if err != nil {
 						err = fmt.Errorf("automation hosts: %w", err)
 					}
 				}
 			}
 			if err == nil && repository && targetSupportsAutomation(name) {
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev", "nsgoautomation"}), vetArgs(jobs, ".", "./internal/dev", "./nsgotest", "./internal/platform/...")...)
+				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev", "nsgoautomation"}), vetArgs(workerP, ".", "./internal/dev", "./nsgotest", "./internal/platform/...")...)
 				if err != nil {
 					err = fmt.Errorf("automation: %w", err)
 				}
 			}
+			hostDev := false
+			if err == nil && repository && name == hostTargetName() {
+				if goflags, gfErr := goFlags(ctx, p.Dir, env); gfErr == nil && !slices.Contains(goFlagTags(goflags), "nsgodev") {
+					hostDev = true
+					// Cover the host's nsgodev-without-nsgoautomation build (e.g. internal/dev/automation_off.go) when vetting target lists including the host.
+					err = goToolWithTags(ctx, p, env, []string{"nsgodev"}, vetArgs(workerP, ".", "./internal/dev")...)
+					if err != nil {
+						err = fmt.Errorf("dev client: %w", err)
+					}
+				}
+			}
 			if err == nil && repository && (strings.HasPrefix(name, "miniprogram_") || strings.HasPrefix(name, "minigame_")) {
 				// Mini programs and mini games build their own nsgodev transport without net/http.
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev"}), vetArgs(jobs, ".", "./internal/dev", "./internal/devtools", "./internal/backend")...)
+				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev"}), vetArgs(workerP, ".", "./internal/dev", "./internal/devtools", "./internal/backend")...)
 				if err != nil {
 					err = fmt.Errorf("dev client: %w", err)
 				}
 			}
 			if err == nil && repository && strings.HasPrefix(name, "minigame_") {
 				// A mini game that draws with shaders builds without nsgo_noshader, which takes the screen's WebGL code in.
-				err = goToolWithTags(ctx, p, env, minigameGPUTags, vetArgs(jobs, "./internal/platform/miniprogram/...", "./internal/platform/webgl/...")...)
+				err = goToolWithTags(ctx, p, env, minigameGPUTags, vetArgs(workerP, "./internal/platform/miniprogram/...", "./internal/platform/webgl/...")...)
 				if err != nil {
 					err = fmt.Errorf("WebGL: %w", err)
 				}
 			}
 			if err == nil && repository {
-				// Guard every checked target with go fix -diff so modernization regressions fail check.
-				err = goToolWithTags(ctx, p, env, targetTags(name), fixArgs(jobs, "./...")...)
-				if err == nil {
-					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), fixArgs(jobs, "./internal/platform/...")...)
+				key := fixDedupKey(env, targetTags(name))
+				fixMu.Lock()
+				runFix := !fixSeen[key]
+				if runFix {
+					fixSeen[key] = true
 				}
-				if err != nil {
-					err = fmt.Errorf("go fix: %w", err)
+				fixMu.Unlock()
+				if runFix {
+					// Guard each distinct GOOS and target-tag set with go fix -diff so modernization regressions fail check without repeating identical full-module passes across architectures or simulator variants.
+					err = goToolWithTags(ctx, p, env, targetTags(name), fixArgs(workerP, "./...")...)
+					if err == nil {
+						err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), fixArgs(workerP, "./internal/platform/...")...)
+					}
+					if err == nil && hostDev {
+						err = goToolWithTags(ctx, p, env, []string{"nsgodev"}, fixArgs(workerP, ".", "./internal/dev")...)
+					}
+					if err != nil {
+						err = fmt.Errorf("go fix: %w", err)
+					}
 				}
 			}
 			if err != nil {
@@ -456,6 +494,18 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		return errors.New("nothing was vetted: every requested target was skipped")
 	}
 	return errors.Join(failures...)
+}
+
+// fixDedupKey identifies the GOOS and target build tags that determine which Go
+// source files go fix analyzes for a target.
+func fixDedupKey(env, extra []string) string {
+	goos := ""
+	for _, entry := range env {
+		if v, ok := strings.CutPrefix(entry, "GOOS="); ok {
+			goos = v
+		}
+	}
+	return goos + "\x00" + strings.Join(extra, ",")
 }
 
 // lockCheck waits until no other nsgo check runs in dir's module, saying once which process it waits for, and returns what ends its own turn. The lock is the operating system's on .nsgo/check.lock at the module's root, so a check that crashed or was killed holds it no longer; the file stays, as removing it would let a check that opened it before take a lock no later one sees.

@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -211,8 +212,8 @@ func TestCheckTargetFailuresContinue(t *testing.T) {
 	writeFiles(t, p.Dir, map[string]string{
 		"bad_windows.go": "package fixture\nvar _ = missingWindowsValue\n",
 	})
-	// One at a time, the failure comes first; two at once, the targets run beside each other.
-	for _, jobs := range []int{0, 2} {
+	// One at a time, half the CPUs, and two at once all continue past failures.
+	for _, jobs := range []int{0, 1, 2} {
 		var err error
 		out := captureStderr(t, func() { err = check(t.Context(), p, "windows_arm64,web", jobs) })
 		if err == nil || !strings.Contains(err.Error(), "missingWindowsValue") || !strings.Contains(err.Error(), "windows_arm64") {
@@ -295,6 +296,12 @@ func TestCheckTargetEmptyPackageSets(t *testing.T) {
 			}
 			rest := out
 			for _, want := range tc.wantLines {
+				if strings.HasPrefix(want, "vetted for ") {
+					if !strings.Contains(out, want) {
+						t.Fatalf("missing %q:\n%s", want, out)
+					}
+					continue
+				}
 				_, after, ok := strings.Cut(rest, want)
 				if !ok {
 					t.Fatalf("missing or out of order %q:\n%s", want, out)
@@ -391,13 +398,20 @@ rm '` + running + `'/$$
 	return log, counts
 }
 
-// -jobs bounds both how many targets are vetted at once and each go vet's compile workers; without it they go one at a time with go's default (#652).
+// -jobs bounds how many targets are vetted at once (defaulting to half the CPUs
+// when 0), and compileWorkers(slots) sets each go vet's -p workers (#652).
 func TestCheckTargetsJobs(t *testing.T) {
 	p := checkFixture(t)
+	const targetCount = 5
+	defaultSlots := min(max(1, runtime.NumCPU()/2), targetCount)
 	for _, tc := range []struct {
-		jobs, most int
-		flag       string
-	}{{0, 1, ""}, {2, 2, "-p 2"}, {3, 3, "-p 3"}} {
+		jobs, most, wantP int
+	}{
+		{0, defaultSlots, compileWorkers(defaultSlots)},
+		{1, 1, compileWorkers(1)},
+		{2, 2, compileWorkers(2)},
+		{3, 3, compileWorkers(3)},
+	} {
 		log, counts := fakeGo(t)
 		if err := checkTargets(t.Context(), p, "linux_x64,linux_arm64,windows_x64,windows_arm64,web", tc.jobs); err != nil {
 			t.Fatalf("-jobs %d: %v", tc.jobs, err)
@@ -407,12 +421,13 @@ func TestCheckTargetsJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 		vets := strings.Split(strings.TrimSpace(string(data)), "\n")
-		if len(vets) != 5 {
+		if len(vets) != targetCount {
 			t.Fatalf("-jobs %d ran %d vets, not one a target:\n%s", tc.jobs, len(vets), data)
 		}
+		wantFlag := fmt.Sprintf(" -p %d ", tc.wantP)
 		for _, vet := range vets {
-			if tc.flag == "" && strings.Contains(vet, " -p ") || tc.flag != "" && !strings.Contains(vet, " "+tc.flag+" ") {
-				t.Errorf("-jobs %d ran go %s", tc.jobs, vet)
+			if !strings.Contains(vet, wantFlag) {
+				t.Errorf("-jobs %d ran go %s, want %s", tc.jobs, vet, strings.TrimSpace(wantFlag))
 			}
 		}
 		data, err = os.ReadFile(counts)
@@ -427,10 +442,77 @@ func TestCheckTargetsJobs(t *testing.T) {
 			}
 			most = max(most, n)
 		}
-		// A loaded machine may start them apart, but never more at once than -jobs.
-		if most > tc.most || tc.jobs == 0 && most != 1 {
-			t.Errorf("-jobs %d ran up to %d vets at once", tc.jobs, most)
+		// A loaded machine may start them apart, but never more at once than slots.
+		if most > tc.most || tc.jobs == 1 && most != 1 {
+			t.Errorf("-jobs %d ran up to %d vets at once (max %d)", tc.jobs, most, tc.most)
 		}
+	}
+}
+
+func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
+	t.Setenv("GOEXPERIMENT", "nojsonv2")
+	p := checkFixture(t)
+	writeFiles(t, p.Dir, map[string]string{
+		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
+	})
+
+	type call struct {
+		goos string
+		args string
+	}
+	var mu sync.Mutex
+	var calls []call
+	ctx := withProcessRunner(t, func(_ context.Context, cmd processCommand) ([]byte, error) {
+		if cmd.name == "go" && len(cmd.args) == 2 && cmd.args[0] == "env" {
+			return nil, nil
+		}
+		if cmd.name == "go" && len(cmd.args) > 0 && (cmd.args[0] == "vet" || cmd.args[0] == "fix") {
+			goos := ""
+			for _, e := range cmd.env {
+				if v, ok := strings.CutPrefix(e, "GOOS="); ok {
+					goos = v
+				}
+			}
+			mu.Lock()
+			calls = append(calls, call{goos: goos, args: strings.Join(cmd.args, " ")})
+			mu.Unlock()
+		}
+		return nil, nil
+	})
+
+	targets := "tui_linux_arm64,tui_linux_x64,tui_windows_arm64,tui_windows_x64"
+	if host := hostTargetName(); host != "" {
+		targets += "," + host
+	}
+	if err := checkTargets(ctx, p, targets, 0); err != nil {
+		t.Fatalf("checkTargets: %v", err)
+	}
+
+	var fullFixes, platformFixes, hostDevVets, hostDevFixes int
+	for _, c := range calls {
+		if strings.HasPrefix(c.args, "fix ") {
+			switch {
+			case strings.HasSuffix(c.args, " ./..."):
+				fullFixes++
+			case strings.HasSuffix(c.args, " ./internal/platform/..."):
+				platformFixes++
+			case strings.Contains(c.args, "-tags nsgodev ") && strings.HasSuffix(c.args, " . ./internal/dev"):
+				hostDevFixes++
+			}
+		}
+		if strings.HasPrefix(c.args, "vet ") && strings.Contains(c.args, "-tags nsgodev ") && strings.HasSuffix(c.args, " . ./internal/dev") {
+			hostDevVets++
+		}
+	}
+	wantDistinct := 2 // linux+nsgotui, windows+nsgotui
+	if hostTargetName() != "" {
+		wantDistinct++ // host without nsgotui
+	}
+	if fullFixes != wantDistinct || platformFixes != wantDistinct {
+		t.Errorf("got %d full fixes and %d platform fixes, want %d each\ncalls: %+v", fullFixes, platformFixes, wantDistinct, calls)
+	}
+	if hostTargetName() != "" && (hostDevVets != 1 || hostDevFixes != 1) {
+		t.Errorf("host nsgodev vets=%d fixes=%d, want 1 each\ncalls: %+v", hostDevVets, hostDevFixes, calls)
 	}
 }
 

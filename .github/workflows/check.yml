@@ -1,6 +1,6 @@
 name: Check
 
-# Checks Go formatting and builds and vets every target; test.yml runs the tests. A pull request runs Changes first and skips Build and vet when every changed file is a docs file; otherwise Build and vet checks formatting and vets the host plus each non-Apple platform's primary architecture. The merge queue and manual runs also vet the secondary non-Apple architectures, Android host development, an app built by the Go minor below the floor, and Apple's targets on macOS (skipping Apple when changes.yml says a change cannot affect them).
+# Checks Go formatting and builds and vets every target; test.yml runs the tests. A pull request runs Changes first and skips Build and vet when every changed file is a docs file; otherwise Build and vet checks formatting and vets each non-Apple platform's primary architecture. The merge queue and manual runs also vet the secondary non-Apple architectures, Android host development, an app built by the Go minor below the floor, and Apple's targets on macOS (skipping Apple when changes.yml says a change cannot affect them).
 on:
   pull_request:
     # A draft starts no job: its skipped checks count as passed, and marking it ready for review starts them. Converting it back to a draft cancels a run in progress.
@@ -64,6 +64,7 @@ jobs:
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Check tracked Go files are formatted
+        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           unformatted=$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)
@@ -76,19 +77,17 @@ jobs:
       - name: Check the benchmark module
         run: go list -mod=readonly ./...
         working-directory: benchmark
-      - name: Vet the host's packages and their tests
-        run: go tool nsgo check
       - name: Build and vet primary non-Apple targets
-        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui,android_arm64,harmonyos -jobs 2
+        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui,android_arm64,harmonyos
       - name: Build and vet secondary non-Apple architectures
         if: github.event_name != 'pull_request'
-        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64 -jobs 2
+        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64
       # The Android host tags build a different set of packages.
       - name: Build and vet Android host development
         if: github.event_name != 'pull_request'
         env:
           GOFLAGS: -tags=nsgodev,nsgoandroidhost
-        run: go tool nsgo check -target macos_arm64,linux_x64,windows_x64 -jobs 2
+        run: go tool nsgo check -target macos_arm64,linux_x64,windows_x64
       # An app's go.mod declares the floor, as nsgo init writes it, so an install
       # older than the floor builds by selecting it. This repeats that on the
       # minor below the floor, where a change that only the floor's toolchain
