@@ -69,9 +69,6 @@ func (gm *game) keyUp(key, code string) {
 	gm.invalidate()
 }
 
-// syncKeyboard tells the keyboard what the app changed on its field.
-func (gm *game) syncKeyboard() { gm.kb.sync() }
-
 // keyboardService carries out ItemDismissKeyboard, reporting whether it did.
 func (gm *game) keyboardService(it *driver.MountItem) bool {
 	if it.Kind != driver.ItemDismissKeyboard {

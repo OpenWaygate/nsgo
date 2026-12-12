@@ -388,9 +388,6 @@ func remEuclid(v, m float64) float64 {
 	return r
 }
 
-func maxOf3(v [3]float64) float64 { return max(v[0], v[1], v[2]) }
-func minOf3(v [3]float64) float64 { return min(v[0], v[1], v[2]) }
-
 func hueOf(rgb [3]float64, high, d float64) float64 {
 	r, g, b := rgb[0], rgb[1], rgb[2]
 	switch {
@@ -405,7 +402,8 @@ func hueOf(rgb [3]float64, high, d float64) float64 {
 }
 
 func rgbToHSB(rgb [3]float64) [3]float64 {
-	high, d := maxOf3(rgb), maxOf3(rgb)-minOf3(rgb)
+	high, low := max(rgb[0], rgb[1], rgb[2]), min(rgb[0], rgb[1], rgb[2])
+	d := high - low
 	s := 0.0
 	if high > 0 {
 		s = d / high
@@ -423,7 +421,7 @@ func hsbToRGB(t [3]float64) [3]float64 {
 }
 
 func rgbToHSL(rgb [3]float64) [3]float64 {
-	high, low := maxOf3(rgb), minOf3(rgb)
+	high, low := max(rgb[0], rgb[1], rgb[2]), min(rgb[0], rgb[1], rgb[2])
 	d, l := high-low, (high+low)/2
 	s := 0.0
 	if d > 0 {

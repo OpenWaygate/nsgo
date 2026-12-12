@@ -136,5 +136,3 @@ func cgRect(b driver.Bounds) apple.CGRect {
 }
 
 func cgPoint(p driver.Point) apple.CGPoint { return apple.CGPoint{X: float64(p.X), Y: float64(p.Y)} }
-
-func onMain(fn func()) { apple.OnMain(fn) }

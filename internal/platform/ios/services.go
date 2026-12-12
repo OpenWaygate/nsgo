@@ -488,9 +488,6 @@ func uiStyle(a driver.Appearance) int {
 	return 0
 }
 
-// osVersion returns iOS's version.
-func osVersion() driver.OSVersion { return apple.OSVersion() }
-
 // onMac reports whether the app is an iPhone or iPad app running on a
 // Mac.
 func onMac() bool {

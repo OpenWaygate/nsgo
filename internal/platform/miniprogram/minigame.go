@@ -116,7 +116,7 @@ func (gm *game) MountCommit(seq uint64, b *driver.MountBatch) {
 
 // submit takes the mounter's operations, which no render layer draws: the screen paints again.
 func (gm *game) submit([]byte) {
-	gm.syncKeyboard()
+	gm.kb.sync()
 	gm.invalidate()
 }
 

@@ -36,15 +36,11 @@ var (
 	fill = core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}
 )
 
-// columnsFor is how many columns at least min pt wide fit in width, with
-// gap between them and 16 pt gutters: 1 to max.
-func columnsFor(min core.Points, max int, width core.Points, gap core.Points) int {
-	n := int(math.Floor(float64((width - 32 + gap) / (min + gap))))
-	return clampInt(n, 1, max)
-}
-
-func clampInt(v, lo, hi int) int {
-	return min(max(v, lo), hi)
+// columnsFor is how many columns at least minWidth pt wide fit in width, with
+// gap between them and 16 pt gutters: 1 to maxCols.
+func columnsFor(minWidth core.Points, maxCols int, width core.Points, gap core.Points) int {
+	n := int(math.Floor(float64((width - 32 + gap) / (minWidth + gap))))
+	return min(max(n, 1), maxCols)
 }
 
 func clamp(v, lo, hi float64) float64 { return math.Min(math.Max(v, lo), hi) }

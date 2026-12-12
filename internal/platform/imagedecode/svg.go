@@ -7,8 +7,6 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/platform/svgdecode"
 )
 
-func sniffSVG(data []byte) bool { return svgdecode.Sniff(data) }
-
 // SVGSize returns an SVG's intrinsic size in points: its width and height,
 // one of them and its viewBox's aspect ratio, or its viewBox's size.
 func SVGSize(data []byte) (driver.Size, error) { return svgdecode.Size(data) }

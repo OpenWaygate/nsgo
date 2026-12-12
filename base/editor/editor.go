@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/nsgo-dev/nsgo/base/internal/window"
@@ -2225,8 +2224,6 @@ func itoa(n int) string {
 	}
 	return string(b[i:])
 }
-
-func isWordStart(r rune) bool { return unicode.IsLetter(r) || r == '_' }
 
 // waitInline asks for an inline completion once typing pauses: one wait,
 // whatever the number of keystrokes.

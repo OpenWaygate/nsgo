@@ -177,10 +177,6 @@ func (p *project) installers(target string) bool {
 	return desktop && !slices.Contains(p.Build.SkipInstallers, system)
 }
 
-func validateSkipInstallers(systems []string) error {
-	return projectcfg.ValidateSkipInstallers(systems)
-}
-
 // hotReload reports whether nsgo dev rebuilds the app on changes, unless
 // dev.hot_reload turns it off; without it, dev runs the app once and exits
 // when the app does.

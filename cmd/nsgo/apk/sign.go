@@ -68,14 +68,10 @@ const (
 	maxSigningBlockBytes = 16 << 20
 )
 
-// sign inserts an APK Signing Block holding a v2 signature before the
-// central directory. The digests cover the file as if the end of
+// signWithChannel inserts an APK Signing Block holding a v2 signature before
+// the central directory. The digests cover the file as if the end of
 // directory record named the block's start; the record written for other
 // ZIP readers names the directory's real position instead.
-func sign(zip []byte, key *Key) ([]byte, error) {
-	return signWithChannel(zip, key, "")
-}
-
 func signWithChannel(zip []byte, key *Key, channel string) ([]byte, error) {
 	if channel != "" {
 		if err := validateChannelName(channel); err != nil {

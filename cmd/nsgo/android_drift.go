@@ -34,13 +34,6 @@ func warnAndroidRuntimeDriftWith(ctx context.Context, projectDir string, classes
 	}
 }
 
-// checkAndroidRuntimeDrift checks the embedded Android runtime against
-// internal/platform/android/java when that source tree is available for
-// projectDir. ok is false when no NSGo source tree is present.
-func checkAndroidRuntimeDrift(ctx context.Context, projectDir string) (androidruntime.Drift, bool, error) {
-	return checkAndroidRuntimeDriftWith(ctx, projectDir, androidruntime.ClassesJar, androidruntime.ClassesDex)
-}
-
 func checkAndroidRuntimeDriftWith(ctx context.Context, projectDir string, classesJar, classesDex []byte) (androidruntime.Drift, bool, error) {
 	modDir := findNSGoModuleDir(ctx, projectDir)
 	if modDir == "" {

@@ -22,11 +22,6 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/platform/imageload"
 )
 
-// managed is the answer to a check of an app that Store updates.
-func (c Config) managed() driver.Update {
-	return c.answer(false)
-}
-
 // build is the version an appcast's items are compared with.
 func (c Config) build() string {
 	if c.Build != "" {

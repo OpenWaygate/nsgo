@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/internal/driver"
+	"github.com/nsgo-dev/nsgo/internal/platform/apple"
 )
 
 // The host reports the one touch a watch has, on the whole surface;
@@ -248,7 +249,7 @@ func (s *surface) waitLongPress(v *view) {
 	}
 	seq := s.touch.long
 	time.AfterFunc(delay, func() {
-		onMain(func() {
+		apple.OnMain(func() {
 			g := &s.touch
 			if g.long != seq || g.pressed != v || v.deleted {
 				return

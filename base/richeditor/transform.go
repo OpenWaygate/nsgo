@@ -668,10 +668,8 @@ func CanJoin(doc *Node, pos int) bool {
 	return joinableNodes(r.NodeBefore(), r.NodeAfter()) && r.Parent().CanReplace(index, index+1, nil, 0, -1)
 }
 
-func canAppendWithSubstitutedLinebreaks(a, b *Node) bool { return a.CanAppend(b) }
-
 func joinableNodes(a, b *Node) bool {
-	return a != nil && b != nil && !a.IsLeaf() && canAppendWithSubstitutedLinebreaks(a, b)
+	return a != nil && b != nil && !a.IsLeaf() && a.CanAppend(b)
 }
 
 // JoinPoint is the nearest place around pos, going dir, that can join, -1

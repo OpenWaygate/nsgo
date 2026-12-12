@@ -868,7 +868,7 @@ func (d *GPUSoftwareDevice) execOp(op GPUResourceOp) (*GPUSoftReadback, error) {
 				return nil, fmt.Errorf("gpu: the software device does not implement the %q builtin", b)
 			}
 		}
-		comb := mergeShaderPrograms(op.Pipeline.Vertex.IR, op.Pipeline.Fragment.IR)
+		comb := shaderir.MergeStages(op.Pipeline.Vertex.IR, op.Pipeline.Fragment.IR)
 		if op.Pipeline.Fragment.IR != nil && comb != nil && comb.FragmentVoid {
 			if len(op.Pipeline.Targets) > 0 {
 				return nil, fmt.Errorf("gpu: void @fragment entry point %q returns no color and cannot be used with color targets", comb.FragmentEntry)
@@ -1262,10 +1262,6 @@ func copySoftTextureRegion(s, t *softTexture, cp GPUCopyOp) error {
 		}
 	}
 	return nil
-}
-
-func mergeShaderPrograms(vs, fs *shaderir.Program) *shaderir.Program {
-	return shaderir.MergeStages(vs, fs)
 }
 
 type softColorTarget struct {

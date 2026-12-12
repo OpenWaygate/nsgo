@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	projectcfg "github.com/nsgo-dev/nsgo/project"
 )
 
 // override is a flag that remembers whether the user gave it, so nsgo dev
@@ -249,7 +251,7 @@ func bindBuildFlags(fs *flag.FlagSet) *buildFlags {
 			return nil, nil
 		}
 		systems := strings.Split(s, ",")
-		return systems, validateSkipInstallers(systems)
+		return systems, projectcfg.ValidateSkipInstallers(systems)
 	})
 	f.jobs = intFlag(fs, "jobs", "how many targets build at once, sharing compile workers across them (default: nsgo.yaml's build.jobs, else half the CPUs)")
 	f.channel = stringFlag(fs, "channel", "the `channel` the packages are handed out through, which decides how they update: direct, store, steam or none (default: nsgo.yaml's updates.channel)")
