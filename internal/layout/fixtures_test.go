@@ -72,7 +72,7 @@ func (a *ahemText) measure(known Size[Opt], available Size[AvailableSpace]) Size
 		inlineAxis = Vertical
 	}
 	blockAxis := inlineAxis.other()
-	lines := strings.Split(a.text, "​")
+	lines := strings.Split(a.text, "\u200b")
 	minLineLength, maxLineLength := 0, 0
 	for _, l := range lines {
 		minLineLength = max(minLineLength, len(l))

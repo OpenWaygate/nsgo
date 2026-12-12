@@ -104,7 +104,9 @@ func initApp(ctx context.Context, dir, name, module, kind string) error {
 			return err
 		}
 		err = t.Execute(f, data)
-		f.Close()
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
 		if err != nil {
 			return err
 		}

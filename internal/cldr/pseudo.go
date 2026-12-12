@@ -55,7 +55,7 @@ func Pseudolocalize(tag, s string) string {
 		}
 		arg, after, _ := strings.Cut(rest, ArgEnd)
 		if tag == PseudoBidi {
-			arg = "‏" + arg + "‏"
+			arg = "\u200f" + arg + "\u200f"
 		}
 		out.WriteString(arg)
 		s = after
@@ -80,16 +80,16 @@ func mirrorWords(s string) string {
 		space := unicode.IsSpace(r)
 		switch {
 		case !space && !word:
-			out.WriteString("‏‮")
+			out.WriteString("\u200f\u202e")
 			word = true
 		case space && word:
-			out.WriteString("‬‏")
+			out.WriteString("\u202c\u200f")
 			word = false
 		}
 		out.WriteRune(r)
 	}
 	if word {
-		out.WriteString("‬‏")
+		out.WriteString("\u202c\u200f")
 	}
 	return out.String()
 }

@@ -129,7 +129,12 @@ func (m *Microphone) Emit(samples []int16) {
 		return
 	}
 	r.frames += int64(len(samples) / r.channels)
-	m.header(r)
+	if err := m.header(r); err != nil {
+		end := m.finish("failed")
+		m.mu.Unlock()
+		m.report(end)
+		return
+	}
 	if r.levels {
 		level = map[string]any{"type": "level", "id": r.id, "frames": r.frames, "peak": min(peak, 1), "rms": math.Sqrt(squares / float64(len(samples)))}
 	} else {
@@ -137,9 +142,7 @@ func (m *Microphone) Emit(samples []int16) {
 		level = map[string]any{"type": "written", "id": r.id, "frames": r.frames}
 	}
 	m.mu.Unlock()
-	if level != nil {
-		m.report(level)
-	}
+	m.report(level)
 }
 
 // Interrupt silences the running recording, as a call does, or ends its silence: one that pauses on interruption writes nothing meanwhile, and another ends with microphone.ErrInterrupted.
@@ -257,8 +260,16 @@ func (m *Microphone) start(id uint64, name, device string, rate, channels int, l
 		return refuse("failed")
 	}
 	r := &fakeRecording{id: id, path: path, device: device, file: f, rate: rate, channels: max(channels, 1), levels: levels, pause: pause}
-	m.header(r)
-	f.Seek(44, io.SeekStart)
+	if err := m.header(r); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return refuse("failed")
+	}
+	if _, err := f.Seek(44, io.SeekStart); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return refuse("failed")
+	}
 	m.running = r
 	return map[string]any{"type": "started", "id": id, "path": path, "rate": rate, "channels": r.channels, "frames": 0}
 }
@@ -267,18 +278,25 @@ func (m *Microphone) start(id uint64, name, device string, rate, channels int, l
 func (m *Microphone) finish(code string) map[string]any {
 	r := m.running
 	m.running = nil
-	m.header(r)
-	r.file.Close()
-	os.Rename(r.file.Name(), r.path)
+	if err := m.header(r); err != nil && code == "" {
+		code = "failed"
+	}
+	if err := r.file.Close(); err != nil && code == "" {
+		code = "failed"
+	}
+	if err := os.Rename(r.file.Name(), r.path); err != nil && code == "" {
+		code = "failed"
+	}
 	m.recorded = append(m.recorded, Recorded{Path: r.path, Device: r.device, Rate: r.rate, Channels: r.channels,
 		Duration: time.Duration(r.frames) * time.Second / time.Duration(r.rate)})
 	return map[string]any{"type": "ended", "id": r.id, "error": code, "path": r.path, "rate": r.rate, "channels": r.channels, "frames": r.frames}
 }
 
 // header writes r's WAV header for what it holds; m.mu is held.
-func (m *Microphone) header(r *fakeRecording) {
+func (m *Microphone) header(r *fakeRecording) error {
 	h := driver.WAVHeader(r.rate, r.channels, uint32(r.frames)*uint32(r.channels)*2)
-	r.file.WriteAt(h[:], 0)
+	_, err := r.file.WriteAt(h[:], 0)
+	return err
 }
 
 // state reports what the fake offers; m.mu is held.

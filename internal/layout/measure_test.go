@@ -165,7 +165,7 @@ func TestMeasure(t *testing.T) {
 }
 
 func TestCaching(t *testing.T) {
-	const text = "HH​HH​HH​HH"
+	const text = "HH\u200bHH\u200bHH\u200bHH"
 	grid := func(s Style) Style {
 		s.Display = DisplayGrid
 		return s

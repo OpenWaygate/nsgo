@@ -9,7 +9,7 @@ func TestPseudolocalize(t *testing.T) {
 	for _, c := range []struct{ tag, in, want string }{
 		{PseudoAccents, "Sort by " + ArgStart + "name" + ArgEnd, "[Śóŕť ƀý name ~~~]"},
 		{PseudoAccents, "Undo", "[Úńďó ~~]"},
-		{PseudoBidi, "Sort by " + ArgStart + "name" + ArgEnd, "‏‮Sort‬‏ ‏‮by‬‏ ‏name‏"},
+		{PseudoBidi, "Sort by " + ArgStart + "name" + ArgEnd, "\u200f\u202eSort\u202c\u200f \u200f\u202eby\u202c\u200f \u200fname\u200f"},
 		{"en", "Sort by " + ArgStart + "name" + ArgEnd, "Sort by name"},
 	} {
 		if got := Pseudolocalize(c.tag, c.in); got != c.want {

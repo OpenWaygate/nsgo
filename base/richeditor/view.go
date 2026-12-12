@@ -1122,7 +1122,7 @@ func (v *rv) spans(b *block) []core.Span {
 	s := v.looks.Get()
 	if len(b.pieces) == 0 {
 		// An empty line still has a height and a caret.
-		return []core.Span{{Content: "​"}}
+		return []core.Span{{Content: "\u200b"}}
 	}
 	out := make([]core.Span, len(b.pieces))
 	for i, p := range b.pieces {

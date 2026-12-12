@@ -115,7 +115,7 @@ func inputText(s string, c *driver.InputConfig) driver.AttributedText {
 	if c.Multiline {
 		at.MaxLines = 0
 		if strings.HasSuffix(s, "\n") {
-			at.Text += "​"
+			at.Text += "\u200b"
 		}
 	}
 	return at

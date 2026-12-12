@@ -29,10 +29,18 @@ func (p *project) cacheFile(prefix, ext, content string) (string, error) {
 	}
 	if _, err := tmp.WriteString(content); err != nil {
 		tmp.Close()
+		os.Remove(tmp.Name())
 		return "", err
 	}
-	tmp.Close()
-	return path, os.Rename(tmp.Name(), path)
+	if err := tmp.Close(); err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return path, nil
 }
 
 // overlay writes go's -overlay file adding files, by name, to the main

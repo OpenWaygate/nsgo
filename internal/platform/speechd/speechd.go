@@ -264,7 +264,10 @@ func (c *conn) command(line string, data ...string) (reply, error) {
 	if c.c == nil {
 		return reply{}, fmt.Errorf("%w: not connected", errDisconnected)
 	}
-	c.w.WriteString(line + "\r\n")
+	if _, err := c.w.WriteString(line + "\r\n"); err != nil {
+		c.close()
+		return reply{}, fmt.Errorf("%w: %v", errDisconnected, err)
+	}
 	if err := c.w.Flush(); err != nil {
 		c.close()
 		return reply{}, fmt.Errorf("%w: %v", errDisconnected, err)
