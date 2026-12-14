@@ -33,20 +33,14 @@ RUN set -eu; \
     cmdlinetools_version="${CMDLINETOOLS_VERSION:-17093898}"; \
     zip="commandlinetools-linux-${cmdlinetools_version}_latest.zip"; \
     checksum=$(curl -fsSL --retry 3 'https://dl.google.com/android/repository/repository2-3.xml' \
-      | awk -v url="$zip" '
-          /<archive[ >]/ { in_arch=1; sum=""; matched=0 }
-          in_arch && /<complete[ >]/ { sum=""; matched=0 }
-          in_arch && /<patch[ >]/ { sum=""; matched=0 }
-          in_arch && /<checksum[ >]/ {
-            line=$0
-            sub(/.*<checksum[^>]*>/, "", line)
-            sub(/<\/checksum>.*/, "", line)
-            gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
-            sum=line
-          }
-          in_arch && (index($0, ">" url "<") || index($0, "/" url "<")) { matched=1 }
-          in_arch && matched && sum != "" { print sum; exit }
-          /<\/archive>/ { in_arch=0; sum=""; matched=0 }
+      | awk -v url="$zip" ' \
+          /<archive[ >]/ { in_arch=1; sum=""; matched=0 }; \
+          in_arch && /<complete[ >]/ { sum=""; matched=0 }; \
+          in_arch && /<patch[ >]/ { sum=""; matched=0 }; \
+          in_arch && /<checksum[ >]/ { line=$0; sub(/.*<checksum[^>]*>/, "", line); sub(/<\/checksum>.*/, "", line); gsub(/^[[:space:]]+|[[:space:]]+$/, "", line); sum=line }; \
+          in_arch && (index($0, ">" url "<") || index($0, "/" url "<")) { matched=1 }; \
+          in_arch && matched && sum != "" { print sum; exit }; \
+          /<\/archive>/ { in_arch=0; sum=""; matched=0 } \
         '); \
     test -n "$checksum"; \
     mkdir -p "${ANDROID_HOME}/cmdline-tools"; \
