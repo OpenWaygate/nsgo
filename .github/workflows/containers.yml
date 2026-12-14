@@ -2,8 +2,8 @@ name: CI containers
 
 # Builds and publishes the ghcr.io/nsgo-dev/ci-* Linux CI container images.
 # Pull requests validate every Dockerfile without pushing or requesting packages: write;
-# main pushes, the weekly schedule and manual runs publish to ghcr.io using registry
-# build caching so GitHub Actions' 10 GB cache quota is untouched.
+# main pushes that change container inputs (or go.mod's go directive) and manual runs publish
+# to ghcr.io using registry build caching so GitHub Actions' 10 GB cache quota is untouched.
 
 on:
   pull_request:
@@ -12,6 +12,7 @@ on:
       - ".github/containers/**"
       - ".github/actions/apt/packages.txt"
       - ".github/workflows/containers.yml"
+      - "go.mod"
   push:
     branches:
       - main
@@ -19,8 +20,7 @@ on:
       - ".github/containers/**"
       - ".github/actions/apt/packages.txt"
       - ".github/workflows/containers.yml"
-  schedule:
-    - cron: "0 2 * * 0"
+      - "go.mod"
   workflow_dispatch:
 
 concurrency:
@@ -31,9 +31,84 @@ permissions:
   contents: read
 
 jobs:
+  detect:
+    name: Detect container inputs
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+      go_version: ${{ steps.detect.outputs.go_version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Detect changes and Go version
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          go_version=$(awk '/^go[[:space:]]+/ { print $2; exit }' go.mod)
+          if [ -z "$go_version" ]; then
+            echo "::error::Could not find go directive in go.mod"
+            exit 1
+          fi
+          echo "go_version=$go_version" >> "$GITHUB_OUTPUT"
+
+          build=false
+          range=""
+          case "$EVENT" in
+            workflow_dispatch)
+              echo "Manual workflow_dispatch run; building container images."
+              build=true
+              ;;
+            pull_request)
+              range="${BASE_SHA}...HEAD"
+              ;;
+            push)
+              if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+                echo "Push base commit '${BEFORE_SHA}' unavailable; building container images."
+                build=true
+              else
+                range="${BEFORE_SHA}...HEAD"
+              fi
+              ;;
+            *)
+              echo "Unexpected event '${EVENT}'; building container images."
+              build=true
+              ;;
+          esac
+
+          if [ "$build" = false ]; then
+            changed=$(git diff --name-only --no-renames "$range")
+            gomod_diff=$(git diff -U0 "$range" -- go.mod)
+            if printf '%s\n' "$changed" | grep -Eq '^(\.github/containers/|\.github/actions/apt/packages\.txt$|\.github/workflows/containers\.yml$)'; then
+              echo "Container input files changed; building container images."
+              build=true
+            elif printf '%s\n' "$gomod_diff" | grep -Eq '^[+-]go[[:space:]]+'; then
+              echo "go directive in go.mod changed; building container images."
+              build=true
+            else
+              echo "Only non-go-directive changes (e.g. go.mod dependencies); skipping container image builds."
+            fi
+          fi
+
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  # Once ghcr.io/nsgo-dev/ci-* packages are Public (per rollout), anonymous cache-from: type=registry
+  # reads succeed on PRs (including forks) with contents: read and zero login; before packages exist
+  # or are Public, BuildKit treats it as a non-fatal cache miss without touching Actions' 10 GB cache quota.
   validate-base:
     name: Validate ci-base
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    needs: detect
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -41,16 +116,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read Go version from go.mod
-        id: go
-        run: |
-          set -euo pipefail
-          version=$(awk '$1 == "go" { print $2; exit }' go.mod)
-          if [ -z "$version" ]; then
-            echo "::error::Could not find go directive in go.mod"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build ci-base (no push)
@@ -61,7 +126,7 @@ jobs:
           platforms: linux/amd64
           push: false
           build-args: |
-            GO_VERSION=${{ steps.go.outputs.version }}
+            GO_VERSION=${{ needs.detect.outputs.go_version }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-base:buildcache
           outputs: type=oci,dest=${{ runner.temp }}/ci-base.oci.tar
       - name: Share ci-base OCI image with child builds
@@ -74,8 +139,8 @@ jobs:
 
   validate-children:
     name: Validate ${{ matrix.image }}
-    needs: validate-base
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    needs: [detect, validate-base]
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -85,12 +150,15 @@ jobs:
           - image: ci-web
             context: .github/containers/ci-web
             file: .github/containers/ci-web/Dockerfile
+            extra_context: ""
           - image: ci-linux
-            context: .
+            context: .github/containers/ci-linux
             file: .github/containers/ci-linux/Dockerfile
+            extra_context: apt=.github/actions/apt
           - image: ci-android-rt
             context: .github/containers/ci-android-rt
             file: .github/containers/ci-android-rt/Dockerfile
+            extra_context: ""
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,10 +170,21 @@ jobs:
           name: ci-base-oci
           path: ${{ runner.temp }}
       - name: Unpack ci-base OCI layout
+        id: contexts
+        env:
+          EXTRA_CONTEXT: ${{ matrix.extra_context }}
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/ci-base-oci"
           tar -xf "${RUNNER_TEMP}/ci-base.oci.tar" -C "${RUNNER_TEMP}/ci-base-oci"
+          {
+            echo "build-contexts<<EOF"
+            echo "ci-base=oci-layout://${RUNNER_TEMP}/ci-base-oci"
+            if [ -n "$EXTRA_CONTEXT" ]; then
+              echo "$EXTRA_CONTEXT"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build ${{ matrix.image }} (no push)
@@ -117,13 +196,13 @@ jobs:
           push: false
           build-args: |
             BASE_IMAGE=ci-base
-          build-contexts: |
-            ci-base=oci-layout://${{ runner.temp }}/ci-base-oci
+          build-contexts: ${{ steps.contexts.outputs.build-contexts }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:buildcache
 
   validate-gstreamer:
     name: Validate ci-linux-gstreamer128
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    needs: detect
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -131,16 +210,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read Go version from go.mod
-        id: go
-        run: |
-          set -euo pipefail
-          version=$(awk '$1 == "go" { print $2; exit }' go.mod)
-          if [ -z "$version" ]; then
-            echo "::error::Could not find go directive in go.mod"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build ci-linux-gstreamer128 (no push)
@@ -151,12 +220,13 @@ jobs:
           platforms: linux/amd64
           push: false
           build-args: |
-            GO_VERSION=${{ steps.go.outputs.version }}
+            GO_VERSION=${{ needs.detect.outputs.go_version }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-linux-gstreamer128:buildcache
 
   publish-base:
     name: Publish ci-base
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: detect
+    if: ${{ github.event_name != 'pull_request' && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -169,16 +239,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read Go version from go.mod
-        id: go
-        run: |
-          set -euo pipefail
-          version=$(awk '$1 == "go" { print $2; exit }' go.mod)
-          if [ -z "$version" ]; then
-            echo "::error::Could not find go directive in go.mod"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GitHub Container Registry
@@ -206,14 +266,14 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            GO_VERSION=${{ steps.go.outputs.version }}
+            GO_VERSION=${{ needs.detect.outputs.go_version }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-base:buildcache
           cache-to: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-base:buildcache,mode=max
 
   publish-children:
     name: Publish ${{ matrix.image }}
-    needs: publish-base
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: [detect, publish-base]
+    if: ${{ github.event_name != 'pull_request' && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -226,12 +286,15 @@ jobs:
           - image: ci-web
             context: .github/containers/ci-web
             file: .github/containers/ci-web/Dockerfile
+            extra_context: ""
           - image: ci-linux
-            context: .
+            context: .github/containers/ci-linux
             file: .github/containers/ci-linux/Dockerfile
+            extra_context: apt=.github/actions/apt
           - image: ci-android-rt
             context: .github/containers/ci-android-rt
             file: .github/containers/ci-android-rt/Dockerfile
+            extra_context: ""
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -264,12 +327,14 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             BASE_IMAGE=ghcr.io/${{ github.repository_owner }}/ci-base@${{ needs.publish-base.outputs.digest }}
+          build-contexts: ${{ matrix.extra_context }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:buildcache
           cache-to: type=registry,ref=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:buildcache,mode=max
 
   publish-gstreamer:
     name: Publish ci-linux-gstreamer128
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: detect
+    if: ${{ github.event_name != 'pull_request' && needs.detect.outputs.build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -280,16 +345,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Read Go version from go.mod
-        id: go
-        run: |
-          set -euo pipefail
-          version=$(awk '$1 == "go" { print $2; exit }' go.mod)
-          if [ -z "$version" ]; then
-            echo "::error::Could not find go directive in go.mod"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GitHub Container Registry
@@ -316,6 +371,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            GO_VERSION=${{ steps.go.outputs.version }}
+            GO_VERSION=${{ needs.detect.outputs.go_version }}
           cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-linux-gstreamer128:buildcache
           cache-to: type=registry,ref=ghcr.io/${{ github.repository_owner }}/ci-linux-gstreamer128:buildcache,mode=max

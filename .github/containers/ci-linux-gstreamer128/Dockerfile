@@ -15,7 +15,9 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       gstreamer1.0-plugins-good \
       gstreamer1.0-pulseaudio \
       gstreamer1.0-tools \
+      glycin-loaders \
       jq \
+      libglycin-2-0 \
       libgtk-4-dev \
       libgtk-4-media-gstreamer \
       pulseaudio \
@@ -23,11 +25,12 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       xvfb && \
     rm -rf /var/lib/apt/lists/*
 
-# Install Go matching go.mod, verified against go.dev's published SHA-256.
+# Install Go matching go.mod (via GO_VERSION), verified against go.dev's published SHA-256.
 RUN set -eu; \
-    tarball="go${GO_VERSION}.linux-amd64.tar.gz"; \
+    go_version="${GO_VERSION:-1.27.5}"; \
+    tarball="go${go_version}.linux-amd64.tar.gz"; \
     sha256=$(curl -fsSL --retry 3 'https://go.dev/dl/?mode=json&include=all' \
-      | jq -r --arg ver "go${GO_VERSION}" '.[] | select(.version == $ver) | .files[] | select(.os == "linux" and .arch == "amd64") | .sha256' \
+      | jq -r --arg ver "go${go_version}" '.[] | select(.version == $ver) | .files[] | select(.os == "linux" and .arch == "amd64") | .sha256' \
       | head -n 1); \
     test -n "$sha256"; \
     curl -fsSL --retry 3 "https://go.dev/dl/${tarball}" -o "/tmp/${tarball}"; \
@@ -38,4 +41,4 @@ RUN set -eu; \
 
 ENV PATH="/usr/local/go/bin:/usr/local/bin:${PATH}"
 
-RUN gst-inspect-1.0 --version && pactl --version && go version
+RUN gst-inspect-1.0 --version && pactl --version && dpkg-query -W -f '${Package} ${Version}\n' libglycin-2-0 glycin-loaders && go version
