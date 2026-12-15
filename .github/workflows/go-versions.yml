@@ -29,6 +29,8 @@ jobs:
   vulnerabilities:
     name: Vulnerabilities
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 15
     steps:
       - name: Check out
@@ -38,7 +40,7 @@ jobs:
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Check reachable vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+        run: govulncheck ./...
 
   # It runs on a schedule alone, not for a push. The check vets every package the way check.yml does, and
   # the tests cover the packages a language or standard library change reaches

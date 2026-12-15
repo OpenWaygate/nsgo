@@ -31,6 +31,8 @@ jobs:
     name: Go formatting
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 5
     steps:
       - name: Check out
@@ -38,10 +40,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          cache: false
+          go-cache: 'false'
       - name: Check tracked Go files
         shell: bash
         run: |
@@ -58,6 +59,8 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.changes.outputs.code != 'false' }}
     # NSGO_CHECK_RUNNER, or else NSGO_TEST_RUNNER, moves this job to a GCP Spot VM defined in nsgo-dev/.cirun (cirun-linux-qq bills a second account's credit); fork pull requests get no repository variables and keep the hosted runner.
     runs-on: ${{ (vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 60
     steps:
       - name: Check out

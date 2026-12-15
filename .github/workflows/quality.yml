@@ -22,17 +22,13 @@ jobs:
     name: Workflow validation
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: Install actionlint
-        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Validate workflows and their shell scripts
         env:
           # Skip style suggestions, but fail on shell correctness warnings and errors.
@@ -44,6 +40,8 @@ jobs:
     # It compares the merge group with its base, the whole batch's change.
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +63,8 @@ jobs:
     # It compares the merge group with its base, the whole batch's change.
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
