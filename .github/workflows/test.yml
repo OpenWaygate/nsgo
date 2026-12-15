@@ -47,6 +47,10 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      # Drop once rebuilt ci-linux (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     timeout-minutes: 90
     steps:
       - name: Check out
@@ -482,6 +486,10 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      # Drop once rebuilt ci-android-rt (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     timeout-minutes: 15
     steps:
       - name: Check out

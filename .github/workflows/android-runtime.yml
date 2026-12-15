@@ -21,6 +21,10 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      # Drop once rebuilt ci-android-rt (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
