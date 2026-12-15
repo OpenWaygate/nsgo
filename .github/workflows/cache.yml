@@ -1,6 +1,6 @@
 name: Cache
 
-# Saves on main the caches every pull request and merge group restores (.github/actions): Go's modules and build cache for Linux, Windows, macOS and the Cirun VMs, the Linux test packages' .deb files and the release archives nsgo build packages. A run can read only the caches its own branch or main saved, so test.yml and check.yml never save one: before this workflow, every pull request saved its own on Windows and macOS, which main had none of, and those filled the repository's 10 GB and evicted each other.
+# Saves on main the caches every pull request and merge group restores (.github/actions): Go's modules and build cache for Linux, Windows, macOS and the Linux containers, a shared Linux Go module cache for bare self-hosted jobs, the Linux test packages' .deb files and the release archives nsgo build packages. A run can read only the caches its own branch or main saved, so test.yml and check.yml never save one: before this workflow, every pull request saved its own on Windows and macOS, which main had none of, and those filled the repository's 10 GB and evicted each other.
 #
 # It runs daily, so the build cache follows main's code, on main's pushes that change what a cache is keyed on, and by hand. Each job then deletes main's older caches of its kind, which no run restores once a newer one exists.
 
@@ -52,29 +52,44 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           KEY: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ github.sha }}
+          MOD_KEY: go-mod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+          MATRIX_OS: ${{ matrix.os }}
         run: |
           set -euo pipefail
+          has_key() {
+            local target=$1 key
+            while IFS= read -r key; do
+              if [ "$key" = "$target" ]; then
+                return 0
+              fi
+            done < <(gh cache list --ref refs/heads/main --key "$target" --limit 20 --json key --jq '.[].key')
+            return 1
+          }
           hit=false
-          while IFS= read -r key; do
-            if [ "$key" = "$KEY" ]; then
-              hit=true
-              break
-            fi
-          done < <(gh cache list --ref refs/heads/main --key "$KEY" --limit 20 --json key --jq '.[].key')
-          echo "hit=$hit" >> "$GITHUB_OUTPUT"
-          if [ "$hit" = true ]; then
+          if has_key "$KEY"; then
+            hit=true
             echo "::notice::Go cache $KEY already exists on main; skipping rebuild."
           fi
+          mod_hit=true
+          if [ "$MATRIX_OS" = "ubuntu-24.04" ]; then
+            mod_hit=false
+            if has_key "$MOD_KEY"; then
+              mod_hit=true
+              echo "::notice::Go module cache $MOD_KEY already exists on main; skipping save."
+            fi
+          fi
+          echo "hit=$hit" >> "$GITHUB_OUTPUT"
+          echo "mod_hit=$mod_hit" >> "$GITHUB_OUTPUT"
       # It starts from empty caches. Go trims only what a build cache has not used in five days, so a cache restored, added to and saved again each day held five days of main's packages: the Linux one grew to 6.4 GB, the macOS and Windows ones to over 3 GB, and with them the repository's caches passed GitHub's 10 GB and evicted the pinned downloads.
       - name: Set up Go
         id: go
-        if: steps.check-cache.outputs.hit != 'true'
+        if: steps.check-cache.outputs.hit != 'true' || steps.check-cache.outputs.mod_hit != 'true'
         uses: ./.github/actions/setup-go
         with:
-          go-cache: 'false'
+          go-cache: ${{ steps.check-cache.outputs.hit == 'true' }}
       # Vetting the host's packages populates GOMODCACHE and the host GOCACHE used by test.yml and check.yml without crossing GitHub's 10 GB repository cache limit: warming all 13 cross-target builds here produced an ~8 GB Linux cache alone that evicted the macOS, Windows, apt and downloads caches.
       - name: Vet the host's packages
-        if: steps.check-cache.outputs.hit != 'true'
+        if: steps.check-cache.outputs.hit != 'true' || (steps.check-cache.outputs.mod_hit != 'true' && steps.go.outputs.go-cache-hit != 'true')
         run: go tool nsgo check
       - name: Save the Go caches
         if: steps.check-cache.outputs.hit != 'true'
@@ -99,13 +114,46 @@ jobs:
               gh cache delete "$id"
             fi
           done
+      - name: Copy the Linux Go module cache for bare self-hosted runners
+        if: matrix.os == 'ubuntu-24.04' && steps.check-cache.outputs.mod_hit != 'true'
+        shell: bash
+        env:
+          MOD_CACHE: ${{ steps.go.outputs.go-mod-cache }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/nsgo-gomod
+          mkdir -p /tmp/nsgo-gomod
+          cp -a "$MOD_CACHE/." /tmp/nsgo-gomod/
+      - name: Save the Linux Go module cache for bare self-hosted runners
+        if: matrix.os == 'ubuntu-24.04' && steps.check-cache.outputs.mod_hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/nsgo-gomod
+          key: go-mod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+      - name: Delete main's older Linux Go module caches
+        if: matrix.os == 'ubuntu-24.04' && steps.check-cache.outputs.mod_hit != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREFIX: go-mod-${{ runner.os }}-${{ runner.arch }}-
+          KEEP: go-mod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        run: |
+          set -euo pipefail
+          gh cache list --ref refs/heads/main --key "$PREFIX" --limit 100 --json id,key --jq '.[] | "\(.id) \(.key)"' | while read -r id key; do
+            if [ "$key" != "$KEEP" ]; then
+              gh cache delete "$id"
+            fi
+          done
 
-  # The Go caches of the Cirun VMs (nsgo-dev/.cirun) that test.yml's test and Gallery (web) and check.yml's Build and vet run on for this repository's own pull requests. Built on one of them, as the cache restores only at the paths it was saved from and Go's build cache keys each package by its directory: a VM runs as another user in another work directory than GitHub's runners. It builds what a pull request's Build and vet vets and the test binaries test runs, which most of those jobs' compiling is; the gallery's js/wasm packages come with the web target's vet.
-  # The VM has no gh, so the steps call the REST API with curl and jq.
+  # The shared Go cache for Linux container jobs (test.yml's test and Gallery (web), check.yml's Build and vet, quality.yml, go-versions.yml). Inside the container, GOROOT (/usr/local/go), GITHUB_WORKSPACE (/__w/nsgo/nsgo), and GOMODCACHE/GOCACHE (under $RUNNER_WORKSPACE) are identical on both GitHub-hosted runners and Cirun VMs, so one go-container- cache serves both. It builds what a pull request's Build and vet vets and the test binaries test runs, which most of those jobs' compiling is; the gallery's js/wasm packages come with the web target's vet.
+  # The container has curl and jq (no gh), so the steps call the REST API directly.
   cirun:
-    name: Go (Cirun)
-    if: github.ref == 'refs/heads/main' && vars.NSGO_TEST_RUNNER != ''
-    runs-on: ${{ format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) }}
+    name: Go (Linux container)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
+    container:
+      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
     timeout-minutes: 60
     permissions:
       contents: read
@@ -150,21 +198,24 @@ jobs:
             ${{ steps.go.outputs.go-mod-cache }}
             ${{ steps.go.outputs.go-build-cache }}
           key: ${{ steps.go.outputs.go-cache-key }}
-      - name: Delete the older Cirun Go caches
+      - name: Delete older Linux container Go caches
         if: steps.check-cache.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PREFIX: ${{ steps.go.outputs.go-cache-prefix }}
+          LEGACY_PREFIX: go-self-hosted-${{ runner.os }}-${{ runner.arch }}-
           KEEP: ${{ steps.go.outputs.go-cache-key }}
         run: |
           set -euo pipefail
           api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches"
-          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "$api?ref=$GITHUB_REF&key=$PREFIX&per_page=100" \
-            | jq -r --arg keep "$KEEP" '.actions_caches[] | select(.key != $keep) | .id' \
-            | while read -r id; do
-                curl -fsSL --retry 3 -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api/$id"
-              done
+          for prefix in "$PREFIX" "$LEGACY_PREFIX"; do
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$api?ref=$GITHUB_REF&key=$prefix&per_page=100" \
+              | jq -r --arg keep "$KEEP" '.actions_caches[] | select(.key != $keep) | .id' \
+              | while read -r id; do
+                  curl -fsSL --retry 3 -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api/$id"
+                done
+          done
 
   linux:
     name: Linux packages and pinned downloads

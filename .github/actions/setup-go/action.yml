@@ -17,7 +17,7 @@ inputs:
 outputs:
   go-cache-hit:
     description: "Whether the Go cache matched the exact key."
-    value: ${{ steps.go-cache.outputs.cache-hit }}
+    value: ${{ steps.go-cache.outputs.cache-hit || steps.go-mod-cache.outputs.cache-hit }}
   go-cache-key:
     description: "The key of this runner's Go cache for this commit, which cache.yml saves."
     value: ${{ steps.paths.outputs.key }}
@@ -37,27 +37,71 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+    - name: Check preinstalled Go
+      id: check-go
+      shell: bash
+      run: |
+        set -euo pipefail
+        want=$(awk '$1 == "go" { gsub(/\r$/, "", $2); print $2; exit }' go.mod)
+        if command -v go >/dev/null 2>&1 && [ "$(go env GOVERSION 2>/dev/null || true)" = "go$want" ]; then
+          echo "match=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "match=false" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.check-go.outputs.match != 'true'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: go.mod
         cache: false
-    # A self-hosted runner, the Cirun VMs (nsgo-dev/.cirun), keeps its own cache under its own prefix: it runs as another user in another work directory, and Go's build cache keys every package outside GOROOT by its directory, so a cache built on GitHub's paths would restore there and miss.
+    # Container jobs normalize GOMODCACHE and GOCACHE under $RUNNER_WORKSPACE (/__w/nsgo), where GOROOT (/usr/local/go) and GITHUB_WORKSPACE (/__w/nsgo/nsgo) are identical on both GitHub-hosted and Cirun runners, so one go-container- cache serves both.
+    # Bare self-hosted Linux jobs (the Cirun Android emulator and CodeQL Go jobs, outside a container) run as another user in another work directory with another GOROOT, so GOCACHE from GitHub-hosted runners would miss there; instead they restore a module-only cache (go-mod-Linux-X64-) at /tmp/nsgo-gomod, which cache.yml saves on ubuntu-24.04.
     - name: Name the Go caches
       id: paths
       shell: bash
       env:
         PREFIX: go-${{ runner.environment == 'self-hosted' && 'self-hosted-' || '' }}${{ runner.os }}-${{ runner.arch }}-
+        CONTAINER_PREFIX: go-container-${{ runner.os }}-${{ runner.arch }}-
+        MOD_PREFIX: go-mod-${{ runner.os }}-${{ runner.arch }}-
+        RUNNER_ENV: ${{ runner.environment }}
         MODULES: ${{ hashFiles('go.mod', 'go.sum') }}
         SHA: ${{ github.sha }}
       run: |
-        echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
-        echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
-        echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
-        echo "modules=$PREFIX$MODULES-" >> "$GITHUB_OUTPUT"
-        echo "key=$PREFIX$MODULES-$SHA" >> "$GITHUB_OUTPUT"
+        set -euo pipefail
+        mod_only=false
+        if [ -f /.dockerenv ]; then
+          mod="$RUNNER_WORKSPACE/.go-cache/mod"
+          build="$RUNNER_WORKSPACE/.go-cache/build"
+          mkdir -p "$mod" "$build"
+          echo "GOMODCACHE=$mod" >> "$GITHUB_ENV"
+          echo "GOCACHE=$build" >> "$GITHUB_ENV"
+          prefix="$CONTAINER_PREFIX"
+          modules="$prefix$MODULES-"
+          key="$prefix$MODULES-$SHA"
+        elif [ "${RUNNER_OS:-}" = "Linux" ] && [ "$RUNNER_ENV" = "self-hosted" ]; then
+          mod="/tmp/nsgo-gomod"
+          mkdir -p "$mod"
+          echo "GOMODCACHE=$mod" >> "$GITHUB_ENV"
+          build=$(go env GOCACHE)
+          mod_only=true
+          prefix="$MOD_PREFIX"
+          modules="$prefix"
+          key="$prefix$MODULES"
+        else
+          mod=$(go env GOMODCACHE)
+          build=$(go env GOCACHE)
+          prefix="$PREFIX"
+          modules="$prefix$MODULES-"
+          key="$prefix$MODULES-$SHA"
+        fi
+        echo "mod_only=$mod_only" >> "$GITHUB_OUTPUT"
+        echo "mod=$mod" >> "$GITHUB_OUTPUT"
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "modules=$modules" >> "$GITHUB_OUTPUT"
+        echo "key=$key" >> "$GITHUB_OUTPUT"
     - name: Restore the Go caches
       id: go-cache
-      if: inputs.go-cache == 'true'
+      if: inputs.go-cache == 'true' && steps.paths.outputs.mod_only != 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -67,6 +111,14 @@ runs:
         restore-keys: |
           ${{ steps.paths.outputs.modules }}
           ${{ steps.paths.outputs.prefix }}
+    - name: Restore the Go module cache
+      id: go-mod-cache
+      if: inputs.go-cache == 'true' && steps.paths.outputs.mod_only == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.paths.outputs.mod }}
+        key: ${{ steps.paths.outputs.key }}
+        restore-keys: ${{ steps.paths.outputs.prefix }}
     # The release archives nsgo build packages, such as Sparkle, WinSparkle and AppImage's runtime, which nsgo fetch lists. nsgo keeps them in NSGO_DOWNLOADS_DIR and verifies each against its pinned checksum, so a cache for older pins only adds the files that changed. They are the same files on every system, so one cache serves all three. They live in the checkout's ignored .nsgo/ because actions/cache rejects paths with '..', and an absolute path would be a different string, and so a different cache version, on each system.
     - name: Restore the pinned downloads
       id: downloads-cache
