@@ -81,6 +81,9 @@ jobs:
       # The nested module check takes seconds, so it runs before the vet.
       # A stale go.mod then fails the job in a minute, not after the vet.
       - name: Check the benchmark module
+        # ci-base has no gcc so CGO_ENABLED defaults to 0 while fyne's go-gl/gl requires the cgo build tag (go list evaluates tags without invoking gcc).
+        env:
+          CGO_ENABLED: '1'
         run: go list -mod=readonly ./...
         working-directory: benchmark
       - name: Build and vet primary non-Apple targets
