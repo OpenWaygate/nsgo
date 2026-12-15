@@ -42,8 +42,8 @@ jobs:
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
       image: ghcr.io/nsgo-dev/ci-linux@sha256:ac95de5beae457527db3a8d53346230bdbd8b53b184b92cc78aae6255d2b7bf7
-      # SYS_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create user namespaces; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
-      options: --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=SYS_PTRACE
+      # SYS_ADMIN + NET_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create namespaces and configure loopback; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
+      options: --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --cap-add=SYS_PTRACE
     defaults:
       run:
         shell: bash
@@ -77,6 +77,7 @@ jobs:
           chmod 700 /tmp/nsgo-xdg
           echo "XDG_RUNTIME_DIR=/tmp/nsgo-xdg" >> "$GITHUB_ENV"
           bwrap --unshare-user --unshare-net --ro-bind / / /usr/bin/true
+          bwrap --unshare-net --ro-bind / / /usr/bin/true
       - name: Test native Sushi file previews
         env:
           SUSHI_PERSIST: '1'
