@@ -2,7 +2,7 @@ name: Test
 
 # Tests every package and the native backends. A pull request runs one job per system, so it takes few of the runners the organization's repositories share: changes, test on Linux, windows on Windows when the change can affect the Windows backend (changes.yml), apple on macOS when the change can affect Apple's targets, and Gallery (web), the gallery and the browser backend in Chromium. A docs-only pull request runs test alone, whose suite reads the docs.
 # The merge queue runs all of that and what a pull request skips: the Android emulator, the Apple simulators, the macOS live-window tests, the stress loops and performance scenarios, the Intel Mac terminal, and GStreamer 1.28 and glycin. A skipped job counts as passed, so a pull request still reaches the queue, and a failure there removes it from the batch. main takes the commits the queue tested as they are, so this does not run again on main. release.yml calls it with all-jobs, which runs every job whatever the change touches, before tagging a release.
-# The jobs restore the Go module and build caches and the Linux packages that cache.yml saves on main (.github/actions).
+# Linux jobs run in ghcr.io containers (except the bare Cirun emulator jobs), and the jobs restore the Go and pinned-downloads caches that cache.yml saves on main (.github/actions).
 on:
   pull_request:
     # A draft starts no job: its skipped checks count as passed, and marking it ready for review starts them. Converting it back to a draft cancels a run in progress.
@@ -40,6 +40,10 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     # NSGO_TEST_RUNNER=cirun-linux moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, outside the organization's 20 shared runners; the run ID suffix ties each VM to its job.
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
+    container:
+      image: ghcr.io/nsgo-dev/ci-linux@sha256:ac95de5beae457527db3a8d53346230bdbd8b53b184b92cc78aae6255d2b7bf7
+      # SYS_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create user namespaces; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
+      options: --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=SYS_PTRACE
     timeout-minutes: 90
     steps:
       - name: Check out
@@ -50,13 +54,6 @@ jobs:
         uses: ./.github/actions/setup-go
         with:
           downloads: 'true'
-      - name: Set up Java for Android runtime tests
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Install native test dependencies
-        uses: ./.github/actions/apt
       - name: Describe the machine
         # Crashes that land only on some runners (#2818) can then be matched to an image, a kernel or a library version.
         env:
@@ -67,17 +64,11 @@ jobs:
           ldd --version | sed -n 1p
           echo "cpus: $(nproc)"
           dpkg-query -W -f '${Package} ${Version}\n' 'libgtk-4-1' 'libc6' 'libglib2.0-0*'
-      - name: Allow WebKit's sandbox on the runner
+      - name: Prepare runtime dir and verify WebKit's sandbox
         run: |
-          # Ubuntu restricts unprivileged user namespaces. Grant bubblewrap that permission so WebKit can keep its sandbox enabled.
-          sudo tee /etc/apparmor.d/nsgo-ci-bwrap > /dev/null <<'PROFILE'
-          abi <abi/4.0>,
-          include <tunables/global>
-          profile nsgo-ci-bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROFILE
-          sudo apparmor_parser --replace /etc/apparmor.d/nsgo-ci-bwrap
+          mkdir -p /tmp/nsgo-xdg/pulse
+          chmod 700 /tmp/nsgo-xdg
+          echo "XDG_RUNTIME_DIR=/tmp/nsgo-xdg" >> "$GITHUB_ENV"
           bwrap --unshare-user --unshare-net --ro-bind / / /usr/bin/true
       - name: Test native Sushi file previews
         env:
@@ -88,9 +79,11 @@ jobs:
         run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^TestQuickLookWithSushi$' ./internal/platform/linux -- -count=1 -timeout=90s
       - name: Start a virtual audio output
         run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=nsgo_test
-          pactl set-default-sink nsgo_test
+          HOME=/tmp/nsgo-xdg pulseaudio -n --daemonize=yes --exit-idle-time=-1 --disallow-exit --disable-shm --no-cpu-limit \
+            --load="module-null-sink sink_name=nsgo_test" \
+            --load="module-native-protocol-unix auth-anonymous=1 auth-cookie-enabled=0 socket=/tmp/nsgo-xdg/pulse/native"
+          echo "PULSE_SERVER=unix:/tmp/nsgo-xdg/pulse/native" >> "$GITHUB_ENV"
+          PULSE_SERVER=unix:/tmp/nsgo-xdg/pulse/native HOME=/tmp/nsgo-xdg pactl set-default-sink nsgo_test
       - name: Test native window limits and titlebar buttons
         env:
           GDK_BACKEND: x11
@@ -346,6 +339,10 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.changes.outputs.code != 'false' }}
     # NSGO_GALLERY_RUNNER, or else NSGO_TEST_RUNNER, moves this job to a GCP Spot VM defined in nsgo-dev/.cirun (cirun-linux-hz bills a third account's credit); fork pull requests get no repository variables and keep the hosted runner.
     runs-on: ${{ (vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
+    container:
+      image: ghcr.io/nsgo-dev/ci-web@sha256:1659d696d5fa010acc4eb2c0cf6b6bd79f2cb9191c3ea9715909e715df18eea1
+      # Headless Chromium crashes tabs on Docker's 64 MB /dev/shm default.
+      options: --shm-size=2g
     timeout-minutes: 45
     steps:
       - name: Check out
@@ -409,56 +406,22 @@ jobs:
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
     container:
-      image: ubuntu:26.04
+      image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:c20333e24c7af67688ca4f8d4f78d67700a17817e4f9cd9455ec1cc67ea30466
     timeout-minutes: 15
     steps:
-      - name: Install native audio and image test dependencies
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          # archive.ubuntu.com and security.ubuntu.com intermittently time out on port 80
-          # from the runner, and apt-get update exits 0 unless Error-Mode=any is set.
-          # Try the default sources first, then fall back across Ubuntu mirrors; apt still
-          # verifies every index and package against the Ubuntu archive keyring.
-          backup=$(mktemp -d)
-          trap 'rm -rf "$backup"' EXIT
-          for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources; do
-            if [ -f "$file" ]; then
-              cp "$file" "$backup/$(basename "$file")"
-            fi
-          done
-          installed=0
-          for mirror in "" http://azure.archive.ubuntu.com/ubuntu/ http://mirrors.edge.kernel.org/ubuntu/; do
-            echo "Trying Ubuntu apt mirror: ${mirror:-default}"
-            for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources; do
-              if [ -f "$file" ]; then
-                cp "$backup/$(basename "$file")" "$file"
-                if [ -n "$mirror" ]; then
-                  sed -E -i "s#https?://([a-z0-9.-]+\\.)?(archive|security)\\.ubuntu\\.com/ubuntu/?#${mirror}#g" "$file"
-                fi
-              fi
-            done
-            if apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=2 -o Acquire::http::Timeout=10 update &&
-              apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=10 install -y ca-certificates curl git libgtk-4-dev libgtk-4-media-gstreamer xvfb pulseaudio gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-pulseaudio gstreamer1.0-libav libglycin-2-0 glycin-loaders; then
-              installed=1
-              break
-            fi
-          done
-          if [ "$installed" -ne 1 ]; then
-            echo "apt-get install failed across all Ubuntu mirrors" >&2
-            exit 1
-          fi
-          gst-inspect-1.0 --version
-          dpkg-query -W -f '${Package} ${Version}\n' libglycin-2-0 glycin-loaders
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: go.mod
-          # The container's paths differ from the runner's, so main's caches would not restore here, and saving one per run filled the repository's cache.
-          cache: false
+          # Ubuntu 26.04 is kept separate from the 24.04 container cache.
+          go-cache: 'false'
+      - name: Describe GStreamer and glycin versions
+        run: |
+          gst-inspect-1.0 --version
+          dpkg-query -W -f '${Package} ${Version}\n' libglycin-2-0 glycin-loaders
       - name: Test Linux audio on GStreamer 1.28
         env:
           GDK_BACKEND: x11
@@ -500,18 +463,14 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:19a10b2e9a4ab0a6f68255066808213c448584f3fb63c00b38825985a552811a
     timeout-minutes: 15
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Java for the Android runtime
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          # The JDK the committed runtime is built with, so a rebuild of unchanged Java gives the same bytes.
-          java-version: '21'
       - name: Build the Android runtime from this commit's Java
         # Pull requests no longer commit classes.dex and classes.jar (a release's changelog pull request or a bot/android-runtime one does, after merge), so the emulator tests package a runtime built from the sources under test rather than the committed one.
         run: |
