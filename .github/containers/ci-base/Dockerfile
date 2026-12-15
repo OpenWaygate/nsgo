@@ -20,6 +20,9 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       xz-utils && \
     rm -rf /var/lib/apt/lists/*
 
+# CI containers run as root against host-owned bind mounts, so trust any workspace system-wide.
+RUN git config --system --add safe.directory '*'
+
 # Install Go matching go.mod (via GO_VERSION), verified against go.dev's published SHA-256.
 RUN set -eu; \
     go_version="${GO_VERSION:-1.27.5}"; \
