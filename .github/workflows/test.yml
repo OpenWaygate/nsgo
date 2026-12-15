@@ -69,6 +69,10 @@ jobs:
           dpkg-query -W -f '${Package} ${Version}\n' 'libgtk-4-1' 'libc6' 'libglib2.0-0*'
       - name: Prepare runtime dir and verify WebKit's sandbox
         run: |
+          # Drop once rebuilt ci-linux (with xdg-utils in packages.txt) is published and repinned.
+          if ! command -v xdg-mime >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xdg-utils
+          fi
           mkdir -p /tmp/nsgo-xdg/pulse
           chmod 700 /tmp/nsgo-xdg
           echo "XDG_RUNTIME_DIR=/tmp/nsgo-xdg" >> "$GITHUB_ENV"

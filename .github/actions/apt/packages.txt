@@ -21,4 +21,5 @@ pulseaudio
 shared-mime-info
 sway
 x11-xkb-utils
+xdg-utils
 xvfb
