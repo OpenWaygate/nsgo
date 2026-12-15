@@ -154,6 +154,9 @@ jobs:
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
       image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 60
     permissions:
       contents: read

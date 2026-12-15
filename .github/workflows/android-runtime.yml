@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/nsgo-dev/ci-android-rt@sha256:19a10b2e9a4ab0a6f68255066808213c448584f3fb63c00b38825985a552811a
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

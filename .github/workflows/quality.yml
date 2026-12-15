@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +45,9 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,6 +74,9 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
