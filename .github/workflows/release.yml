@@ -150,6 +150,8 @@ jobs:
       - name: Rebuild the runtime and compare it with the committed one
         run: |
           set -euo pipefail
+          # Can be dropped once updated ci-android-rt with system safe.directory is published and repinned.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           runtime=internal/platform/android/runtime
           committed="$RUNNER_TEMP/committed"
           mkdir -p "$committed"

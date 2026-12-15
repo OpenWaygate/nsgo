@@ -69,6 +69,11 @@ runs:
         set -euo pipefail
         mod_only=false
         if [ -f /.dockerenv ]; then
+          # Persist safe.directory in the container's HOME; actions/checkout only registers it in a temporary HOME.
+          # Can be dropped once updated ci-* images with system safe.directory are published and repinned.
+          if command -v git >/dev/null 2>&1 && [ -n "${GITHUB_WORKSPACE:-}" ]; then
+            git config --global --get-all safe.directory 2>/dev/null | grep -Fxq "$GITHUB_WORKSPACE" || git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          fi
           mod="$RUNNER_WORKSPACE/.go-cache/mod"
           build="$RUNNER_WORKSPACE/.go-cache/build"
           mkdir -p "$mod" "$build"

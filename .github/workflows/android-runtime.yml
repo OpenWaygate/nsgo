@@ -24,7 +24,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the runtime
-        run: .github/scripts/build-android-runtime.sh
+        run: |
+          # Can be dropped once updated ci-android-rt with system safe.directory is published and repinned.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          .github/scripts/build-android-runtime.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-runtime

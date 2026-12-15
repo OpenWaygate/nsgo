@@ -50,7 +50,10 @@ jobs:
       - name: Fetch the merge group's base
         env:
           BASE: ${{ github.event.merge_group.base_sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE"
+        run: |
+          # Can be dropped once updated ci-base with system safe.directory is published and repinned.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$BASE"
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Find new duplicate backend functions
@@ -73,7 +76,10 @@ jobs:
       - name: Fetch the merge group's base
         env:
           BASE: ${{ github.event.merge_group.base_sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE"
+        run: |
+          # Can be dropped once updated ci-base with system safe.directory is published and repinned.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 origin "$BASE"
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Check public API stability and breaking changelog entries

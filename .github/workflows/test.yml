@@ -475,6 +475,8 @@ jobs:
         # Pull requests no longer commit classes.dex and classes.jar (a release's changelog pull request or a bot/android-runtime one does, after merge), so the emulator tests package a runtime built from the sources under test rather than the committed one.
         run: |
           set -euo pipefail
+          # Can be dropped once updated ci-android-rt with system safe.directory is published and repinned.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           runtime=internal/platform/android/runtime
           .github/scripts/build-android-runtime.sh
           if ! git ls-files --error-unmatch "$runtime/source.sha256" >/dev/null 2>&1 || ! git diff --quiet -- "$runtime/classes.dex" "$runtime/classes.jar" "$runtime/source.sha256"; then
