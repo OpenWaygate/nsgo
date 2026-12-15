@@ -140,16 +140,13 @@ jobs:
     name: Check the Android runtime is current
     # Pull requests no longer commit classes.dex and classes.jar (#1759); `go run ./tools/changelog release` rebuilds them with android-runtime.yml when the Java changed since their last rebuild, deciding from Git history, and this exact comparison is the guard behind it. A release whose committed binaries were not built from its own Java would ship a runtime that does not match its sources, so this rebuilds them and refuses the release when they differ.
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:19a10b2e9a4ab0a6f68255066808213c448584f3fb63c00b38825985a552811a
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          # The JDK the committed runtime is built with, as in test.yml's android-runtime job, so javac gives the same class files.
-          java-version: '21'
       - name: Rebuild the runtime and compare it with the committed one
         run: |
           set -euo pipefail
