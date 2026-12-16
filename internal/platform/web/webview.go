@@ -272,9 +272,9 @@ func (s *surface) loadFrameWithOriginCheck(v *view, src driver.WebSource, fromBr
 			} else {
 				w.url = src.Src
 			}
-			w.frame.Call("removeAttribute", "src")
 			w.frame.Call("removeAttribute", "scrolling")
 			w.frame.Set("srcdoc", doc)
+			w.frame.Call("removeAttribute", "src")
 		} else {
 			var head strings.Builder
 			head.WriteString(subresourcePolicyMeta(c.Subresources))
@@ -304,13 +304,12 @@ func (s *surface) loadFrameWithOriginCheck(v *view, src driver.WebSource, fromBr
 			w.url = cmp.Or(src.BaseURL, "about:srcdoc")
 			doc := js.Global().Get("DOMParser").New().Call("parseFromString", src.HTML, "text/html")
 			w.title = doc.Get("title").String()
-			w.frame.Call("removeAttribute", "src")
 			w.frame.Call("removeAttribute", "scrolling")
 			w.frame.Set("srcdoc", doctype+head.String()+html+tail)
+			w.frame.Call("removeAttribute", "src")
 		}
 	} else {
 		w.url, w.title = src.Src, ""
-		w.frame.Call("removeAttribute", "srcdoc")
 		if c.NoScroll {
 			w.frame.Call("setAttribute", "scrolling", "no")
 		} else {
@@ -318,7 +317,9 @@ func (s *surface) loadFrameWithOriginCheck(v *view, src driver.WebSource, fromBr
 		}
 		if src.Src != "" {
 			w.frame.Set("src", src.Src)
+			w.frame.Call("removeAttribute", "srcdoc")
 		} else {
+			w.frame.Call("removeAttribute", "srcdoc")
 			w.frame.Call("removeAttribute", "src")
 		}
 	}
