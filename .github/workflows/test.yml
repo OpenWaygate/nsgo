@@ -41,17 +41,12 @@ jobs:
     # NSGO_TEST_RUNNER=cirun-linux moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, outside the organization's 20 shared runners; the run ID suffix ties each VM to its job.
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-linux@sha256:ac95de5beae457527db3a8d53346230bdbd8b53b184b92cc78aae6255d2b7bf7
+      image: ghcr.io/nsgo-dev/ci-linux@sha256:e1697afb0a0e623358e91f5db29db75f4167fe81eb0b9d3171f58919f689db8e
       # SYS_ADMIN + NET_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create namespaces and configure loopback; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
       options: --init --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --cap-add=SYS_PTRACE
     defaults:
       run:
         shell: bash
-    env:
-      # Drop once rebuilt ci-linux (UTF-8 locale, CGO_ENABLED=0) is repinned.
-      LANG: C.UTF-8
-      LC_ALL: C.UTF-8
-      CGO_ENABLED: '0'
     timeout-minutes: 90
     steps:
       - name: Check out
@@ -74,10 +69,6 @@ jobs:
           dpkg-query -W -f '${Package} ${Version}\n' 'libgtk-4-1' 'libc6' 'libglib2.0-0*'
       - name: Prepare runtime dir and verify WebKit's sandbox
         run: |
-          # Drop once rebuilt ci-linux (with xdg-utils in packages.txt) is published and repinned.
-          if ! command -v xdg-mime >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xdg-utils
-          fi
           mkdir -p /tmp/nsgo-xdg/pulse
           chmod 700 /tmp/nsgo-xdg
           echo "XDG_RUNTIME_DIR=/tmp/nsgo-xdg" >> "$GITHUB_ENV"
@@ -353,7 +344,7 @@ jobs:
     # NSGO_GALLERY_RUNNER, or else NSGO_TEST_RUNNER, moves this job to a GCP Spot VM defined in nsgo-dev/.cirun (cirun-linux-hz bills a third account's credit); fork pull requests get no repository variables and keep the hosted runner.
     runs-on: ${{ (vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-web@sha256:1659d696d5fa010acc4eb2c0cf6b6bd79f2cb9191c3ea9715909e715df18eea1
+      image: ghcr.io/nsgo-dev/ci-web@sha256:825d16b715a20cd74b30fb4c5c28cfac7f190babc61caf1a197015f2117539ef
       # Headless Chromium crashes tabs on Docker's 64 MB /dev/shm default.
       options: --init --shm-size=2g
     defaults:
@@ -422,7 +413,7 @@ jobs:
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:c20333e24c7af67688ca4f8d4f78d67700a17817e4f9cd9455ec1cc67ea30466
+      image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:faccbccc5e877f96386586b7910d4643b034bae5a9d1b0d60bc495236a8887e9
       options: --init
     defaults:
       run:
@@ -484,14 +475,10 @@ jobs:
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:19a10b2e9a4ab0a6f68255066808213c448584f3fb63c00b38825985a552811a
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:411aa775a7db950a3e9de16cb57cf6632e7c968118072d87c399a29d28f61b7e
     defaults:
       run:
         shell: bash
-    env:
-      # Drop once rebuilt ci-android-rt (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
-      LANG: C.UTF-8
-      LC_ALL: C.UTF-8
     timeout-minutes: 15
     steps:
       - name: Check out
@@ -502,8 +489,6 @@ jobs:
         # Pull requests no longer commit classes.dex and classes.jar (a release's changelog pull request or a bot/android-runtime one does, after merge), so the emulator tests package a runtime built from the sources under test rather than the committed one.
         run: |
           set -euo pipefail
-          # Can be dropped once updated ci-android-rt with system safe.directory is published and repinned.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           runtime=internal/platform/android/runtime
           .github/scripts/build-android-runtime.sh
           if ! git ls-files --error-unmatch "$runtime/source.sha256" >/dev/null 2>&1 || ! git diff --quiet -- "$runtime/classes.dex" "$runtime/classes.jar" "$runtime/source.sha256"; then

@@ -23,7 +23,7 @@ jobs:
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
     defaults:
       run:
         shell: bash
@@ -44,7 +44,7 @@ jobs:
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
     defaults:
       run:
         shell: bash
@@ -56,10 +56,7 @@ jobs:
       - name: Fetch the merge group's base
         env:
           BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          # Can be dropped once updated ci-base with system safe.directory is published and repinned.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git fetch --no-tags --depth=1 origin "$BASE"
+        run: git fetch --no-tags --depth=1 origin "$BASE"
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Find new duplicate backend functions
@@ -73,7 +70,7 @@ jobs:
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:5a64520e4711d43146f4f8491878b0ed5ba6b290b40a5e877aad605ac87ebd1d
+      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
     defaults:
       run:
         shell: bash
@@ -85,10 +82,7 @@ jobs:
       - name: Fetch the merge group's base
         env:
           BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          # Can be dropped once updated ci-base with system safe.directory is published and repinned.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git fetch --no-tags --depth=1 origin "$BASE"
+        run: git fetch --no-tags --depth=1 origin "$BASE"
       - name: Set up Go
         uses: ./.github/actions/setup-go
       - name: Check public API stability and breaking changelog entries

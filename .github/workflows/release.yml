@@ -141,14 +141,10 @@ jobs:
     # Pull requests no longer commit classes.dex and classes.jar (#1759); `go run ./tools/changelog release` rebuilds them with android-runtime.yml when the Java changed since their last rebuild, deciding from Git history, and this exact comparison is the guard behind it. A release whose committed binaries were not built from its own Java would ship a runtime that does not match its sources, so this rebuilds them and refuses the release when they differ.
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:19a10b2e9a4ab0a6f68255066808213c448584f3fb63c00b38825985a552811a
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:411aa775a7db950a3e9de16cb57cf6632e7c968118072d87c399a29d28f61b7e
     defaults:
       run:
         shell: bash
-    env:
-      # Drop once rebuilt ci-android-rt (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
-      LANG: C.UTF-8
-      LC_ALL: C.UTF-8
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,8 +153,6 @@ jobs:
       - name: Rebuild the runtime and compare it with the committed one
         run: |
           set -euo pipefail
-          # Can be dropped once updated ci-android-rt with system safe.directory is published and repinned.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           runtime=internal/platform/android/runtime
           committed="$RUNNER_TEMP/committed"
           mkdir -p "$committed"
