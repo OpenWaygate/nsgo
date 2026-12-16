@@ -4,6 +4,8 @@ ARG GO_VERSION=1.27.5
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+# No gcc in CI images; keeps go/build.Default from assuming cgo.
+ENV CGO_ENABLED=0
 
 RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::http::Timeout=15 update && \
     apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 install -y --no-install-recommends \
