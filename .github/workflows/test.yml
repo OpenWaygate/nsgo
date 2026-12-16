@@ -48,9 +48,10 @@ jobs:
       run:
         shell: bash
     env:
-      # Drop once rebuilt ci-linux (from ci-base with LANG/LC_ALL=C.UTF-8) is published and repinned.
+      # Drop once rebuilt ci-linux (UTF-8 locale, CGO_ENABLED=0) is repinned.
       LANG: C.UTF-8
       LC_ALL: C.UTF-8
+      CGO_ENABLED: '0'
     timeout-minutes: 90
     steps:
       - name: Check out
