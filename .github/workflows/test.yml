@@ -43,7 +43,7 @@ jobs:
     container:
       image: ghcr.io/nsgo-dev/ci-linux@sha256:ac95de5beae457527db3a8d53346230bdbd8b53b184b92cc78aae6255d2b7bf7
       # SYS_ADMIN + NET_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create namespaces and configure loopback; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
-      options: --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --cap-add=SYS_PTRACE
+      options: --init --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --cap-add=SYS_PTRACE
     defaults:
       run:
         shell: bash
@@ -354,7 +354,7 @@ jobs:
     container:
       image: ghcr.io/nsgo-dev/ci-web@sha256:1659d696d5fa010acc4eb2c0cf6b6bd79f2cb9191c3ea9715909e715df18eea1
       # Headless Chromium crashes tabs on Docker's 64 MB /dev/shm default.
-      options: --shm-size=2g
+      options: --init --shm-size=2g
     defaults:
       run:
         shell: bash
@@ -422,6 +422,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:c20333e24c7af67688ca4f8d4f78d67700a17817e4f9cd9455ec1cc67ea30466
+      options: --init
     defaults:
       run:
         shell: bash
