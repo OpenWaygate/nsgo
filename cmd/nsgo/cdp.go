@@ -31,8 +31,7 @@ type cdp struct {
 	pending map[int64]chan cdpMessage
 	// on receives each event, on the reading goroutine.
 	on func(cdpMessage)
-	// sessions routes session-scoped events by SessionID so concurrent pages
-	// share one browser connection without overwriting each other's handler.
+	// sessions routes session-scoped events by SessionID, so concurrent pages share one browser connection without overwriting each other's handler.
 	sessions map[string]func(cdpMessage)
 	// readDone closes once the reading goroutine exits.
 	readDone chan struct{}

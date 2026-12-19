@@ -110,7 +110,9 @@ func TestTargetTestWorkers(t *testing.T) {
 		want           int
 	}{
 		{"serial target default", 0, targetTestFlags{}, testOptions{}, 1},
-		{"serial target ignores -parallel", 1, explicitFour, testOptions{}, 1},
+		{"serial target ignores -parallel", 0, explicitFour, testOptions{}, 1},
+		{"web target default of one", 1, targetTestFlags{}, testOptions{}, 1},
+		{"web target default of one honors -parallel=4", 1, explicitFour, testOptions{}, 4},
 		{"web target default", 2, targetTestFlags{}, testOptions{}, 2},
 		{"web target explicit -parallel=4", 2, explicitFour, testOptions{}, 4},
 		{"web target explicit -parallel=1", 2, explicitOne, testOptions{}, 1},
@@ -221,6 +223,50 @@ func TestRunTargetJobsParallelAndDeviceLoss(t *testing.T) {
 			t.Fatal("finish was not called after device loss")
 		}
 	})
+}
+
+func TestRunTargetJobsKeepsTestsThatFinishedAsTheDeviceWasLost(t *testing.T) {
+	t.Parallel()
+	lost := errors.New("browser crashed")
+	runner := targetRunner{
+		parallel: 2,
+		run: func(ctx context.Context, args, _ []string, out io.Writer) (int, error) {
+			name := testNameFromRunArgs(args)
+			switch name {
+			case "TestCrash":
+				return -1, &targetDeviceLostError{err: lost}
+			case "TestFinishing":
+				// Finishes with its exit code just as the crash stops the run.
+				select {
+				case <-ctx.Done():
+				case <-time.After(10 * time.Second):
+				}
+				fmt.Fprintf(out, "=== RUN   %s\n--- FAIL: %s (0.01s)\nFAIL\n", name, name)
+				return 1, nil
+			}
+			fmt.Fprintf(out, "=== RUN   %s\n--- PASS: %s (0.01s)\nPASS\n", name, name)
+			return 0, nil
+		},
+	}
+	var out bytes.Buffer
+	r := &testRun{running: map[string]*testResult{}, packages: map[string]*testResult{}, out: &out}
+	jobs := []targetJob{
+		{name: "TestFinishing", iteration: 1},
+		{name: "TestCrash", iteration: 1},
+		{name: "TestNeverRuns", iteration: 1},
+	}
+	err := runTargetJobs(t.Context(), &project{ID: "dev.example.app"}, testOptions{target: "web"}, targetTestFlags{count: 1},
+		runner, jobs, false, t.TempDir(), nil, 0, r, map[string]bool{}, nil, func() error { return nil })
+	if !errors.Is(err, lost) {
+		t.Fatalf("err = %v, want %v", err, lost)
+	}
+	var names []string
+	for _, res := range r.results {
+		names = append(names, res.Name+":"+res.Status)
+	}
+	if !slices.Equal(names, []string{"TestFinishing:fail"}) {
+		t.Fatalf("results = %v, want [TestFinishing:fail]", names)
+	}
 }
 
 func testNameFromRunArgs(args []string) string {

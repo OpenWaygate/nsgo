@@ -44,17 +44,13 @@ type targetRunner struct {
 	timesFromStart bool
 	// fetch, when set, copies a file a test host wrote on the target, named relative to its container root, as a screenshot it saved to a file rather than printing it (screenshotFileDirEnv).
 	fetch func(file string) ([]byte, error)
-	// parallel is the number of tests run may execute concurrently when each
-	// test runs in an isolated context (such as headless Chromium's
-	// BrowserContexts). Values <= 1 run serially.
+	// parallel, when at least 1, reports that run isolates each test in a context of its own, such as a headless browser's BrowserContext, so tests may run concurrently, and is how many run at once unless -parallel says otherwise; 0 runs tests one at a time.
 	parallel int
 }
 
-// targetTestWorkers returns how many tests runTargetTests runs concurrently.
-// Only targets whose runner isolates each test in its own context run in
-// parallel; -failfast, -fps and -trace always stay serial.
+// targetTestWorkers returns how many tests runTargetTests runs concurrently: an explicit -parallel, or else the runner's default, on a runner that isolates each test; -failfast, -fps and -trace always run serially.
 func targetTestWorkers(runnerParallel int, flags targetTestFlags, opts testOptions) int {
-	if runnerParallel <= 1 || flags.failfast || opts.fps || opts.trace {
+	if runnerParallel < 1 || flags.failfast || opts.fps || opts.trace {
 		return 1
 	}
 	if flags.parallel > 0 {
@@ -238,11 +234,13 @@ func runTargetJobs(
 
 		mu.Lock()
 		defer mu.Unlock()
-		if lostErr != nil || fatalErr != nil {
+		if fatalErr != nil {
 			return
 		}
 		if _, ok := errors.AsType[*targetDeviceLostError](err); ok {
-			lostErr = err
+			if lostErr == nil {
+				lostErr = err
+			}
 			stopRun()
 			return
 		}
@@ -252,7 +250,8 @@ func runTargetJobs(
 			fatalErr = ctx.Err()
 			stopRun()
 			return
-		} else if runCtx.Err() != nil {
+		} else if runCtx.Err() != nil && err != nil {
+			// A sibling's device loss stopped this test; a test that returned its exit code by then still counts.
 			return
 		} else if opts.offscreen && code == 2 && bytes.HasPrefix(out.Bytes(), []byte("flag provided but not defined: -nsgo.offscreen\n")) {
 			// The package linked nsgotest but bypassed the host, or

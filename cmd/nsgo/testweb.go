@@ -77,10 +77,7 @@ fetch("app.wasm")
 </html>
 `
 
-// webTestWorkers caps default concurrent BrowserContexts inside one headless
-// Chromium: two contexts saturate multi-core runners without starving the
-// browser's shared audio/SwiftShader threads or container /dev/shm; callers
-// can override the count with -- -parallel=N.
+// webTestWorkers is how many BrowserContexts of one headless browser run tests at once by default: two keep a multi-core runner busy without starving the browser's shared audio and SwiftShader threads or a container's /dev/shm; -- -parallel=N overrides it.
 func webTestWorkers() int {
 	return min(max(1, runtime.NumCPU()/2), 2)
 }
@@ -249,6 +246,8 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 		{"Page.enable", nil},
 		{"Runtime.addBinding", map[string]any{"name": "nsgoTest"}},
 		{"Emulation.setDeviceMetricsOverride", map[string]any{"width": opts.width, "height": opts.height, "deviceScaleFactor": webTestScale, "mobile": false}},
+		// Each page keeps focus while other contexts' pages open beside it, so its lifecycle stays active and its held keys and buttons stay down.
+		{"Emulation.setFocusEmulationEnabled", map[string]any{"enabled": true}},
 	} {
 		if _, err := b.call(session, call.method, call.params); err != nil {
 			cleanup()
