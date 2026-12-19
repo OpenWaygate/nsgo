@@ -12,6 +12,7 @@ import (
 type targetTestFlags struct {
 	args     []string
 	count    int
+	parallel int
 	cpus     []string
 	failfast bool
 	tags     []string
@@ -96,6 +97,9 @@ func parseTargetTestFlags(args []string) (targetTestFlags, error) {
 	fs.Visit(func(option *flag.Flag) {
 		if option.Name == "tags" {
 			return
+		}
+		if option.Name == "parallel" {
+			f.parallel = *parallel
 		}
 		f.args = append(f.args, "-test."+option.Name+"="+option.Value.String())
 	})

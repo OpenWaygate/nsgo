@@ -31,6 +31,9 @@ type cdp struct {
 	pending map[int64]chan cdpMessage
 	// on receives each event, on the reading goroutine.
 	on func(cdpMessage)
+	// sessions routes session-scoped events by SessionID so concurrent pages
+	// share one browser connection without overwriting each other's handler.
+	sessions map[string]func(cdpMessage)
 	// readDone closes once the reading goroutine exits.
 	readDone chan struct{}
 	// done closes once the browser has been waited for and exitErr holds its error.
@@ -272,11 +275,36 @@ func (c *cdp) read() {
 		}
 		c.mu.Lock()
 		on := c.on
+		var sessionOn func(cdpMessage)
+		if m.SessionID != "" {
+			sessionOn = c.sessions[m.SessionID]
+		}
 		c.mu.Unlock()
+		if sessionOn != nil {
+			sessionOn(m)
+		}
 		if on != nil {
 			on(m)
 		}
 	}
+}
+
+func (c *cdp) onSession(session string, fn func(cdpMessage)) {
+	c.mu.Lock()
+	if c.sessions == nil {
+		c.sessions = map[string]func(cdpMessage){}
+	}
+	c.sessions[session] = fn
+	c.mu.Unlock()
+}
+
+func (c *cdp) offSession(session string) {
+	if session == "" {
+		return
+	}
+	c.mu.Lock()
+	delete(c.sessions, session)
+	c.mu.Unlock()
 }
 
 func (c *cdp) send(m cdpMessage) error {
