@@ -24,6 +24,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	if os.Getenv("NSGO_FILE_ASSOCIATIONS") == "" {
 		t.Skip("set NSGO_FILE_ASSOCIATIONS=1 to test Windows install and uninstall")
 	}
+	t.Parallel()
 	const (
 		runKey      = `Software\Microsoft\Windows\CurrentVersion\Run`
 		approvedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
@@ -37,7 +38,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	arch := map[string]string{"amd64": "x64", "arm64": "arm64"}[runtime.GOARCH]
 	pkg, installed := t.TempDir(), filepath.Join(t.TempDir(), "installed app")
 	logFile := filepath.Join(t.TempDir(), "steps.txt")
-	t.Setenv("NSGO_INSTALLED_LOG", logFile)
+	childEnv := append(os.Environ(), "NSGO_INSTALLED_LOG="+logFile)
 	if err := goBuild(t.Context(), p, filepath.Join(pkg, p.Name+".exe"), []string{"CGO_ENABLED=0"}, "-H=windowsgui"); err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +90,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 		t.Helper()
 		os.Remove(logFile)
 		app := exec.Command(program, args...)
+		app.Env = childEnv
 		if err := app.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -109,15 +111,18 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	install := func() {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), setup)
+		cmd.Env = childEnv
 		cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `"` + setup + `" /S /D=` + installed}
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("install: %v\n%s", err, out)
 		}
 	}
-	uninstall := func() time.Duration {
+	uninstall := func(extraEnv ...string) time.Duration {
 		t.Helper()
 		began := time.Now()
-		if out, err := exec.CommandContext(t.Context(), uninstaller, "/S").CombinedOutput(); err != nil {
+		cmd := exec.CommandContext(t.Context(), uninstaller, "/S")
+		cmd.Env = append(slices.Clone(childEnv), extraEnv...)
+		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("uninstall: %v\n%s", err, out)
 		}
 		took := time.Since(began)
@@ -157,6 +162,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	exited = start()
 	for _, accept := range []bool{false, true} {
 		cmd := exec.CommandContext(t.Context(), uninstaller)
+		cmd.Env = childEnv
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -198,6 +204,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	} {
 		exited = start()
 		cmd := exec.CommandContext(t.Context(), step.program)
+		cmd.Env = childEnv
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -248,8 +255,7 @@ func TestWindowsInstallerQuitsTheAppNative(t *testing.T) {
 	if err := errors.Join(run.SetStringValue(p.ID, other), approved.SetBinaryValue(p.ID, switchOff)); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("NSGO_INSTALLED_HANG", "1")
-	if took := uninstall(); took > 25*time.Second {
+	if took := uninstall("NSGO_INSTALLED_HANG=1"); took > 25*time.Second {
 		t.Errorf("ending a command that hangs took %v", took)
 	}
 	expect("uninstall without the app", restore)

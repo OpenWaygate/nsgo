@@ -1013,155 +1013,112 @@ jobs:
           }
           "::error::explorer.exe is not running and does not start, so WebView2 cannot make web views in this session"
           exit 1
-      - name: Test native press routing, modifiers and visible labels
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/press
-      - name: Test the Windows backend's logic
-        # The package's other tests drive native windows and run one by one below; the logic tests (logic_test.go and *_logic_test.go) need none and otherwise run nowhere.
+      - name: Build nsgo CLI
+        # One binary serves every step below without re-running go tool to resolve and hash ./cmd/nsgo dozens of times.
+        shell: bash
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo.exe" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo.exe" >> "$GITHUB_ENV"
+      - name: Test native Windows input, web, pickers and panels
+        shell: bash
+        run: |
+          "$NSGO" test -target windows ./internal/testhost/testdata/press
+          "$NSGO" test -target windows ./internal/testhost/testdata/websource
+          "$NSGO" test -target windows ./internal/testhost/testdata/webhistory
+          "$NSGO" test -target windows ./internal/testhost/testdata/pick
+          "$NSGO" test -target windows ./internal/testhost/testdata/permissions
+          "$NSGO" test -target windows ./internal/testhost/testdata/soundlimits
+          "$NSGO" test -target windows ./internal/testhost/testdata/richeditor
+          "$NSGO" test -target windows ./internal/testhost/testdata/keys
+          "$NSGO" test -target windows -timeout 1m ./internal/testhost/testdata/popup
+          "$NSGO" test -target windows -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
+      - name: Test native Windows rendering, discovery, DevTools and window state
+        shell: bash
+        run: |
+          "$NSGO" test -target windows -run '^(TestNativeUnderlineClearsDescenders|TestImageSampling|TestCanvasAtlasSampling|TestCanvasGeometricText(MovesSmoothly|KeepsPaints))$' ./internal/testhost/testdata/capture
+          "$NSGO" test -target windows -timeout 1m ./internal/testhost/testdata/discovery
+          "$NSGO" test -target windows -timeout 1m ./testdata/devtools-geometry
+          "$NSGO" test -target windows -run '^(TestWindowStateReadsNativeVisibility|TestWindowOpensMaximized|TestWindowOpensWithHiddenTitleBar|TestAppScopeCleanup(MainWindow|PanelOnly))$' ./internal/testhost/testdata/windowstate
+          "$NSGO" test -target windows ./internal/testhost/testdata/shaderpixels
+      - name: Test the Windows backend's logic and headless checks
+        # The package's window-driving tests run one per process below so single-threaded Direct2D and STA state stay isolated; the logic tests (logic_test.go and *_logic_test.go) and main-thread headless checks need no native window.
         shell: bash
         run: |
           tests=$(grep -ho '^func Test[A-Za-z0-9_]*' internal/platform/windows/logic_test.go internal/platform/windows/*_logic_test.go | sed 's/^func //' | paste -sd '|')
-          go tool nsgo test -run "^($tests)\$" ./internal/platform/windows -- -count=1
-      - name: Test the headless Direct3D hardware requirement
-        run: go tool nsgo test -run '^TestD3D11HeadlessHardwareAdapter$' ./internal/platform/windows -- -count=1
-      - name: Test unpackaged startup task failures
-        run: go tool nsgo test -run '^TestStartupTaskRejectsUnpackaged$' ./internal/platform/windows -- -count=1
-      - name: Test system keys in embedded Windows views
-        run: go tool nsgo test -run '^TestEmbeddedSystemKeysReachTheApp$' ./internal/platform/windows
-      - name: Test native web sources and restricted history
+          "$NSGO" test -run "^($tests)\$" ./internal/platform/windows -- -count=1
+          "$NSGO" test -run '^(TestD3D11HeadlessHardwareAdapter|TestStartupTaskRejectsUnpackaged|TestCanvasImageCacheByteBudgetAndReconfiguration|TestShaderViewsKeepOnlyTheirImages|TestShaderTextureCacheBoundsLRUPinsAndRelease|TestReadLegacyPreferences|TestCanvasImageTint|TestCanvasCompositeInClip|TestPartialRedrawOverGlassMatchesWholeFrame|TestCanvasAtlasDrawsLikeImages|TestPointerLockKeepsRawMouseRegistration|TestNetworkMonitorReadsNetworkListManager)$' ./internal/platform/windows -- -count=1
+          "$NSGO" test -trace -run '^TestWindowsAudio' ./internal/platform/windows
+          "$NSGO" test -run '^TestToast' ./internal/platform/windows
+          "$NSGO" test -run '^TestInstance' ./internal/platform/windows
+      - name: Test nsgotest widgets and windowless canvas shaders
+        shell: bash
         run: |
-          go tool nsgo test -target windows ./internal/testhost/testdata/websource
-          go tool nsgo test -target windows ./internal/testhost/testdata/webhistory
-      - name: Test native photo pick answers
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/pick
-      - name: Test permission answers on a target
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/permissions
-      - name: Test native raised sound limits
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/soundlimits
-      - name: Test native video controls and retained playback
-        run: go tool nsgo test -run '^TestVideoControlsReportAndHoldPlayback$' ./internal/platform/windows
-      - name: Test widget and Live Activity recording
-        run: go tool nsgo test -run '^(TestWidgetTimelines|TestLiveActivityRecords|TestUnavailableWidgetServices)$' ./nsgotest
-      - name: Test windowless canvas shaders
-        run: go tool nsgo test -run '^TestWindowless(Shader|ConcurrentShader)' ./nsgotest -- -count=1
-      - name: Test native focus, styles, activation and label relationships
-        run: go tool nsgo test -run '^(TestRefFocusUsesNativeKeyboardStops|TestNativeLabeledByProvider)$' ./internal/platform/windows
-      - name: Test typing after a RichEdit input leaves read-only
-        run: go tool nsgo test -run '^TestRichEditResumesTypingAfterReadonly$' ./internal/platform/windows
-      - name: Test rich editor input across paragraphs
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/richeditor
-      - name: Check DirectWrite underline and nearest sampling pixels
-        run: go tool nsgo test -target windows -run '^(TestNativeUnderlineClearsDescenders|TestImageSampling|TestCanvasAtlasSampling|TestCanvasGeometricText(MovesSmoothly|KeepsPaints))$' ./internal/testhost/testdata/capture
-      - name: Test native clipboard representations and files
-        run: go tool nsgo test -run '^(TestNativeClipboardItems|TestNativeClipboardFiles)$' ./internal/platform/windows
-      - name: Test native dev window frame and full screen
-        run: go tool nsgo test -run '^TestDevWindowFrameRestoresPlacementAndFullScreen$' ./internal/platform/windows -- -tags=nsgodev
-      - name: Test retained image bytes and current shader textures
-        run: go tool nsgo test -run '^(TestCanvasImageCacheByteBudgetAndReconfiguration|TestShaderViewsKeepOnlyTheirImages|TestShaderTextureCacheBoundsLRUPinsAndRelease)$' ./internal/platform/windows
-      - name: Test Windows owned-window visibility and minimization
-        run: go tool nsgo test -run '^TestOwnedWindowsFollowVisibility$' ./internal/platform/windows -- -count=1
-      - name: Test Windows audio
-        run: go tool nsgo test -trace -run '^TestWindowsAudio' ./internal/platform/windows
-      - name: Test Windows Now Playing
-        run: go tool nsgo test -run '^TestWindowsPublishesAndClearsNowPlaying$' ./internal/platform/windows
-      - name: Test Windows menu visibility after Alt shortcuts
-        run: go tool nsgo test -run '^TestConsumedAltChordKeepsMenusClosed$' ./internal/platform/windows
-      - name: Test menu yield with a focused WebView2 page
-        run: go tool nsgo test -run '^TestMenuYieldFollowsNativeFocus$' ./internal/platform/windows
-      - name: Test WebView2 history, navigation state and process failures
-        run: go tool nsgo test -run '^(TestWebOwnPagesReloadAndReturn|TestWebNavigationStateTracksPageEdits|TestWebProcessGoneReloads)$' ./internal/platform/windows
-      - name: Test WebView2 custom scheme requests and responses
-        run: go tool nsgo test -run '^TestWebSchemeRequestAnswers$' ./internal/platform/windows
-      - name: Test notification IDs and native toast identities
-        run: go tool nsgo test -run '^TestToast' ./internal/platform/windows
-      - name: Test instance isolation and file handoff
-        run: go tool nsgo test -run '^TestInstance' ./internal/platform/windows
-      - name: Test explicit full screen and restoration
-        run: go tool nsgo test -run '^TestExplicitFullScreenRestoresWindowFrame$' ./internal/platform/windows
-      - name: Test process and automation sessions
-        run: go tool nsgo test -run '^(TestProcessAlive.*|TestAutomationSessionFile|TestMCPSessionBridge|TestCheckDevAutomation|TestDevAutomationRefusesWhatItCannotDrive)$' ./cmd/nsgo
-      - name: Test Windows automation live surfaces
-        run: go tool nsgo test ./internal/platform/windows -- -tags=nsgoautomation -run '^TestLiveSurfaceTracking$'
-      - name: Test native local service discovery
-        run: go tool nsgo test -target windows -timeout 1m ./internal/testhost/testdata/discovery
-      - name: Test native editing keys and bindings
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/keys
-      - name: Test physical key names on AZERTY and QWERTZ layouts and modifier sides
-        run: go tool nsgo test -run '^(TestLayoutCodeNamesFollowTheLayout|TestTestHostKeyPositionsHoldTheirOwnSide)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
-      - name: Test reading WinSparkle's saved preferences
-        run: go tool nsgo test -run '^TestReadLegacyPreferences$' ./internal/platform/windows -- -count=1
+          "$NSGO" test -run '^(TestWidgetTimelines|TestLiveActivityRecords|TestUnavailableWidgetServices)$' ./nsgotest
+          "$NSGO" test -run '^TestWindowless(Shader|ConcurrentShader)' ./nsgotest -- -count=1
+      - name: Test Windows native windows, menus, focus and media
+        # Each command runs in its own process because startApp spawns a fresh UI thread while Direct2D device state is single-threaded per process.
+        shell: bash
+        run: |
+          "$NSGO" test -run '^TestEmbeddedSystemKeysReachTheApp$' ./internal/platform/windows
+          "$NSGO" test -run '^TestVideoControlsReportAndHoldPlayback$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestRefFocusUsesNativeKeyboardStops|TestNativeLabeledByProvider)$' ./internal/platform/windows
+          "$NSGO" test -run '^TestRichEditResumesTypingAfterReadonly$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestNativeClipboardItems|TestNativeClipboardFiles)$' ./internal/platform/windows
+          "$NSGO" test -run '^TestOwnedWindowsFollowVisibility$' ./internal/platform/windows -- -count=1
+          "$NSGO" test -run '^TestWindowsPublishesAndClearsNowPlaying$' ./internal/platform/windows
+          "$NSGO" test -run '^TestConsumedAltChordKeepsMenusClosed$' ./internal/platform/windows
+          "$NSGO" test -run '^TestExplicitFullScreenRestoresWindowFrame$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestRegisteredTextPreviewHandler|TestPreviewFrameCOM|TestNativePreviewSelectionAndClose)$' ./internal/platform/windows -- -count=1 -timeout=90s
+          "$NSGO" test -run '^TestCaptionButtonsAndMaterialFollowTheApp$' ./internal/platform/windows
+          "$NSGO" test -run '^TestUIAPropertyChangedEvents$' ./internal/platform/windows
+          "$NSGO" test -run '^TestSaveDialogStartsInFolder$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestPixelFramesShowEachFrame|TestAnimatedGIFAndSVGImagesDraw)$' ./internal/platform/windows
+          "$NSGO" test -run '^TestWindows(LastWindowAsksBeforeQuitting|SessionEndForcesQuit)$' ./internal/platform/windows
+          "$NSGO" test -run '^TestDirectionMirrorsNativeControls$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestHiddenTitleBarNoSystemCaptionButtonsOnMaximize|TestHiddenTitleBarCaptionHitTestAndClientButtons)$' ./internal/platform/windows -- -count=1
+      - name: Test Windows native WebView2 and menu yield
+        shell: bash
+        run: |
+          "$NSGO" test -run '^TestMenuYieldFollowsNativeFocus$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestWebOwnPagesReloadAndReturn|TestWebNavigationStateTracksPageEdits|TestWebProcessGoneReloads)$' ./internal/platform/windows
+          "$NSGO" test -run '^TestWebSchemeRequestAnswers$' ./internal/platform/windows
+          "$NSGO" test -run '^TestWebView2WindowRequests$' ./internal/platform/windows
+          "$NSGO" test -run '^TestMenuYieldReachesTheBindingTheMenuLeaves$' ./internal/platform/windows
+          "$NSGO" test -run '^TestFocusedPageKeysReachShortcutsFirst$' ./internal/platform/windows
+          "$NSGO" test -run '^(TestEditMenuEditsTheFocusedPage|TestWebEditCommandsCoverTheEditingRoles|TestEditingRolesFallBackToOnSelect)$' ./internal/platform/windows
+      - name: Test Windows tagged backend suites
+        shell: bash
+        run: |
+          "$NSGO" test -run '^TestDevWindowFrameRestoresPlacementAndFullScreen$' ./internal/platform/windows -- -tags=nsgodev
+          "$NSGO" test ./internal/platform/windows -- -tags=nsgoautomation -run '^TestLiveSurfaceTracking$'
+          "$NSGO" test -run '^(TestLayoutCodeNamesFollowTheLayout|TestTestHostKeyPositionsHoldTheirOwnSide|TestTestHostClosesTheAppAsTheTestEnds|TestTestHostRunsTwoAppsOnOneThread|TestTestHostChoosesNativeMenus|TestTestHostPreciseScroll)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
       - name: Test upgrading from v0.6.0's updater
         # The merge queue, a manual run and a release run it: it builds v0.6.0's updater from that release's module, which a pull request need not download.
         if: github.event_name != 'pull_request'
+        shell: bash
         env:
           NSGO_TEST_UPGRADE: '1'
-        run: go tool nsgo test -run '^TestUpgradeFromV060$' ./cmd/nsgo -- -count=1
-      - name: Test native file preview rendering and keyboard forwarding
-        run: go tool nsgo test -run '^(TestRegisteredTextPreviewHandler|TestPreviewFrameCOM|TestNativePreviewSelectionAndClose)$' ./internal/platform/windows -- -count=1 -timeout=90s
-      - name: Test Windows DevTools presentation bounds
-        run: go tool nsgo test -target windows -timeout 1m ./testdata/devtools-geometry
-      - name: Test native canvas image tint
-        run: go tool nsgo test -run '^TestCanvasImageTint$' ./internal/platform/windows
-      - name: Test native canvas compositing inside clips
-        run: go tool nsgo test -run '^TestCanvasCompositeInClip$' ./internal/platform/windows
-      - name: Test partial redraws over Liquid Glass
-        run: go tool nsgo test -run '^TestPartialRedrawOverGlassMatchesWholeFrame$' ./internal/platform/windows -- -count=1
-      - name: Test native window visibility and scope cleanup
-        run: go tool nsgo test -target windows -run '^(TestWindowStateReadsNativeVisibility|TestWindowOpensMaximized|TestWindowOpensWithHiddenTitleBar|TestAppScopeCleanup(MainWindow|PanelOnly))$' ./internal/testhost/testdata/windowstate
-      - name: Test context menus shown by panels
-        run: go tool nsgo test -target windows -timeout 1m ./internal/testhost/testdata/popup
-      - name: Test that the test host's apps share one thread and close with their test
-        run: go tool nsgo test -run '^(TestTestHostClosesTheAppAsTheTestEnds|TestTestHostRunsTwoAppsOnOneThread)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
-      - name: Test the test host's menu choices and precise scrolling
-        run: go tool nsgo test -run '^(TestTestHostChoosesNativeMenus|TestTestHostPreciseScroll)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
-      - name: Test caption buttons, materials and appearance refresh
-        run: go tool nsgo test -run '^TestCaptionButtonsAndMaterialFollowTheApp$' ./internal/platform/windows
-      - name: Compare Direct2D atlas pixels in direct and cached drawing
-        run: go tool nsgo test -run '^TestCanvasAtlasDrawsLikeImages$' ./internal/platform/windows
+        run: |
+          "$NSGO" test -run '^TestUpgradeFromV060$' ./cmd/nsgo -- -count=1
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
+        shell: bash
         env:
           NSGO_GALLERY_PERF: '1'
           NSGO_GALLERY_PERF_SECONDS: '3'
-        run: go tool nsgo test -target windows -fps -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
-      - name: Test UI Automation property-changed events
-        run: go tool nsgo test -run '^TestUIAPropertyChangedEvents$' ./internal/platform/windows
-      - name: Test the save dialog's starting folder
-        run: go tool nsgo test -run '^TestSaveDialogStartsInFolder$' ./internal/platform/windows
-      - name: Test WebView2 popup requests
-        run: go tool nsgo test -run '^TestWebView2WindowRequests$' ./internal/platform/windows
-      - name: Test Windows shader pixel frames
-        run: go tool nsgo test -target windows ./internal/testhost/testdata/shaderpixels
-      - name: Test pixel frames and animated images
-        run: go tool nsgo test -run '^(TestPixelFramesShowEachFrame|TestAnimatedGIFAndSVGImagesDraw)$' ./internal/platform/windows
-      - name: Test Windows last-window close and session end
-        run: go tool nsgo test -run '^TestWindows(LastWindowAsksBeforeQuitting|SessionEndForcesQuit)$' ./internal/platform/windows
-      - name: Test pointer lock preserves the process's Raw Input registration
-        run: go tool nsgo test -run '^TestPointerLockKeepsRawMouseRegistration$' ./internal/platform/windows
-      - name: Test menu yield to the shortcuts the menu leaves a focused field
-        run: go tool nsgo test -run '^TestMenuYieldReachesTheBindingTheMenuLeaves$' ./internal/platform/windows
-      - name: Test WebView2 accelerator shortcuts
-        run: go tool nsgo test -run '^TestFocusedPageKeysReachShortcutsFirst$' ./internal/platform/windows
-      - name: Test Edit menu roles in a focused WebView2 page and their OnSelect fallback
-        run: go tool nsgo test -run '^(TestEditMenuEditsTheFocusedPage|TestWebEditCommandsCoverTheEditingRoles|TestEditingRolesFallBackToOnSelect)$' ./internal/platform/windows
-      - name: Test native radio and tab focus
-        run: go tool nsgo test -target windows -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
-      - name: Test native direction mirroring
-        run: go tool nsgo test -run '^TestDirectionMirrorsNativeControls$' ./internal/platform/windows
-      - name: Test native network reachability
-        run: go tool nsgo test -run '^TestNetworkMonitorReadsNetworkListManager$' ./internal/platform/windows
-      - name: Test hidden title bar caption buttons on Mica and maximize
-        run: go tool nsgo test -run '^(TestHiddenTitleBarNoSystemCaptionButtonsOnMaximize|TestHiddenTitleBarCaptionHitTestAndClientButtons)$' ./internal/platform/windows -- -count=1
-      - name: Test Windows automation end to end
-        env:
-          NSGO_AUTOMATION_E2E: '1'
-        run: go tool nsgo test -run '^TestAutomationEndToEnd$' ./cmd/nsgo
+        run: |
+          "$NSGO" test -target windows -fps -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
+      - name: Test process and automation sessions
+        shell: bash
+        run: |
+          "$NSGO" test -run '^(TestProcessAlive.*|TestAutomationSessionFile|TestMCPSessionBridge|TestCheckDevAutomation|TestDevAutomationRefusesWhatItCannotDrive)$' ./cmd/nsgo
+          NSGO_AUTOMATION_E2E=1 "$NSGO" test -run '^TestAutomationEndToEnd$' ./cmd/nsgo
       - name: Test document registration and installer cleanup
-        env:
-          NSGO_FILE_ASSOCIATIONS: '1'
-        run: go tool nsgo test -run 'FileAssociations|FileTypes|URLSchemes|WindowsInstaller' ./cmd/nsgo
-      - name: Test the Windows installer runtime's cleanup
-        run: go tool nsgo test -run 'UninstallerCleanup' ./cmd/nsgo/windowsinstaller
+        shell: bash
+        run: |
+          NSGO_FILE_ASSOCIATIONS=1 "$NSGO" test -run 'FileAssociations|FileTypes|URLSchemes|WindowsInstaller' ./cmd/nsgo
+          "$NSGO" test -run 'UninstallerCleanup' ./cmd/nsgo/windowsinstaller
       - name: Install CJK IME input profiles
         if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || (github.event_name != 'pull_request' && needs.changes.outputs.windows_ime != 'false') }}
         shell: powershell
@@ -1204,8 +1161,9 @@ jobs:
           }
       - name: Test native Windows CJK IME composition and focus transitions
         if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || (github.event_name != 'pull_request' && needs.changes.outputs.windows_ime != 'false') }}
+        shell: bash
         env:
           NSGO_REQUIRE_IME: '1'
         run: |
-          go tool nsgo test -v -run '^(TestTestHostCommitsCompositionBeforeBlur|TestWindowsCJKIMEComposition)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
-          go tool nsgo test -target windows -env NSGO_REQUIRE_IME=1 -run '^TestTextIMECorpus' ./internal/testhost/testdata/contract
+          "$NSGO" test -v -run '^(TestTestHostCommitsCompositionBeforeBlur|TestWindowsCJKIMEComposition)$' ./internal/platform/windows -- -count=1 -tags=nsgotest
+          "$NSGO" test -target windows -env NSGO_REQUIRE_IME=1 -run '^TestTextIMECorpus' ./internal/testhost/testdata/contract

@@ -22,7 +22,9 @@ func TestWindowsFileAssociationsNative(t *testing.T) {
 	if os.Getenv("NSGO_FILE_ASSOCIATIONS") == "" {
 		t.Skip("set NSGO_FILE_ASSOCIATIONS=1 to test Windows install and uninstall")
 	}
+	t.Parallel()
 	dir, pkg, installed := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "installed app")
+	result := filepath.Join(t.TempDir(), "opened")
 	id := fmt.Sprintf("dev.nsgo.associations.%d", time.Now().UnixNano())
 	ext := fmt.Sprintf("nsgo%d", time.Now().UnixNano())
 	p := &project{Dir: dir, Name: "Test App", ID: id, Version: "1.0.0", Release: true}
@@ -32,14 +34,14 @@ func TestWindowsFileAssociationsNative(t *testing.T) {
 	}
 	writeFiles(t, dir, map[string]string{
 		"go.mod": "module fileassociationstest\n\ngo 1.27.5\n",
-		"main.go": `package main
+		"main.go": fmt.Sprintf(`package main
 import ("fmt"; "os"; "strings")
 func main() {
   if len(os.Args) < 2 || strings.HasPrefix(os.Args[1], "--nsgo-") { return }
-  f, err := os.Create(os.Getenv("NSGO_ASSOC_OUTPUT")); if err != nil { panic(err) }; defer f.Close()
+  f, err := os.Create(%q); if err != nil { panic(err) }; defer f.Close()
   for _, arg := range os.Args[1:] { fmt.Fprintln(f, arg) }
 }
-`,
+`, result),
 	})
 	if err := goBuild(t.Context(), p, filepath.Join(pkg, p.Name+".exe"), []string{"CGO_ENABLED=0"}); err != nil {
 		t.Fatal(err)
@@ -107,8 +109,6 @@ func main() {
 	if err := os.WriteFile(path, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	result := filepath.Join(t.TempDir(), "opened")
-	t.Setenv("NSGO_ASSOC_OUTPUT", result)
 	openAssociation(t, prog, path)
 	got, err := os.ReadFile(result)
 	if err != nil {
@@ -221,6 +221,7 @@ func TestWindowsInstallerPathOwnershipNative(t *testing.T) {
 	if os.Getenv("NSGO_FILE_ASSOCIATIONS") == "" {
 		t.Skip("set NSGO_FILE_ASSOCIATIONS=1 to test Windows install and uninstall")
 	}
+	t.Parallel()
 	env, err := registry.OpenKey(registry.CURRENT_USER, "Environment", registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		t.Fatal(err)

@@ -21,21 +21,23 @@ func TestWindowsURLSchemesNative(t *testing.T) {
 	if os.Getenv("NSGO_FILE_ASSOCIATIONS") == "" {
 		t.Skip("set NSGO_FILE_ASSOCIATIONS=1 to test Windows install and uninstall")
 	}
+	t.Parallel()
 	dir, pkg, installed := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "installed app")
+	result := filepath.Join(t.TempDir(), "opened")
 	stamp := time.Now().UnixNano()
 	id := fmt.Sprintf("dev.nsgo.schemes.%d", stamp)
 	scheme, dropped, taken := fmt.Sprintf("nsgotest%d", stamp), fmt.Sprintf("nsgotest%dold", stamp), fmt.Sprintf("nsgotest%dtaken", stamp)
 	p := &project{Dir: dir, Name: "Test App", ID: id, Version: "1.0.0", URLSchemes: []string{scheme, dropped, taken}, Release: true}
 	writeFiles(t, dir, map[string]string{
 		"go.mod": "module urlschemestest\n\ngo 1.27.5\n",
-		"main.go": `package main
+		"main.go": fmt.Sprintf(`package main
 import ("fmt"; "os"; "strings")
 func main() {
   if len(os.Args) < 2 || strings.HasPrefix(os.Args[1], "--nsgo-") { return }
-  f, err := os.Create(os.Getenv("NSGO_ASSOC_OUTPUT")); if err != nil { panic(err) }; defer f.Close()
+  f, err := os.Create(%q); if err != nil { panic(err) }; defer f.Close()
   for _, arg := range os.Args[1:] { fmt.Fprintln(f, arg) }
 }
-`,
+`, result),
 	})
 	if err := goBuild(t.Context(), p, filepath.Join(pkg, p.Name+".exe"), []string{"CGO_ENABLED=0"}); err != nil {
 		t.Fatal(err)
@@ -80,8 +82,6 @@ func main() {
 		t.Errorf("the scheme lacks URL Protocol: %v", err)
 	}
 	k.Close()
-	result := filepath.Join(t.TempDir(), "opened")
-	t.Setenv("NSGO_ASSOC_OUTPUT", result)
 	link := scheme + `://entry/word?q=a%20b`
 	openLink(t, link)
 	got, err := os.ReadFile(result)
