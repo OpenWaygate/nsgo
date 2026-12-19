@@ -536,7 +536,16 @@ func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
 	t.Setenv("GOEXPERIMENT", "nojsonv2")
 	p := checkFixture(t)
 	writeFiles(t, p.Dir, map[string]string{
-		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
+		"go.mod":                                "module " + nsgoModule + "\n\ngo 1.27\n",
+		"portable/portable.go":                  "package portable\nvar OK = 1\n",
+		"arch/arch_darwin.go":                   "package arch\nvar OS = \"darwin\"\n",
+		"arch/arch_windows_arm64.go":            "package arch\nvar OS = \"win-arm64\"\n",
+		"arch/arch_windows_amd64.go":            "package arch\nvar OS = \"win-amd64\"\n",
+		"arch/arch_linux.go":                    "package arch\nvar OS = \"linux\"\n",
+		"internal/platform/macos/testhost.go":   "//go:build darwin && !ios && nsgotest\n\npackage macos\nvar Host = 1\n",
+		"internal/platform/windows/testhost.go": "//go:build windows && nsgotest\n\npackage windows\nvar Host = 1\n",
+		"internal/platform/linux/testhost.go":   "//go:build linux && !android && nsgotest\n\npackage linux\nvar Host = 1\n",
+		"internal/platform/shared/shared.go":    "package shared\nvar Shared = 1\n",
 	})
 
 	var mu sync.Mutex
@@ -553,7 +562,7 @@ func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
 		return nil, nil
 	})
 
-	// macos_universal vets as darwin/arm64, so it shares macos_arm64's go fix pass; each Windows architecture compiles its own files and keeps its own. On an arm64 Mac the host is macos_arm64, whose dev client go fix must still run when macos_universal claims the pass first.
+	// macos_universal vets as darwin/arm64, so it shares macos_arm64's go fix pass; each Windows architecture compiles its own arch file and gets its own narrowed go fix pass, while portable packages are fixed only once. On an arm64 Mac the host is macos_arm64, whose dev client go fix must still run when macos_universal claims the pass first.
 	names := []string{"macos_universal", "macos_arm64", "windows_arm64", "windows_x64"}
 	want := map[string]int{"darwin/arm64": 1, "windows/arm64": 1, "windows/amd64": 1}
 	host := hostTargetName()
@@ -572,23 +581,49 @@ func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
 		if err := checkTargets(ctx, p, strings.Join(names, ","), jobs); err != nil {
 			t.Fatalf("-jobs %d: %v", jobs, err)
 		}
-		fullFixes, platformFixes := map[string]int{}, map[string]int{}
-		var hostDevVets, hostDevFixes int
+		mainFixes := map[string]int{}
+		var macosTestFixes, winTestFixes, linuxTestFixes, sharedTestFixes int
+		var portableFixes, hostDevVets, hostDevFixes int
 		for _, c := range calls {
 			platform, args, _ := strings.Cut(c, " ")
 			switch {
-			case strings.HasPrefix(args, "fix ") && strings.HasSuffix(args, " ./..."):
-				fullFixes[platform]++
-			case strings.HasPrefix(args, "fix ") && strings.HasSuffix(args, " ./internal/platform/..."):
-				platformFixes[platform]++
 			case strings.HasPrefix(args, "fix ") && strings.Contains(args, "-tags nsgodev ") && strings.HasSuffix(args, " . ./internal/dev"):
 				hostDevFixes++
 			case strings.HasPrefix(args, "vet ") && strings.Contains(args, "-tags nsgodev ") && strings.HasSuffix(args, " . ./internal/dev"):
 				hostDevVets++
+			case strings.HasPrefix(args, "fix ") && strings.Contains(args, "-tags nsgotest "):
+				if strings.Contains(args, "./internal/platform/macos") {
+					macosTestFixes++
+				}
+				if strings.Contains(args, "./internal/platform/windows") {
+					winTestFixes++
+				}
+				if strings.Contains(args, "./internal/platform/linux") {
+					linuxTestFixes++
+				}
+				if strings.Contains(args, "./internal/platform/shared") {
+					sharedTestFixes++
+				}
+			case strings.HasPrefix(args, "fix "):
+				mainFixes[platform]++
+				if strings.HasSuffix(args, " ./...") || strings.Contains(args, "./portable") {
+					portableFixes++
+				}
 			}
 		}
-		if !maps.Equal(fullFixes, want) || !maps.Equal(platformFixes, want) {
-			t.Errorf("-jobs %d: full fixes %v and platform fixes %v, want %v each\ncalls: %q", jobs, fullFixes, platformFixes, want, calls)
+		if !maps.Equal(mainFixes, want) {
+			t.Errorf("-jobs %d: main fixes %v, want %v\ncalls: %q", jobs, mainFixes, want, calls)
+		}
+		if portableFixes != 1 {
+			t.Errorf("-jobs %d: portable package fixed %d times, want 1\ncalls: %q", jobs, portableFixes, calls)
+		}
+		if macosTestFixes != 1 || winTestFixes != 1 || sharedTestFixes != 0 {
+			t.Errorf("-jobs %d: nsgotest fixes macos=%d windows=%d shared=%d, want 1, 1, 0\ncalls: %q", jobs, macosTestFixes, winTestFixes, sharedTestFixes, calls)
+		}
+		if host == "linux_x64" || host == "linux_arm64" {
+			if linuxTestFixes != 1 {
+				t.Errorf("-jobs %d: linux nsgotest fixes=%d, want 1\ncalls: %q", jobs, linuxTestFixes, calls)
+			}
 		}
 		if host != "" && (hostDevVets != 1 || hostDevFixes != 1) {
 			t.Errorf("-jobs %d: host nsgodev vets=%d fixes=%d, want 1 each\ncalls: %q", jobs, hostDevVets, hostDevFixes, calls)

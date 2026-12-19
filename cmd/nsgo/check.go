@@ -278,8 +278,11 @@ func fixArgs(jobs int, patterns ...string) []string {
 
 // vetVariants checks the app as a local build and, if configured, as a release
 // build. A variant with no packages is a skip only when neither has packages.
-func vetVariants(ctx context.Context, p *project, env, extra []string, jobs int) error {
-	args := vetArgs(jobs, "./...")
+func vetVariants(ctx context.Context, p *project, env, extra []string, jobs int, patterns ...string) error {
+	if len(patterns) == 0 {
+		patterns = []string{"./..."}
+	}
+	args := vetArgs(jobs, patterns...)
 	base := goToolWithTags(ctx, p, env, extra, args...)
 	if len(p.Build.ReleaseTags) == 0 || ctx.Err() != nil {
 		return base
@@ -374,11 +377,21 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 	}
 	repository := false
 	var repo *nsgoRepository
+	var idx *checkIndex
+	atRoot := false
 	if p != nil {
 		path, err := importPathOf(p.Dir)
 		repository = err == nil && path == nsgoModule
 		if repo, err = nsgoRepositoryOf(p); err != nil {
 			return err
+		}
+		if ctx.Err() == nil {
+			idx = loadCheckIndex(moduleRootOf(p.Dir))
+			if idx != nil {
+				if absDir, err := filepath.Abs(p.Dir); err == nil && absDir == idx.root {
+					atRoot = true
+				}
+			}
 		}
 	}
 	// Each target's outcome stands at its index, so the skips, warnings and failures are reported in the targets' order whichever finishes first.
@@ -389,7 +402,7 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		warnings []string
 	}
 	outcomes := make([]outcome, len(names))
-	active := 0
+	var activeNames []string
 	for i, name := range names {
 		_, _, apple := appleOSOf(name)
 		optional := apple && slices.Contains(requested, "all") && !slices.Contains(requested, name)
@@ -397,8 +410,9 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 			outcomes[i].why = "they need macOS with Xcode"
 			continue
 		}
-		active++
+		activeNames = append(activeNames, name)
 	}
+	active := len(activeNames)
 	slotCount := jobs
 	if slotCount == 0 {
 		slotCount = max(1, runtime.NumCPU()/2)
@@ -408,6 +422,111 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 	slots := make(chan struct{}, slotCount)
 	var fixMu sync.Mutex
 	fixSeen := map[string]bool{}
+	fixClaimed := map[string]map[string]bool{}
+	narrowVet := func(name string, env []string) ([]string, bool) {
+		if idx == nil || !atRoot || len(p.Build.ReleaseTags) > 0 || hasCustomRunner(ctx) {
+			return []string{"./..."}, true
+		}
+		baseName := vetBaseTarget(name, activeNames)
+		if baseName == "" {
+			return []string{"./..."}, true
+		}
+		baseEnv, bErr := vetEnv(ctx, baseName)
+		if bErr != nil || !slices.Equal(baseEnv, env) {
+			return []string{"./..."}, true
+		}
+		effBaseTags, t1Err := goTags(ctx, p, baseEnv, targetTags(baseName)...)
+		effTargetTags, t2Err := goTags(ctx, p, env, targetTags(name)...)
+		if t1Err != nil || t2Err != nil {
+			return []string{"./..."}, true
+		}
+		if !idx.hasActivePackages(baseEnv, effBaseTags) || !idx.hasActivePackages(env, effTargetTags) {
+			return []string{"./..."}, true
+		}
+		baseEval := idx.eval(baseEnv, effBaseTags)
+		targetEval := idx.eval(env, effTargetTags)
+		pats, allActive := idx.narrowPatterns(targetEval, []string{"./..."}, idx.affectedSet(idx.pkgs, baseEval, targetEval))
+		if allActive {
+			return []string{"./..."}, true
+		}
+		return pats, len(pats) > 0
+	}
+	narrowOverlay := func(name string, env, extraTags []string, baseRunsOverlay bool, scopePatterns ...string) ([]string, bool) {
+		if idx == nil || !atRoot {
+			return scopePatterns, true
+		}
+		baseTags := targetTags(name)
+		effBaseTags, t1Err := goTags(ctx, p, env, baseTags...)
+		effOverlayTags, t2Err := goTags(ctx, p, env, slices.Concat(baseTags, extraTags)...)
+		if t1Err != nil || t2Err != nil {
+			return scopePatterns, true
+		}
+		candidates := idx.matchingPackages(scopePatterns)
+		baseEval := idx.eval(env, effBaseTags)
+		overlayEval := idx.eval(env, effOverlayTags)
+		sets := []map[string]bool{idx.affectedSet(candidates, baseEval, overlayEval)}
+		if baseRunsOverlay {
+			if baseName := vetBaseTarget(name, activeNames); baseName != "" {
+				if baseEnv, bErr := vetEnv(ctx, baseName); bErr == nil && slices.Equal(baseEnv, env) {
+					if baseOverlayTags, btErr := goTags(ctx, p, baseEnv, slices.Concat(targetTags(baseName), extraTags)...); btErr == nil {
+						baseOverlayEval := idx.eval(baseEnv, baseOverlayTags)
+						sets = append(sets, idx.affectedSet(candidates, baseOverlayEval, overlayEval))
+					}
+				}
+			}
+		}
+		pats, allActive := idx.narrowPatterns(overlayEval, scopePatterns, sets...)
+		if allActive {
+			return scopePatterns, true
+		}
+		return pats, len(pats) > 0
+	}
+	claimFix := func(env, extraTags []string, scopePatterns ...string) ([]string, bool) {
+		treePatterns := patternsInTree(repo.sub, scopePatterns)
+		if len(treePatterns) == 0 {
+			return nil, false
+		}
+		if idx == nil {
+			return treePatterns, true
+		}
+		effTags, tErr := goTags(ctx, repo.root, env, extraTags...)
+		if tErr != nil {
+			return treePatterns, true
+		}
+		ev := idx.eval(env, effTags)
+		candidates := idx.matchingPackages(treePatterns)
+		fixMu.Lock()
+		defer fixMu.Unlock()
+		activeCount := 0
+		var claimed []string
+		for _, pkg := range candidates {
+			sig := ev[pkg.relDir].allSig
+			if !pkg.uncertain && sig == "" {
+				continue
+			}
+			activeCount++
+			if pkg.uncertain {
+				claimed = append(claimed, pkg.pattern)
+				continue
+			}
+			seen := fixClaimed[pkg.relDir]
+			if seen == nil {
+				seen = map[string]bool{}
+				fixClaimed[pkg.relDir] = seen
+			}
+			if !seen[sig] {
+				seen[sig] = true
+				claimed = append(claimed, pkg.pattern)
+			}
+		}
+		if len(claimed) == 0 {
+			return nil, false
+		}
+		if len(claimed) == activeCount {
+			return treePatterns, true
+		}
+		return claimed, true
+	}
 	var wg sync.WaitGroup
 	for i, name := range names {
 		if ctx.Err() != nil {
@@ -443,30 +562,46 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				}
 			}
 			if err == nil {
-				err = vetVariants(ctx, p, env, targetTags(name), workerP)
-				if err != nil && ctx.Err() == nil && err.Error() == emptyVetError {
-					s.fail()
-					outcomes[i].why = emptyVetReason
-					return
+				if pats, run := narrowVet(name, env); run {
+					err = vetVariants(ctx, p, env, targetTags(name), workerP, pats...)
+					if err != nil && ctx.Err() == nil && err.Error() == emptyVetError {
+						s.fail()
+						outcomes[i].why = emptyVetReason
+						return
+					}
 				}
 			}
 			if err == nil && repository {
 				// The test hosts build only with nsgotest, which no app build sets, and each must implement testhost.Surface, so the repository vets them for every target it checks.
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), vetArgs(workerP, "./internal/platform/...")...)
-				if err != nil {
-					err = fmt.Errorf("test hosts: %w", err)
+				if pats, run := narrowOverlay(name, env, []string{"nsgotest"}, true, "./internal/platform/..."); run {
+					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgotest"}), vetArgs(workerP, pats...)...)
+					if err != nil {
+						err = fmt.Errorf("test hosts: %w", err)
+					}
 				}
 				if err == nil && (strings.HasPrefix(name, "macos_") || strings.HasPrefix(name, "windows_")) {
-					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgoautomation"}), vetArgs(workerP, "./internal/platform/...")...)
-					if err != nil {
-						err = fmt.Errorf("automation hosts: %w", err)
+					baseHasAutoHost := false
+					if baseName := vetBaseTarget(name, activeNames); baseName != "" {
+						baseHasAutoHost = strings.HasPrefix(baseName, "macos_") || strings.HasPrefix(baseName, "windows_")
+					}
+					if pats, run := narrowOverlay(name, env, []string{"nsgoautomation"}, baseHasAutoHost, "./internal/platform/..."); run {
+						err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgoautomation"}), vetArgs(workerP, pats...)...)
+						if err != nil {
+							err = fmt.Errorf("automation hosts: %w", err)
+						}
 					}
 				}
 			}
 			if err == nil && repository && targetSupportsAutomation(name) {
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev", "nsgoautomation"}), vetArgs(workerP, ".", "./internal/dev", "./nsgotest", "./internal/platform/...")...)
-				if err != nil {
-					err = fmt.Errorf("automation: %w", err)
+				baseHasAuto := false
+				if baseName := vetBaseTarget(name, activeNames); baseName != "" {
+					baseHasAuto = targetSupportsAutomation(baseName)
+				}
+				if pats, run := narrowOverlay(name, env, []string{"nsgodev", "nsgoautomation"}, baseHasAuto, ".", "./internal/dev", "./nsgotest", "./internal/platform/..."); run {
+					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev", "nsgoautomation"}), vetArgs(workerP, pats...)...)
+					if err != nil {
+						err = fmt.Errorf("automation: %w", err)
+					}
 				}
 			}
 			hostDev := false
@@ -482,16 +617,28 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 			}
 			if err == nil && repository && (strings.HasPrefix(name, "miniprogram_") || strings.HasPrefix(name, "minigame_")) {
 				// Mini programs and mini games build their own nsgodev transport without net/http.
-				err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev"}), vetArgs(workerP, ".", "./internal/dev", "./internal/devtools", "./internal/backend")...)
-				if err != nil {
-					err = fmt.Errorf("dev client: %w", err)
+				baseHasMiniDev := false
+				if baseName := vetBaseTarget(name, activeNames); baseName != "" {
+					baseHasMiniDev = strings.HasPrefix(baseName, "miniprogram_") || strings.HasPrefix(baseName, "minigame_")
+				}
+				if pats, run := narrowOverlay(name, env, []string{"nsgodev"}, baseHasMiniDev, ".", "./internal/dev", "./internal/devtools", "./internal/backend"); run {
+					err = goToolWithTags(ctx, p, env, slices.Concat(targetTags(name), []string{"nsgodev"}), vetArgs(workerP, pats...)...)
+					if err != nil {
+						err = fmt.Errorf("dev client: %w", err)
+					}
 				}
 			}
 			if err == nil && repository && strings.HasPrefix(name, "minigame_") {
 				// A mini game that draws with shaders builds without nsgo_noshader, which takes the screen's WebGL code in.
-				err = goToolWithTags(ctx, p, env, minigameGPUTags, vetArgs(workerP, "./internal/platform/miniprogram/...", "./internal/platform/webgl/...")...)
-				if err != nil {
-					err = fmt.Errorf("WebGL: %w", err)
+				baseHasWebGL := false
+				if baseName := vetBaseTarget(name, activeNames); baseName != "" {
+					baseHasWebGL = strings.HasPrefix(baseName, "minigame_")
+				}
+				if !baseHasWebGL {
+					err = goToolWithTags(ctx, p, env, minigameGPUTags, vetArgs(workerP, "./internal/platform/miniprogram/...", "./internal/platform/webgl/...")...)
+					if err != nil {
+						err = fmt.Errorf("WebGL: %w", err)
+					}
 				}
 			}
 			if err == nil && repo != nil {
@@ -503,10 +650,14 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				}
 				fixMu.Unlock()
 				if runFix {
-					// Guard each distinct GOOS, GOARCH, cgo setting and target-tag set with go fix -diff so modernization regressions fail check without repeating identical full-module passes, as for simulator variants or macos_universal beside macos_arm64, in a directory below the root too.
-					err = repo.fix(ctx, env, targetTags(name), workerP, "./...")
+					// Guard each distinct GOOS, GOARCH, cgo setting and target-tag set with go fix -diff, skipping packages whose exact active Go file set was already checked by another target in this run.
+					if pats, run := claimFix(env, targetTags(name), "./..."); run {
+						err = repo.fix(ctx, env, targetTags(name), workerP, pats...)
+					}
 					if err == nil {
-						err = repo.fix(ctx, env, slices.Concat(targetTags(name), []string{"nsgotest"}), workerP, "./internal/platform/...")
+						if pats, run := claimFix(env, slices.Concat(targetTags(name), []string{"nsgotest"}), "./internal/platform/..."); run {
+							err = repo.fix(ctx, env, slices.Concat(targetTags(name), []string{"nsgotest"}), workerP, pats...)
+						}
 					}
 				}
 				// The host's dev client is outside the deduplicated pass, so a sibling target with the same key never skips it.

@@ -1642,6 +1642,43 @@ func withSmallJSONCache(ctx context.Context) context.Context {
 	return context.WithValue(ctx, smallJSONCacheKey{}, &sync.Map{})
 }
 
+// smallJSONCacheKeys returns the exact cache key for listArgs (ignoring -p,
+// which does not affect dependencies) and, when every pattern in listArgs is
+// relative to dir, the corresponding "./..." key so a negative module-wide scan
+// satisfies subset scans under the same environment and build tags.
+func smallJSONCacheKeys(dir string, env, listArgs []string) (exact, all string) {
+	var flags, patterns []string
+	allRelative := true
+	for i := 0; i < len(listArgs); i++ {
+		arg := listArgs[i]
+		if arg == "-p" && i+1 < len(listArgs) {
+			i++
+			continue
+		}
+		if strings.HasPrefix(arg, "-p=") {
+			continue
+		}
+		if len(patterns) == 0 && strings.HasPrefix(arg, "-") {
+			flags = append(flags, arg)
+			if (arg == "-tags" || arg == "-overlay") && i+1 < len(listArgs) {
+				i++
+				flags = append(flags, listArgs[i])
+			}
+			continue
+		}
+		patterns = append(patterns, arg)
+		if arg != "." && !strings.HasPrefix(arg, "./") {
+			allRelative = false
+		}
+	}
+	prefix := dir + "\x00" + strings.Join(env, "\x1f") + "\x00" + strings.Join(flags, "\x1f") + "\x00"
+	exact = prefix + strings.Join(patterns, "\x1f")
+	if len(patterns) > 0 && allRelative {
+		all = prefix + "./..."
+	}
+	return exact, all
+}
+
 // smallJSON adds nojsonv2 to shrink the binary unless GOEXPERIMENT already names the experiment or the packages loaded by listArgs use json/v2 or jsontext.
 func smallJSON(ctx context.Context, dir string, env []string, listArgs ...string) ([]string, error) {
 	cur, err := goExperiment(ctx, dir, env)
@@ -1652,14 +1689,19 @@ func smallJSON(ctx context.Context, dir string, env []string, listArgs ...string
 		return env, nil
 	}
 	cache, _ := ctx.Value(smallJSONCacheKey{}).(*sync.Map)
-	cacheKey := ""
+	cacheKey, allKey := "", ""
 	if cache != nil && !hasCustomRunner(ctx) {
-		cacheKey = dir + "\x00" + strings.Join(env, "\x1f") + "\x00" + strings.Join(listArgs, "\x1f")
+		cacheKey, allKey = smallJSONCacheKeys(dir, env, listArgs)
 		if v, ok := cache.Load(cacheKey); ok {
 			if v.(bool) {
 				return env, nil
 			}
 			return append(env, "GOEXPERIMENT="+experiments(cur, "nojsonv2")), nil
+		}
+		if allKey != "" && allKey != cacheKey {
+			if v, ok := cache.Load(allKey); ok && !v.(bool) {
+				return append(env, "GOEXPERIMENT="+experiments(cur, "nojsonv2")), nil
+			}
 		}
 	}
 	args := append([]string{"list", "-deps", "-f", `{{if not .Standard}}{{join .Imports "\n"}}{{end}}`}, listArgs...)
