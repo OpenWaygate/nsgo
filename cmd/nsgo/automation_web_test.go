@@ -173,6 +173,7 @@ func TestWebAutomationCDPSetupAndBridge(t *testing.T) {
 		"Page.enable",
 		"Runtime.addBinding",
 		"Emulation.setDeviceMetricsOverride",
+		"Emulation.setFocusEmulationEnabled",
 		"Page.navigate",
 	}
 	if len(calls) != len(wantMethods) {
@@ -198,7 +199,7 @@ func TestWebAutomationCDPSetupAndBridge(t *testing.T) {
 		t.Errorf("Emulation.setDeviceMetricsOverride = %+v", metrics)
 	}
 	var nav struct{ URL string }
-	json.Unmarshal(calls[7].Params, &nav)
+	json.Unmarshal(calls[8].Params, &nav)
 	if nav.URL != targetURL {
 		t.Errorf("Page.navigate url = %q, want %q", nav.URL, targetURL)
 	}
