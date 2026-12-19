@@ -33,7 +33,7 @@ jobs:
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
+      image: ghcr.io/nsgo-dev/ci-base@sha256:e1fec1ebc1cb88ed6551407d7a8e959e55580de95eaa074f97b70166109b5814
     defaults:
       run:
         shell: bash
@@ -64,7 +64,7 @@ jobs:
     # NSGO_CHECK_RUNNER, or else NSGO_TEST_RUNNER, moves this job to a GCP Spot VM defined in nsgo-dev/.cirun (cirun-linux-qq bills a second account's credit); fork pull requests get no repository variables and keep the hosted runner.
     runs-on: ${{ (vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
+      image: ghcr.io/nsgo-dev/ci-base@sha256:e1fec1ebc1cb88ed6551407d7a8e959e55580de95eaa074f97b70166109b5814
     defaults:
       run:
         shell: bash

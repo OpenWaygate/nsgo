@@ -153,7 +153,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-base@sha256:bc8758ee0ec3806bcc448cd698e684d6f76b2e9238100b34fa47f05d075c344a
+      image: ghcr.io/nsgo-dev/ci-base@sha256:e1fec1ebc1cb88ed6551407d7a8e959e55580de95eaa074f97b70166109b5814
     defaults:
       run:
         shell: bash

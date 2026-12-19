@@ -17,7 +17,7 @@ jobs:
     name: Build the Android runtime
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:411aa775a7db950a3e9de16cb57cf6632e7c968118072d87c399a29d28f61b7e
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:98d0d614235437ec09c3113a4dbac290fe38377b9931859009220d34ba059028
     defaults:
       run:
         shell: bash

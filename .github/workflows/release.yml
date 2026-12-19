@@ -141,7 +141,7 @@ jobs:
     # Pull requests no longer commit classes.dex and classes.jar (#1759); `go run ./tools/changelog release` rebuilds them with android-runtime.yml when the Java changed since their last rebuild, deciding from Git history, and this exact comparison is the guard behind it. A release whose committed binaries were not built from its own Java would ship a runtime that does not match its sources, so this rebuilds them and refuses the release when they differ.
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:411aa775a7db950a3e9de16cb57cf6632e7c968118072d87c399a29d28f61b7e
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:98d0d614235437ec09c3113a4dbac290fe38377b9931859009220d34ba059028
     defaults:
       run:
         shell: bash

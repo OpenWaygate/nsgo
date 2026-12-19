@@ -41,7 +41,7 @@ jobs:
     # NSGO_TEST_RUNNER=cirun-linux moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, outside the organization's 20 shared runners; the run ID suffix ties each VM to its job.
     runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-linux@sha256:e1697afb0a0e623358e91f5db29db75f4167fe81eb0b9d3171f58919f689db8e
+      image: ghcr.io/nsgo-dev/ci-linux@sha256:f461a4acd39f3c291efff32b3cd01818e38cd38e83c205a4596d0c78350bbc12
       # SYS_ADMIN + NET_ADMIN + unconfined seccomp/apparmor lets WebKitGTK's bubblewrap create namespaces and configure loopback; SYS_PTRACE lets gdb capture C frames under NSGO_GTK_GDB=1; 2g /dev/shm avoids IPC exhaustion.
       options: --init --shm-size=2g --security-opt seccomp=unconfined --security-opt apparmor=unconfined --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --cap-add=SYS_PTRACE
     defaults:
@@ -350,7 +350,7 @@ jobs:
     # NSGO_GALLERY_RUNNER, or else NSGO_TEST_RUNNER, moves this job to a GCP Spot VM defined in nsgo-dev/.cirun (cirun-linux-hz bills a third account's credit); fork pull requests get no repository variables and keep the hosted runner.
     runs-on: ${{ (vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_GALLERY_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     container:
-      image: ghcr.io/nsgo-dev/ci-web@sha256:825d16b715a20cd74b30fb4c5c28cfac7f190babc61caf1a197015f2117539ef
+      image: ghcr.io/nsgo-dev/ci-web@sha256:c35d8af58c5989fe70a19bd2201df0cb0e2273960e7b5693e0698556ee128b3a
       # Headless Chromium crashes tabs on Docker's 64 MB /dev/shm default.
       options: --init --shm-size=2g
     defaults:
@@ -417,7 +417,7 @@ jobs:
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:faccbccc5e877f96386586b7910d4643b034bae5a9d1b0d60bc495236a8887e9
+      image: ghcr.io/nsgo-dev/ci-linux-gstreamer128@sha256:cd3ede81384026c7d1b149b9062c0d355cdba16905d3e1b51dc8849ae8dab4fc
       options: --init
     defaults:
       run:
@@ -479,7 +479,7 @@ jobs:
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:411aa775a7db950a3e9de16cb57cf6632e7c968118072d87c399a29d28f61b7e
+      image: ghcr.io/nsgo-dev/ci-android-rt@sha256:98d0d614235437ec09c3113a4dbac290fe38377b9931859009220d34ba059028
     defaults:
       run:
         shell: bash
