@@ -87,15 +87,38 @@ func TestWorkflowRunPatternsMatchTestsTheyBuild(t *testing.T) {
 	}
 }
 
+func TestParseWorkflowNsgoTestRecognizesPrebuiltBinary(t *testing.T) {
+	for _, line := range []string{
+		`xvfb-run -a dbus-run-session -- "$NSGO" test -run '^TestQuickLookWithSushi$' ./internal/platform/linux -- -count=1`,
+		`PULSE_SINK=nsgo_test "$NSGO" test ./internal/platform/linux -run '^TestLinuxAudio' -- -count=1`,
+		`  $NSGO test -run "^TestWindowConstraints" -timeout 2m ./internal/platform/linux`,
+	} {
+		got, ok := parseWorkflowNsgoTest(line, "linux")
+		if !ok || got.run == "" || !slices.Equal(got.packages, []string{"./internal/platform/linux"}) {
+			t.Errorf("parseWorkflowNsgoTest(%q) = %+v, %v", line, got, ok)
+		}
+	}
+}
+
 // workflowRun is a host `go tool nsgo test -run` command of a workflow step.
 type workflowRun struct {
 	run, goos, goarch string
 	tags, packages    []string
 }
 
+// cutWorkflowNsgoTest returns the arguments after an nsgo test invocation on line, whether run via go tool or a prebuilt $NSGO binary.
+func cutWorkflowNsgoTest(line string) (string, bool) {
+	for _, prefix := range []string{"go tool nsgo test ", `"$NSGO" test `, "$NSGO test "} {
+		if _, rest, ok := strings.Cut(line, prefix); ok {
+			return rest, true
+		}
+	}
+	return "", false
+}
+
 // parseWorkflowNsgoTest reads the nsgo test command on line, when it runs on the host with a -run pattern and local packages. Steps that build their pattern in the shell, such as from a list of files, are left out.
 func parseWorkflowNsgoTest(line, goos string) (workflowRun, bool) {
-	_, rest, ok := strings.Cut(line, "go tool nsgo test ")
+	rest, ok := cutWorkflowNsgoTest(line)
 	if !ok {
 		return workflowRun{}, false
 	}

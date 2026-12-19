@@ -74,13 +74,18 @@ jobs:
           echo "XDG_RUNTIME_DIR=/tmp/nsgo-xdg" >> "$GITHUB_ENV"
           bwrap --unshare-user --unshare-net --ro-bind / / /usr/bin/true
           bwrap --unshare-net --ro-bind / / /usr/bin/true
+      - name: Build nsgo CLI
+        # One binary serves every pre-suite step without re-running go tool to resolve and hash ./cmd/nsgo dozens of times.
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo" >> "$GITHUB_ENV"
       - name: Test native Sushi file previews
         env:
           SUSHI_PERSIST: '1'
           NSGO_TEST_SUSHI: '1'
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
-        run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^TestQuickLookWithSushi$' ./internal/platform/linux -- -count=1 -timeout=90s
+        run: xvfb-run -a dbus-run-session -- "$NSGO" test -run '^TestQuickLookWithSushi$' ./internal/platform/linux -- -count=1 -timeout=90s
       - name: Start a virtual audio output
         run: |
           HOME=/tmp/nsgo-xdg pulseaudio -n --daemonize=yes --exit-idle-time=-1 --disallow-exit --disable-shm --no-cpu-limit \
@@ -99,33 +104,37 @@ jobs:
             trap "kill $manager 2>/dev/null || true" EXIT
             sleep .5
             kill -0 "$manager"
-            go tool nsgo test -run "^TestWindowConstraints" -timeout 2m ./internal/platform/linux
+            "$NSGO" test -run "^TestWindowConstraints" -timeout 2m ./internal/platform/linux
           SCRIPT
       - name: Test HarmonyOS Wasm backend under Node.js
         # The gallery's TestHarmonyOSPages needs an ArkUI emulator connected through hdc, which this runner does not have.
         # nsgo test runs a js/wasm test binary through nsgo __wasmexec, which keeps the process within Go's environment size limit.
         # nsgotest builds the test host's files and the tests that drive it, which run nowhere else.
-        run: go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/harmonyos -- -count=1 -tags=nsgotest
+        run: |
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./internal/platform/harmonyos -- -count=1 -tags=nsgotest
       - name: Test mini program and mini game Wasm backends under Node.js
         run: |
-          go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/canvas2d -- -count=1
-          go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -count=1
-          go tool nsgo test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -tags=nsgominigame -count=1
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./internal/platform/canvas2d -- -count=1
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -count=1
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./internal/platform/miniprogram -- -tags=nsgominigame -count=1
       - name: Test package miniprogram in mini program and mini game builds under Node.js
         # Current's Kind and Platform come from the build's tags and nsgoMP.host, which only these tag sets compile.
         run: |
-          go tool nsgo test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram -count=1
-          go tool nsgo test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram,nsgominigame -count=1
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram -count=1
+          "$NSGO" test -env GOOS=js -env GOARCH=wasm ./miniprogram -- -tags=nsgominiprogram,nsgominigame -count=1
       - name: Test headless testhost packages
         # Go's ./... wildcard skips testdata directories, so run the six headless testhost packages in one invocation.
-        run: go tool nsgo test ./internal/testhost/testdata/press ./internal/testhost/testdata/keys ./internal/testhost/testdata/pick ./internal/testhost/testdata/permissions ./internal/testhost/testdata/network ./internal/testhost/testdata/audiooutput
+        run: |
+          "$NSGO" test ./internal/testhost/testdata/press ./internal/testhost/testdata/keys ./internal/testhost/testdata/pick ./internal/testhost/testdata/permissions ./internal/testhost/testdata/network ./internal/testhost/testdata/audiooutput
       - name: Test native press routing, modifiers and visible labels
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: |
-          xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/press
-          xvfb-run -a go tool nsgo test -target linux -run '^TestTerminalPressKeepsProgramFocus$' ./base/terminal
+          xvfb-run -a bash -euo pipefail <<'SCRIPT'
+          "$NSGO" test -target linux ./internal/testhost/testdata/press
+          "$NSGO" test -target linux -run '^TestTerminalPressKeepsProgramFocus$' ./base/terminal
+          SCRIPT
       - name: Test native local service discovery
         env:
           GDK_BACKEND: x11
@@ -136,13 +145,13 @@ jobs:
             sudo dbus-daemon --system --fork
           fi
           sudo avahi-daemon --check || sudo avahi-daemon --daemonize --no-rlimits
-          xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/discovery
+          xvfb-run -a "$NSGO" test -target linux ./internal/testhost/testdata/discovery
       - name: Test native editing keys and bindings
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           NSGO_TEST_XKB_LAYOUTS: '1'
-        run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/keys
+        run: xvfb-run -a "$NSGO" test -target linux ./internal/testhost/testdata/keys
       - name: Test native window state and non-activating panels
         env:
           GDK_BACKEND: x11
@@ -152,47 +161,23 @@ jobs:
           openbox --sm-disable >/tmp/nsgo-windowstate-wm.log 2>&1 &
           task_wm_pid=$!
           trap 'kill "$task_wm_pid" 2>/dev/null || true; wait "$task_wm_pid" 2>/dev/null || true' EXIT
-          go tool nsgo test -target linux -timeout 2m ./internal/testhost/testdata/windowstate
+          "$NSGO" test -target linux -timeout 2m ./internal/testhost/testdata/windowstate
           SH
-      - name: Test context menus shown by panels
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/popup
-      - name: Test native web sources and restricted history
+      - name: Test native Linux panels, web, pickers, permissions and audio
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
         run: |
-          xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/websource
-          xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/webhistory
-      - name: Test native raised sound limits
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/soundlimits
-      - name: Test native photo pick answers
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/pick
-      - name: Test permission answers on a target
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/permissions
-      - name: Test native audio playback controls
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-          PULSE_SINK: nsgo_test
-        run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/audio
-      - name: Test Linux audio output
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-          PULSE_SINK: nsgo_test
-        run: xvfb-run -a go tool nsgo test ./internal/platform/linux -run '^TestLinuxAudio' -- -count=1
+          xvfb-run -a bash -euo pipefail <<'SCRIPT'
+          "$NSGO" test -target linux -timeout 1m ./internal/testhost/testdata/popup
+          "$NSGO" test -target linux ./internal/testhost/testdata/websource
+          "$NSGO" test -target linux ./internal/testhost/testdata/webhistory
+          "$NSGO" test -target linux ./internal/testhost/testdata/soundlimits
+          "$NSGO" test -target linux ./internal/testhost/testdata/pick
+          "$NSGO" test -target linux ./internal/testhost/testdata/permissions
+          PULSE_SINK=nsgo_test "$NSGO" test -target linux -timeout 1m ./internal/testhost/testdata/audio
+          PULSE_SINK=nsgo_test "$NSGO" test ./internal/platform/linux -run '^TestLinuxAudio' -- -count=1
+          SCRIPT
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
@@ -201,18 +186,19 @@ jobs:
           GSK_RENDERER: cairo
           NSGO_GALLERY_PERF: '1'
           NSGO_GALLERY_PERF_SECONDS: '3'
-        run: xvfb-run -a go tool nsgo test -target linux -fps -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
-      - name: Check native Cairo atlas, image tint and underline pixels
+        run: xvfb-run -a "$NSGO" test -target linux -fps -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
+      - name: Test native Linux rendering, frame clock, DevTools bounds and focus
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux -run '^(TestCanvasAtlas(MatchesDrawImageFrom|Sampling)|TestCanvasImageTint|TestCanvasGeometricTextMovesSmoothly|TestNativeUnderlineClearsDescenders)$' ./internal/testhost/testdata/capture
-      - name: Test Linux shader pixel frames
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a go tool nsgo test -target linux ./internal/testhost/testdata/shaderpixels
+        run: |
+          xvfb-run -a bash -euo pipefail <<'SCRIPT'
+          "$NSGO" test -target linux -run '^(TestCanvasAtlas(MatchesDrawImageFrom|Sampling)|TestCanvasImageTint|TestCanvasGeometricTextMovesSmoothly|TestNativeUnderlineClearsDescenders)$' ./internal/testhost/testdata/capture
+          LIBGL_ALWAYS_SOFTWARE=1 "$NSGO" test -target linux ./internal/testhost/testdata/shaderpixels
+          "$NSGO" test -target linux -timeout 1m ./internal/testhost/testdata/frameclock
+          "$NSGO" test -target linux -timeout 1m ./testdata/devtools-geometry
+          "$NSGO" test -target linux -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
+          SCRIPT
       - name: Test Linux owned-window visibility and minimization
         env:
           NSGO_OWNED_WINDOWS_REQUIRE_WM: '1'
@@ -225,14 +211,14 @@ jobs:
           trap 'kill "$wm_pid" 2>/dev/null || true' EXIT
           sleep 1
           kill -0 "$wm_pid"
-          go tool nsgo test -run '^TestOwnedWindowsFollow' ./internal/platform/linux -- -count=1
+          "$NSGO" test -run '^TestOwnedWindowsFollow' ./internal/platform/linux -- -count=1
           SCRIPT
       - name: Test Linux launcher menus, recent files and trays
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GIO_USE_VFS: local
-        run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^(TestLauncherQuicklistOverDBus|TestRecentFilesPreserveOtherApplications|TestTrayServesItsItemAndMenuOverDBus|TestTrayDrawsItsView)$' ./internal/platform/linux
+        run: xvfb-run -a dbus-run-session -- "$NSGO" test -run '^(TestLauncherQuicklistOverDBus|TestRecentFilesPreserveOtherApplications|TestTrayServesItsItemAndMenuOverDBus|TestTrayDrawsItsView)$' ./internal/platform/linux
       - name: Test X11 frontmost player states
         env:
           GDK_BACKEND: x11
@@ -255,7 +241,7 @@ jobs:
           done
           # Settle portal activation before timing GTK window startup.
           timeout 30s gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Peer.Ping > "$1/portal.log" 2>&1 || true
-          go tool nsgo test -run "^TestX11FrontmostTracksPlayerState$" ./internal/platform/linux -- -count=1
+          "$NSGO" test -run "^TestX11FrontmostTracksPlayerState$" ./internal/platform/linux -- -count=1
           SCRIPT
           xvfb-run -a dbus-run-session -- bash "$fixture/check.sh" "$fixture"
       - name: Test Wayland frontmost applications
@@ -292,42 +278,28 @@ jobs:
           export SWAYSOCK WAYLAND_DISPLAY
           test -n "$SWAYSOCK"
           test -n "$WAYLAND_DISPLAY"
-          go tool nsgo test -run "^TestWaylandFrontmost" ./internal/platform/linux -- -count=1
-          go tool nsgo test -run "^TestDisplayServer" ./internal/platform/linux -- -count=1
+          "$NSGO" test -run "^TestWaylandFrontmost" ./internal/platform/linux -- -count=1
+          "$NSGO" test -run "^TestDisplayServer" ./internal/platform/linux -- -count=1
           SCRIPT
           dbus-run-session -- bash "$XDG_RUNTIME_DIR/check.sh"
-      - name: Test Linux display frame timestamps
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./internal/testhost/testdata/frameclock
-      - name: Test Linux DevTools presentation bounds
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux -timeout 1m ./testdata/devtools-geometry
-      - name: Test native radio and tab focus
-        env:
-          GDK_BACKEND: x11
-          GSK_RENDERER: cairo
-        run: xvfb-run -a go tool nsgo test -target linux -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
       - name: Test Linux MCP automation end to end
         env:
           NSGO_AUTOMATION_E2E: '1'
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GTK_A11Y: none
-        run: xvfb-run -a dbus-run-session -- go tool nsgo test -run '^TestLinuxAutomationEndToEnd$' ./cmd/nsgo -- -count=1
+        run: xvfb-run -a dbus-run-session -- "$NSGO" test -run '^TestLinuxAutomationEndToEnd$' ./cmd/nsgo -- -count=1
       - name: Test upgrading from v0.6.0's updater
         # The merge queue, a manual run and a release run it: it builds v0.6.0's updater from that release's module, which a pull request need not download.
         if: github.event_name != 'pull_request'
         env:
           NSGO_TEST_UPGRADE: '1'
-        run: go tool nsgo test -run '^TestUpgradeFromV060$' ./cmd/nsgo -- -count=1
+        run: |
+          "$NSGO" test -run '^TestUpgradeFromV060$' ./cmd/nsgo -- -count=1
       - name: Test terminal cells and input under a PTY
         env:
           TERM: xterm-256color
-        run: script -q -e -c 'go tool nsgo test -target tui ./examples/tui' /dev/null
+        run: script -q -e -c "\"$NSGO\" test -target tui ./examples/tui" /dev/null
       - name: Test every package
         env:
           GDK_BACKEND: x11
