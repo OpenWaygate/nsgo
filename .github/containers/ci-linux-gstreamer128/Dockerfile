@@ -25,7 +25,8 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       libgtk-4-media-gstreamer \
       pulseaudio \
       pulseaudio-utils \
-      xvfb && \
+      xvfb \
+      zstd && \
     rm -rf /var/lib/apt/lists/*
 
 # CI containers run as root against host-owned bind mounts, so trust any workspace system-wide.

@@ -188,7 +188,7 @@ jobs:
       # The targets check.yml's Build and vet vets on a pull request.
       - name: Vet the primary non-Apple targets
         if: steps.check-cache.outputs.hit != 'true'
-        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui,android_arm64,harmonyos
+        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui_macos_arm64,tui_windows_x64,tui_linux_x64,android_arm64,harmonyos
       # -exec true builds every test binary test's last step runs and runs none of them.
       - name: Build the test binaries
         if: steps.check-cache.outputs.hit != 'true'
@@ -275,7 +275,7 @@ jobs:
           path: .nsgo/ci-downloads
           key: nsgo-downloads-${{ hashFiles('cmd/nsgo/updates.go', 'cmd/nsgo/appimage.go') }}
           enableCrossOsArchive: true
-      - name: Delete main's older download and legacy apt caches
+      - name: Delete main's older download, legacy apt and unused CodeQL overlay caches
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -290,6 +290,10 @@ jobs:
               fi
             done
           fi
-          gh cache list --ref refs/heads/main --key "apt-" --limit 100 --json id,key --jq '.[] | select(.key | startswith("apt-")) | .id' | while read -r id; do
-            gh cache delete "$id"
+          for prefix in "apt-" "codeql-overlay-base-"; do
+            gh cache list --ref refs/heads/main --key "$prefix" --limit 100 --json id,key \
+              | jq -r --arg prefix "$prefix" '.[] | select(.key | startswith($prefix)) | .id' \
+              | while read -r id; do
+                  gh cache delete "$id" || true
+                done
           done

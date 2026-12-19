@@ -2,7 +2,7 @@ name: Conflict label
 
 # Labels pull requests that conflict with their base branch and removes the label once the conflict is resolved.
 #
-# A scheduled run checks every open pull request, so a push to main or to a pull request shows within fifteen minutes. It does not run on each pull request's push, which would take one of the runners the organization's repositories share every time, and never on main's pushes: scanning every pull request on each of those is what exhausted the installation's API rate limit and made the main runs of CodeQL and Pages fail.
+# A scheduled run checks every open pull request, so a push to main or to a pull request shows within thirty minutes. It does not run on each pull request's push, which would take one of the runners the organization's repositories share every time, and never on main's pushes: scanning every pull request on each of those is what exhausted the installation's API rate limit and made the main runs of CodeQL and Pages fail.
 #
 # Whether a pull request conflicts is GitHub's mergeable field. Right after a push it may still be null while GitHub computes it in the background; the job reads it again a few times and leaves what stays unknown to the next run.
 #
@@ -10,7 +10,7 @@ name: Conflict label
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 concurrency:

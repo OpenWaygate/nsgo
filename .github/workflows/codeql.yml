@@ -1,17 +1,9 @@
 name: CodeQL
 
-# Static analysis of the Go code, the JavaScript and TypeScript of the tool's pages, and the workflows themselves, on main's pushes and weekly. It does not scan a pull request, as its three jobs would take runners the organization's repositories share on every push; a finding on main opens a code scanning alert.
-# A scan reads the whole checkout, so a language whose files the push does not touch only repeats its last result. Each language names the paths it reads and skips a push that matches none; Go, which most changes touch, always scans.
+# Static analysis of the Go code, the JavaScript and TypeScript of the tool's pages, and the workflows themselves, daily on main and on demand. It does not scan pull requests or every push to main, as running three jobs per merge took shared runners and CodeQL v4's ~350 MB overlay-base caches per push filled the 10 GB cache quota and evicted the Go caches; a finding on main opens a code scanning alert.
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - "docs/**"
-      - "changelog.d/**"
-      - "**.md"
   schedule:
-    - cron: "0 15 * * 1"
+    - cron: "15 6 * * *"
   workflow_dispatch:
 
 # A scan of main is the branch's record and finishes.
@@ -25,10 +17,11 @@ permissions:
 jobs:
   analyze:
     name: CodeQL / ${{ matrix.language }}
-    # The Go scan builds the module and takes about 9 minutes on every push to main, so for a push or a manual run NSGO_CHECK_RUNNER, or else NSGO_TEST_RUNNER, moves it to a GCP Spot VM defined in nsgo-dev/.cirun, the run ID suffix tying it to its run. The weekly scheduled scan keeps the hosted runner, as scheduled runs do not pay for VMs. The other two languages scan only when their files change and otherwise finish in seconds, less than a VM takes to start, so they keep the hosted runner.
+    # The Go scan builds the module and takes about 9 minutes, so for a manual run NSGO_CHECK_RUNNER, or else NSGO_TEST_RUNNER, moves it to a GCP Spot VM defined in nsgo-dev/.cirun, the run ID suffix tying it to its run. The daily scheduled scan keeps the hosted runner, as scheduled runs do not pay for VMs. The other two languages finish quickly and keep the hosted runner.
     runs-on: ${{ matrix.language == 'go' && github.event_name != 'schedule' && (vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER) && format('{0}--{1}', vars.NSGO_CHECK_RUNNER || vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-24.04' }}
     timeout-minutes: 45
     permissions:
+      actions: write
       contents: read
       security-events: write
     strategy:
@@ -37,69 +30,37 @@ jobs:
         include:
           - language: actions
             build-mode: none
-            paths: '^\.github/'
           - language: javascript-typescript
             build-mode: none
-            paths: '\.(js|mjs|cjs|jsx|ts|tsx)$|(^|/)(package\.json|bun\.lock|tsconfig[^/]*\.json)$'
           # Go has no buildless mode: autobuild compiles the module for Linux, which needs no cgo or system libraries, as the backends reach the system through purego.
-          # An empty path list scans every change.
           - language: go
             build-mode: autobuild
-            paths: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A multi-commit push starts before HEAD~1, so fetch the commit history without blobs so git diff --name-only between BEFORE and AFTER always resolves.
-          fetch-depth: 0
-          filter: blob:none
-      - name: Decide whether the change can affect ${{ matrix.language }}
-        id: scope
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.event.after }}
-          PATHS: ${{ matrix.paths }}
-        run: |
-          set -euo pipefail
-          if [ -z "$PATHS" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          case "$EVENT" in
-            push)
-              base=$BEFORE head=$AFTER
-              # A multi-commit push can start before the shallow clone's history, and a scan that cannot see the change still runs.
-              if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-                echo "::warning::The clone holds no $base, so ${{ matrix.language }} scans this change."
-                echo "run=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi ;;
-            *)
-              # A schedule, a manual run and any other event scan every language.
-              echo "run=true" >> "$GITHUB_OUTPUT"
-              exit 0 ;;
-          esac
-          if ! changed=$(git diff --name-only --no-renames "$base" "$head"); then
-            echo "::warning::The changed files cannot be listed, so ${{ matrix.language }} scans this change."
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if grep -Eq "$PATHS" <<< "$changed"; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No changed file can affect ${{ matrix.language }}, so its scan is skipped."
-          fi
       - name: Set up Go
-        if: matrix.language == 'go' && steps.scope.outputs.run == 'true'
+        if: matrix.language == 'go'
         uses: ./.github/actions/setup-go
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
-        if: steps.scope.outputs.run == 'true'
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
-        if: steps.scope.outputs.run == 'true'
         with:
           category: "/language:${{ matrix.language }}"
+      - name: Delete unused CodeQL overlay caches
+        # CodeQL v4 saves ~350 MB overlay-base caches on main for pull request overlay scans, which this repository does not run; leaving them around fills the 10 GB cache quota and evicts the Go caches.
+        if: always() && github.ref == 'refs/heads/main' && matrix.language == 'go'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches"
+          prefix="codeql-overlay-base-"
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$api?ref=refs/heads/main&key=$prefix&per_page=100" \
+            | jq -r --arg prefix "$prefix" '.actions_caches[] | select(.key | startswith($prefix)) | .id' \
+            | while read -r id; do
+                curl -fsSL --retry 3 -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api/$id" || true
+              done

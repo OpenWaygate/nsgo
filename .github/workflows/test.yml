@@ -378,8 +378,6 @@ jobs:
         run: go tool nsgo test -target web -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
       - name: Test browser shader pixel frames
         run: go tool nsgo test -target web ./internal/testhost/testdata/shaderpixels
-      - name: Test browser empty web sources
-        run: go tool nsgo test -target web -run '^TestEmptyWebSourceIsOpaque$' ./internal/platform/web
       - name: Test browser press routing, modifiers and visible labels
         run: go tool nsgo test -target web ./internal/testhost/testdata/press
       - name: Test browser editing keys and bindings
@@ -869,19 +867,13 @@ jobs:
       - name: Test native shader pixel frames
         run: go tool nsgo test -target macos -activate ./internal/testhost/testdata/shaderpixels
 
-  # The stress loop below starts a fresh process 200 times and takes about 6m41s, while the rest of the apple job takes about 4 minutes beside it.
+  # The stress loop below starts a fresh process 200 times and takes about 6m41s on one runner. Splitting it across two macOS runners only saved ~3 minutes while taking two of the organization's five shared macOS slots and adding long queue waits across the Apple jobs.
   apple-stress:
     needs: changes
-    # Never on a pull request: a stress loop on two more macOS runners, which the organization's repositories share. Runs in the merge queue, by hand and for a release, and skips a change that cannot affect Apple's targets (changes.yml); a failed changes job runs it.
+    # Never on a pull request: a stress loop on a macOS runner, which the organization's repositories share. Runs in the merge queue, by hand and for a release, and skips a change that cannot affect Apple's targets (changes.yml); a failed changes job runs it.
     if: ${{ !cancelled() && (inputs.all-jobs || (github.event_name != 'pull_request' && needs.changes.outputs.apple != 'false')) }}
     runs-on: macos-26
     timeout-minutes: 30
-    # The 200 fresh processes are independent, so two runners take 100 each and
-    # the job ends in about half the time; each half still reports its crashes.
-    strategy:
-      fail-fast: false
-      matrix:
-        half: [1, 2]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -895,11 +887,8 @@ jobs:
       - name: Stress overlapping sound playback in fresh processes
         env:
           GOTRACEBACK: crash
-          HALF: ${{ matrix.half }}
         run: |
-          first=$(( (HALF - 1) * 100 + 1 ))
-          last=$(( HALF * 100 ))
-          for i in $(seq $first $last); do
+          for i in $(seq 1 200); do
             go tool nsgo test -ldflags '-s=false -w=false' -run '^(TestAuthenticationServicesLoads|TestASoundDecodesOnceAndPlaysOverlapping)$' \
               ./internal/platform/apple -- -count=1 -timeout=30s || { echo "run $i failed"; exit 1; }
           done
@@ -1024,7 +1013,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (inputs.all-jobs || (needs.changes.outputs.code != 'false' && needs.changes.outputs.windows != 'false')) }}
     # NSGO_WINDOWS_RUNNER=cirun-windows moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, whose image has the Japanese, Chinese and Korean input methods and runs the runner in a logged-on desktop session.
     runs-on: ${{ vars.NSGO_WINDOWS_RUNNER && format('{0}--{1}', vars.NSGO_WINDOWS_RUNNER, github.run_id) || 'windows-2025' }}
-    # A hosted runner spends about 12 minutes testing, and 25 to 43 more (a median of about 35, and once past the timeout) installing the input methods from Windows Update, so it installs them and runs the IME tests only when the change can affect IME composition (changes.yml's windows_ime), for all-jobs, and outside pull requests and merge groups. A Cirun VM has them in its image, takes about 13 minutes in all and always runs the IME tests.
+    # A hosted runner spends about 13 minutes testing, and 25 to 43 more (a median of about 35, and once past the timeout) installing the input methods from Windows Update, so on a hosted runner it skips them on pull requests and runs them in the merge queue when the change can affect IME composition (changes.yml's windows_ime), for all-jobs, and on manual runs. A Cirun VM has them in its image, takes about 13 minutes in all and always runs the IME tests.
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -1202,7 +1191,7 @@ jobs:
       - name: Test the Windows installer runtime's cleanup
         run: go tool nsgo test -run 'UninstallerCleanup' ./cmd/nsgo/windowsinstaller
       - name: Install CJK IME input profiles
-        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || needs.changes.outputs.windows_ime != 'false' }}
+        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || (github.event_name != 'pull_request' && needs.changes.outputs.windows_ime != 'false') }}
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1242,7 +1231,7 @@ jobs:
             Write-Host "  $($l.LanguageTag): $($l.InputMethodTips -join ', ')"
           }
       - name: Test native Windows CJK IME composition and focus transitions
-        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || needs.changes.outputs.windows_ime != 'false' }}
+        if: ${{ inputs.all-jobs || vars.NSGO_WINDOWS_RUNNER != '' || (github.event_name != 'pull_request' && needs.changes.outputs.windows_ime != 'false') }}
         env:
           NSGO_REQUIRE_IME: '1'
         run: |

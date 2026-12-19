@@ -20,7 +20,8 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       sudo \
       tar \
       unzip \
-      xz-utils && \
+      xz-utils \
+      zstd && \
     rm -rf /var/lib/apt/lists/*
 
 # CI containers run as root against host-owned bind mounts, so trust any workspace system-wide.

@@ -1,6 +1,6 @@
 name: Check
 
-# Checks Go formatting and builds and vets every target; test.yml runs the tests. A pull request runs Changes first and skips Build and vet when every changed file is a docs file; otherwise Build and vet checks formatting and vets each non-Apple platform's primary architecture. The merge queue and manual runs also vet the secondary non-Apple architectures, Android host development, the none channel's nsgo_noupdates build, an app built by the Go minor below the floor, and Apple's targets on macOS (skipping Apple when changes.yml says a change cannot affect them).
+# Checks Go formatting and builds and vets every target; test.yml runs the tests. On a pull request Build and vet skips changes.yml's extra runner hop, checks in-job whether every changed file is a docs file, and otherwise checks formatting (via nsgo check) and vets each non-Apple platform's primary architecture. The merge queue and manual runs also vet the secondary non-Apple architectures, Android host development, the none channel's nsgo_noupdates build, an app built by the Go minor below the floor, and Apple's targets on macOS (skipping Apple when changes.yml says a change cannot affect them).
 on:
   pull_request:
     # A draft starts no job: its skipped checks count as passed, and marking it ready for review starts them. Converting it back to a draft cancels a run in progress.
@@ -20,7 +20,8 @@ permissions:
 jobs:
   changes:
     name: Changes
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # Pull requests skip this job so Build and vet (the only check.yml job a pull request runs) starts without a second runner acquisition and queue wait; Build and vet checks for docs-only pull requests itself before restoring the Go cache.
+    if: ${{ github.event_name != 'pull_request' }}
     uses: ./.github/workflows/changes.yml
     # Detect shares Build and vet's Cirun project.
     with:
@@ -73,30 +74,44 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Go
-        uses: ./.github/actions/setup-go
-      - name: Check tracked Go files are formatted
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      - name: Detect docs-only pull request
+        id: scope
         if: github.event_name == 'pull_request'
-        shell: bash
         run: |
-          unformatted=$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)
-          if [ -n "$unformatted" ]; then
-            printf '%s\n' "$unformatted"
-            exit 1
+          set -euo pipefail
+          changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          code=false
+          while IFS= read -r path; do
+            case "$path" in
+              "" | docs/* | changelog.d/* | *.md) ;;
+              *)
+                code=true
+                break ;;
+            esac
+          done <<< "$changed"
+          if [ "$code" = false ]; then
+            echo "::notice::Every changed file is a docs file, so Build and vet skips."
           fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Set up Go
+        if: steps.scope.outputs.code != 'false'
+        uses: ./.github/actions/setup-go
       # The nested module check takes seconds, so it runs before the vet.
       # A stale go.mod then fails the job in a minute, not after the vet.
       - name: Check the benchmark module
+        if: steps.scope.outputs.code != 'false'
         # ci-base has no gcc so CGO_ENABLED defaults to 0 while fyne's go-gl/gl requires the cgo build tag (go list evaluates tags without invoking gcc).
         env:
           CGO_ENABLED: '1'
         run: go list -mod=readonly ./...
         working-directory: benchmark
       - name: Build and vet primary non-Apple targets
-        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui,android_arm64,harmonyos
+        if: steps.scope.outputs.code != 'false'
+        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui_macos_arm64,tui_windows_x64,tui_linux_x64,android_arm64,harmonyos
       - name: Build and vet secondary non-Apple architectures
         if: github.event_name != 'pull_request'
-        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64
+        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64,tui_macos_x64,tui_windows_arm64,tui_linux_arm64
       # The Android host tags build a different set of packages.
       - name: Build and vet Android host development
         if: github.event_name != 'pull_request'
