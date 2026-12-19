@@ -27,7 +27,7 @@ func TestWindowsFileAssociationsNative(t *testing.T) {
 	result := filepath.Join(t.TempDir(), "opened")
 	id := fmt.Sprintf("dev.nsgo.associations.%d", time.Now().UnixNano())
 	ext := fmt.Sprintf("nsgo%d", time.Now().UnixNano())
-	p := &project{Dir: dir, Name: "Test App", ID: id, Version: "1.0.0", Release: true}
+	p := &project{Dir: dir, Name: "Association App", ID: id, Version: "1.0.0", Release: true}
 	p.FileTypes = []fileType{
 		{Name: "Document", ID: id + ".document", Extensions: []string{ext, ext + "old"}, Role: "viewer"},
 		{Name: "Reassigned", ID: id + ".reassigned", Extensions: []string{ext + "other"}},
