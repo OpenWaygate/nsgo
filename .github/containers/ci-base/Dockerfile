@@ -24,6 +24,7 @@ RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=3 -o Acquire::htt
       zstd && \
     rm -rf /var/lib/apt/lists/*
 
+# zstd makes actions/cache compress with zstd, and a cache's version includes its compression, so a zstd job and a gzip one miss each other's caches: bump every pin of this image and its children (cache.yml's included) in one change.
 # CI containers run as root against host-owned bind mounts, so trust any workspace system-wide.
 RUN git config --system --add safe.directory '*'
 

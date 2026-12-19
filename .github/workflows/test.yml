@@ -867,7 +867,7 @@ jobs:
       - name: Test native shader pixel frames
         run: go tool nsgo test -target macos -activate ./internal/testhost/testdata/shaderpixels
 
-  # The stress loop below starts a fresh process 200 times and takes about 6m41s on one runner. Splitting it across two macOS runners only saved ~3 minutes while taking two of the organization's five shared macOS slots and adding long queue waits across the Apple jobs.
+  # The stress loop below starts a fresh process 200 times and takes about 10 minutes on one runner. Splitting it across two macOS runners saved about 5 minutes but took two of the organization's five shared macOS slots, and the second half could queue behind the other Apple jobs (in one run it started 22 minutes after the first).
   apple-stress:
     needs: changes
     # Never on a pull request: a stress loop on a macOS runner, which the organization's repositories share. Runs in the merge queue, by hand and for a release, and skips a change that cannot affect Apple's targets (changes.yml); a failed changes job runs it.
