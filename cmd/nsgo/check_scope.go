@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"go/build"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"io"
@@ -41,10 +43,12 @@ type checkPkg struct {
 }
 
 type checkFile struct {
-	name       string
-	isTest     bool
-	header     []byte   // file prefix through package + imports for go/build.Context.MatchFile
-	modImports []string // deduplicated module-local import paths
+	name        string
+	isTest      bool
+	expr        constraint.Expr // parsed //go:build or AND of // +build lines, or nil when unconstrained
+	fileTags    []string        // GOOS/GOARCH tags implied by the filename suffix, or nil when unconstrained
+	fallbackHdr []byte          // non-nil only when header/constraint parsing failed; evaluated via MatchFile
+	modImports  []string        // deduplicated module-local import paths
 }
 
 type pkgActive struct {
@@ -135,10 +139,9 @@ func loadCheckIndex(root string) *checkIndex {
 				pkg.uncertain = true
 				continue
 			}
-			cf := parseCheckFile(fset, fullPath, name, src, modPath)
-			if cf.header == nil {
+			cf, uncertain := parseCheckFile(fset, fullPath, name, src, modPath)
+			if uncertain {
 				pkg.uncertain = true
-				cf.header = fallbackGoHeader(src)
 			}
 			pkg.files = append(pkg.files, cf)
 		}
@@ -156,33 +159,29 @@ func loadCheckIndex(root string) *checkIndex {
 	return idx
 }
 
-func parseCheckFile(fset *token.FileSet, fullPath, name string, src []byte, modPath string) checkFile {
+func parseCheckFile(fset *token.FileSet, fullPath, name string, src []byte, modPath string) (checkFile, bool) {
 	cf := checkFile{
-		name:   name,
-		isTest: strings.HasSuffix(name, "_test.go"),
+		name:     name,
+		isTest:   strings.HasSuffix(name, "_test.go"),
+		fileTags: filenameBuildTags(name),
 	}
 	parsed, err := parser.ParseFile(fset, fullPath, src, parser.ImportsOnly|parser.ParseComments)
 	if err != nil {
-		return cf
+		cf.fallbackHdr = fallbackGoHeader(src)
+		return cf, true
 	}
-	end := len(src)
+	headerEnd := len(src)
 	if tf := fset.File(parsed.Package); tf != nil {
-		lastPos := parsed.Name.End()
-		for _, decl := range parsed.Decls {
-			if decl.End() > lastPos {
-				lastPos = decl.End()
-			}
-		}
-		if off := tf.Offset(lastPos); off > 0 && off < len(src) {
-			end = off
-			// Include the trailing newline if present so MatchFile sees a clean line end.
-			if src[end] == '\n' {
-				end++
-			}
+		if off := tf.Offset(parsed.Package); off >= 0 && off <= len(src) {
+			headerEnd = off
 		}
 	}
-	// Copy only the header slice so the full source buffer can be garbage-collected.
-	cf.header = bytes.Clone(src[:end])
+	expr, err := parseBuildConstraint(src[:headerEnd])
+	if err != nil {
+		cf.fallbackHdr = fallbackGoHeader(src)
+		return cf, true
+	}
+	cf.expr = expr
 	if len(parsed.Imports) > 0 {
 		var imps []string
 		for _, spec := range parsed.Imports {
@@ -199,7 +198,190 @@ func parseCheckFile(fset *token.FileSet, fullPath, name string, src []byte, modP
 			cf.modImports = slices.Compact(imps)
 		}
 	}
-	return cf
+	return cf, false
+}
+
+// parseBuildConstraint parses the leading //go:build line, or the AND of
+// leading // +build lines before the last blank line in header, matching
+// go/build's parseFileHeader and shouldBuild rules.
+func parseBuildConstraint(header []byte) (constraint.Expr, error) {
+	var (
+		end         int
+		ended       bool
+		inSlashStar bool
+		goBuildLine []byte
+	)
+	p := header
+Lines:
+	for len(p) > 0 {
+		line := p
+		if i := bytes.IndexByte(line, '\n'); i >= 0 {
+			line, p = line[:i], p[i+1:]
+		} else {
+			p = nil
+		}
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 && !ended {
+			end = len(header) - len(p)
+			continue Lines
+		}
+		if !bytes.HasPrefix(line, []byte("//")) {
+			ended = true
+		}
+		if !inSlashStar && isGoBuildLine(line) {
+			if goBuildLine != nil {
+				return nil, errMultipleGoBuildConstraint
+			}
+			goBuildLine = line
+		}
+	Comments:
+		for len(line) > 0 {
+			if inSlashStar {
+				if i := bytes.Index(line, []byte("*/")); i >= 0 {
+					inSlashStar = false
+					line = bytes.TrimSpace(line[i+2:])
+					continue Comments
+				}
+				continue Lines
+			}
+			if bytes.HasPrefix(line, []byte("//")) {
+				continue Lines
+			}
+			if bytes.HasPrefix(line, []byte("/*")) {
+				inSlashStar = true
+				line = bytes.TrimSpace(line[2:])
+				continue Comments
+			}
+			break Lines
+		}
+	}
+	if goBuildLine != nil {
+		return constraint.Parse(string(goBuildLine))
+	}
+	var expr constraint.Expr
+	for p := header[:end]; len(p) > 0; {
+		line := p
+		if i := bytes.IndexByte(line, '\n'); i >= 0 {
+			line, p = line[:i], p[i+1:]
+		} else {
+			p = nil
+		}
+		line = bytes.TrimSpace(line)
+		if !bytes.HasPrefix(line, []byte("//")) || !bytes.Contains(line, []byte("+build")) {
+			continue
+		}
+		text := string(line)
+		if !constraint.IsPlusBuild(text) {
+			continue
+		}
+		next, err := constraint.Parse(text)
+		if err != nil {
+			continue
+		}
+		if expr == nil {
+			expr = next
+		} else {
+			expr = &constraint.AndExpr{X: expr, Y: next}
+		}
+	}
+	return expr, nil
+}
+
+var errMultipleGoBuildConstraint = errors.New("multiple //go:build comments")
+
+func isGoBuildLine(line []byte) bool {
+	rest, ok := bytes.CutPrefix(line, []byte("//go:build"))
+	if !ok {
+		return false
+	}
+	return len(rest) == 0 || len(bytes.TrimSpace(rest)) < len(rest)
+}
+
+// filenameBuildTags extracts the GOOS and/or GOARCH tags implied by Go's
+// filename suffix rules (matching go/build.Context.goodOSArchFile).
+func filenameBuildTags(name string) []string {
+	name, _, _ = strings.Cut(name, ".")
+	i := strings.IndexByte(name, '_')
+	if i < 0 {
+		return nil
+	}
+	l := strings.Split(name[i:], "_")
+	if n := len(l); n > 0 && l[n-1] == "test" {
+		l = l[:n-1]
+	}
+	n := len(l)
+	if n >= 2 && knownOS[l[n-2]] && knownArch[l[n-1]] {
+		return []string{l[n-2], l[n-1]}
+	}
+	if n >= 1 && (knownOS[l[n-1]] || knownArch[l[n-1]]) {
+		return []string{l[n-1]}
+	}
+	return nil
+}
+
+// knownOS, unixOS and knownArch mirror Go's internal/syslist tables used by
+// go/build for filename matching and the "unix" build tag.
+var knownOS = map[string]bool{
+	"aix":       true,
+	"android":   true,
+	"darwin":    true,
+	"dragonfly": true,
+	"freebsd":   true,
+	"hurd":      true,
+	"illumos":   true,
+	"ios":       true,
+	"js":        true,
+	"linux":     true,
+	"nacl":      true,
+	"netbsd":    true,
+	"openbsd":   true,
+	"plan9":     true,
+	"solaris":   true,
+	"wasip1":    true,
+	"windows":   true,
+	"zos":       true,
+}
+
+var unixOS = map[string]bool{
+	"aix":       true,
+	"android":   true,
+	"darwin":    true,
+	"dragonfly": true,
+	"freebsd":   true,
+	"hurd":      true,
+	"illumos":   true,
+	"ios":       true,
+	"linux":     true,
+	"netbsd":    true,
+	"openbsd":   true,
+	"solaris":   true,
+}
+
+var knownArch = map[string]bool{
+	"386":         true,
+	"amd64":       true,
+	"amd64p32":    true,
+	"arm":         true,
+	"armbe":       true,
+	"arm64":       true,
+	"arm64be":     true,
+	"loong64":     true,
+	"mips":        true,
+	"mipsle":      true,
+	"mips64":      true,
+	"mips64le":    true,
+	"mips64p32":   true,
+	"mips64p32le": true,
+	"ppc":         true,
+	"ppc64":       true,
+	"ppc64le":     true,
+	"riscv":       true,
+	"riscv64":     true,
+	"s390":        true,
+	"s390x":       true,
+	"sparc":       true,
+	"sparc64":     true,
+	"wasm":        true,
 }
 
 // fallbackGoHeader retains the leading bytes of a file that failed to parse so
@@ -212,7 +394,7 @@ func fallbackGoHeader(src []byte) []byte {
 	return bytes.Clone(src)
 }
 
-func checkBuildContext(env, tags []string) (build.Context, string) {
+func checkBuildContext(env, tags []string) (build.Context, map[string]bool, string) {
 	goos := lastEnvValue(env, "GOOS")
 	if goos == "" {
 		goos = runtime.GOOS
@@ -241,17 +423,50 @@ func checkBuildContext(env, tags []string) (build.Context, string) {
 		GOOS:        goos,
 		CgoEnabled:  cgo,
 		BuildTags:   sortedTags,
+		ToolTags:    build.Default.ToolTags,
 		ReleaseTags: build.Default.ReleaseTags,
 		Compiler:    build.Default.Compiler,
 		JoinPath:    filepath.Join,
 	}
-	return bctx, key
+	tagSet := make(map[string]bool, 8+len(sortedTags)+len(bctx.ToolTags)+len(bctx.ReleaseTags))
+	tagSet[goos] = true
+	tagSet[goarch] = true
+	if bctx.Compiler != "" {
+		tagSet[bctx.Compiler] = true
+	}
+	if cgo {
+		tagSet["cgo"] = true
+	}
+	switch goos {
+	case "android":
+		tagSet["linux"] = true
+	case "illumos":
+		tagSet["solaris"] = true
+	case "ios":
+		tagSet["darwin"] = true
+	}
+	if unixOS[goos] {
+		tagSet["unix"] = true
+	}
+	for _, t := range sortedTags {
+		tagSet[t] = true
+	}
+	for _, t := range bctx.ToolTags {
+		tagSet[t] = true
+	}
+	for _, t := range bctx.ReleaseTags {
+		tagSet[t] = true
+	}
+	if tagSet["goexperiment.boringcrypto"] {
+		tagSet["boringcrypto"] = true
+	}
+	return bctx, tagSet, key
 }
 
 // eval computes and memoizes every package's active files and module-local
 // imports under env and effective build tags.
 func (idx *checkIndex) eval(env, tags []string) map[string]pkgActive {
-	bctx, key := checkBuildContext(env, tags)
+	bctx, tagSet, key := checkBuildContext(env, tags)
 	idx.mu.Lock()
 	if cached, ok := idx.evals[key]; ok {
 		idx.mu.Unlock()
@@ -259,19 +474,36 @@ func (idx *checkIndex) eval(env, tags []string) map[string]pkgActive {
 	}
 	idx.mu.Unlock()
 
+	matchTag := func(tag string) bool { return tagSet[tag] }
+	var curHeader []byte
+	bctx.OpenFile = func(string) (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(curHeader)), nil
+	}
+
 	res := make(map[string]pkgActive, len(idx.pkgs))
 	for _, pkg := range idx.pkgs {
 		var prodFiles, testFiles []string
 		var prodImps, testImps []string
 		for _, f := range pkg.files {
-			header := f.header
-			bctx.OpenFile = func(string) (io.ReadCloser, error) {
-				return io.NopCloser(bytes.NewReader(header)), nil
-			}
-			match, err := bctx.MatchFile(pkg.relDir, f.name)
-			if err != nil {
-				// Conservatively include files whose build constraints errored so go vet reports them.
-				match = true
+			match := true
+			if f.fallbackHdr != nil {
+				curHeader = f.fallbackHdr
+				var err error
+				match, err = bctx.MatchFile(pkg.relDir, f.name)
+				if err != nil {
+					// Conservatively include files whose build constraints errored so go vet reports them.
+					match = true
+				}
+			} else {
+				for _, ft := range f.fileTags {
+					if !tagSet[ft] {
+						match = false
+						break
+					}
+				}
+				if match && f.expr != nil {
+					match = f.expr.Eval(matchTag)
+				}
 			}
 			if !match {
 				continue

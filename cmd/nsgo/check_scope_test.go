@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -232,5 +233,139 @@ func TestSmallJSONCacheKeys(t *testing.T) {
 	}
 	if all2 != all1 {
 		t.Errorf("subset allKey %q != module allKey %q", all2, all1)
+	}
+}
+
+func TestCheckIndexMatchesGoBuild(t *testing.T) {
+	p := checkFixture(t)
+	writeFiles(t, p.Dir, map[string]string{
+		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
+		"cases/plain.go": `package cases
+
+var Plain = 1
+`,
+		"cases/linux.go": `package cases
+
+var BareOSNameIsNotConstrained = 1
+`,
+		"cases/foo_linux.go": `package cases
+
+var SuffixLinux = 1
+`,
+		"cases/foo_darwin_arm64_test.go": `package cases
+
+import "testing"
+
+func TestDarwinArm64(t *testing.T) {}
+`,
+		"cases/unix_only.go": `//go:build unix
+
+package cases
+
+var UnixOnly = 1
+`,
+		"cases/cgo_only.go": `//go:build cgo
+
+package cases
+
+var CgoOnly = 1
+`,
+		"cases/plusbuild.go": `// +build linux darwin
+// +build !cgo
+
+package cases
+
+var PlusBuild = 1
+`,
+		"cases/plusbuild_attached_doc.go": `// +build ignore
+package cases
+
+var AttachedToPackageIsNotConstraint = 1
+`,
+		"cases/block_comment.go": `/* copyright header */
+
+//go:build js && wasm && nsgoharmony
+
+package cases
+
+var BlockComment = 1
+`,
+		"cases/release_tag.go": `//go:build go1.26
+
+package cases
+
+var ReleaseTag = 1
+`,
+		"cases/malformed.go": `//go:build (unclosed
+
+package cases
+
+var Malformed = 1
+`,
+	})
+
+	idx := loadCheckIndex(p.Dir)
+	if idx == nil {
+		t.Fatal("loadCheckIndex returned nil")
+	}
+	pkg := idx.byRel["cases"]
+	if pkg == nil {
+		t.Fatal("missing cases package")
+	}
+	if !pkg.uncertain {
+		t.Errorf("expected cases package with malformed //go:build to be marked uncertain")
+	}
+	for _, f := range pkg.files {
+		switch f.name {
+		case "plain.go", "linux.go", "plusbuild_attached_doc.go":
+			if f.expr != nil || len(f.fileTags) != 0 || f.fallbackHdr != nil {
+				t.Errorf("%s should be unconstrained fast-path, got expr=%v fileTags=%v fallback=%v", f.name, f.expr, f.fileTags, f.fallbackHdr != nil)
+			}
+		case "malformed.go":
+			if f.fallbackHdr == nil {
+				t.Errorf("malformed.go should retain fallbackHdr for MatchFile")
+			}
+		default:
+			if f.fallbackHdr != nil {
+				t.Errorf("%s should parse without MatchFile fallback", f.name)
+			}
+		}
+	}
+
+	combos := []struct {
+		env  []string
+		tags []string
+	}{
+		{[]string{"GOOS=darwin", "GOARCH=arm64", "CGO_ENABLED=0"}, nil},
+		{[]string{"GOOS=ios", "GOARCH=arm64", "CGO_ENABLED=1"}, nil},
+		{[]string{"GOOS=android", "GOARCH=arm64", "CGO_ENABLED=0"}, nil},
+		{[]string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, nil},
+		{[]string{"GOOS=js", "GOARCH=wasm"}, []string{"nsgoharmony"}},
+	}
+	casesDir := filepath.Join(p.Dir, "cases")
+	for _, combo := range combos {
+		ev := idx.eval(combo.env, combo.tags)
+		bctx, _, _ := checkBuildContext(combo.env, combo.tags)
+		bctx.OpenFile = nil // use real files on disk via go/build.Context.MatchFile
+		var wantProd, wantTest []string
+		for _, f := range pkg.files {
+			match, err := bctx.MatchFile(casesDir, f.name)
+			if err != nil {
+				match = true
+			}
+			if !match {
+				continue
+			}
+			if f.isTest {
+				wantTest = append(wantTest, f.name)
+			} else {
+				wantProd = append(wantProd, f.name)
+			}
+		}
+		got := ev["cases"]
+		if got.prodSig != strings.Join(wantProd, "\n") || got.testSig != strings.Join(wantTest, "\n") {
+			t.Errorf("env=%v tags=%v:\n got prod=%q test=%q\nwant prod=%q test=%q",
+				combo.env, combo.tags, got.prodSig, got.testSig, strings.Join(wantProd, "\n"), strings.Join(wantTest, "\n"))
+		}
 	}
 }
