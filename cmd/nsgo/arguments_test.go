@@ -231,6 +231,7 @@ func TestHeadlessCLITimeout(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the test command")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"go.mod": "module headlesstimeout\n\ngo 1.26\n",
@@ -280,6 +281,7 @@ func TestDeadline(t *testing.T) {
 		{"forwarded override", "", "5m", []string{"-timeout", "2m", ".", "--", "-timeout=5m"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			args := append([]string{"-test.run=^TestCLIProcess$", "--", "test"}, tc.args...)
 			cmd := exec.CommandContext(t.Context(), exe, append(args, "-count=1")...)
 			cmd.Dir = dir
@@ -381,6 +383,7 @@ func TestHeadlessCLIVerboseOutput(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the test command")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"go.mod": "module verbosefixture\n\ngo 1.26\n",
@@ -441,6 +444,7 @@ func BenchmarkSample(b *testing.B) {
 		{"forwarded -test.v", []string{".", "--", "-test.v", "-count=1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			out := runCLI(t, tc.args...)
 			for _, want := range []string{"✓ TestLogged", "frames=120", "avg=1.25ms", "stdout-metric=7", "✓ TestQuiet", "- TestSkipped", "needs hardware"} {
 				if !strings.Contains(out, want) {

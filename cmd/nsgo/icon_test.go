@@ -379,6 +379,7 @@ func wideIcon(w, h int) image.Image {
 }
 
 func TestTVBrandAssetsWide(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "AppIcon.brandassets")
 	if err := writeTVBrandAssets(dir, wideIcon(1280, 768), true); err != nil {
 		t.Fatal(err)

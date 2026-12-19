@@ -788,6 +788,7 @@ func TestWindowsAutomationCrossBuilds(t *testing.T) {
 	if testing.Short() {
 		t.Skip("cross-builds a Windows automation binary")
 	}
+	t.Parallel()
 	p, err := load(filepath.Join("..", "..", "testdata", "automation"))
 	if err != nil {
 		t.Fatal(err)

@@ -572,6 +572,11 @@ func stage(ctx context.Context, format string, args ...any) {
 	out.draw()
 }
 
+// doneIn is done, said in the step ctx carries.
+func doneIn(ctx context.Context, format string, args ...any) {
+	lineIn(ctx, green("✓")+" "+fmt.Sprintf(format, args...))
+}
+
 // detailIn is detail, said in the step ctx carries.
 func detailIn(ctx context.Context, format string, args ...any) {
 	lineIn(ctx, "  "+dim(fmt.Sprintf(format, args...)))

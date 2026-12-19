@@ -176,6 +176,7 @@ func TestCheckTargetCatchesErrorsInNarrowedTagVariantAndSecondaryFix(t *testing.
 	if testing.Short() {
 		t.Skip("cross-checks real packages")
 	}
+	t.Parallel()
 	p := checkFixture(t)
 	writeFiles(t, p.Dir, map[string]string{
 		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",

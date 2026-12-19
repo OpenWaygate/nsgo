@@ -305,7 +305,7 @@ func requireImports(ctx context.Context, dir, gomod string, missing []string) er
 	for _, r := range after.Require {
 		imported := slices.ContainsFunc(missing, func(p string) bool { return p == r.Path || strings.HasPrefix(p, r.Path+"/") })
 		if imported && !slices.ContainsFunc(before.Require, func(b struct{ Path, Version string }) bool { return b.Path == r.Path }) {
-			done("require %s %s in %s", r.Path, r.Version, rel(gomod))
+			doneIn(ctx, "require %s %s in %s", r.Path, r.Version, rel(gomod))
 		}
 	}
 	// A vendored module builds from vendor/, which must list what go get added.

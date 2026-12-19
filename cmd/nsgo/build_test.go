@@ -404,6 +404,7 @@ func TestGoBuildCommandUsesBuildParallel(t *testing.T) {
 
 // The companion is a console program, which the shell waits for and whose streams and exit code it keeps; the app stays a GUI one.
 func TestBuildWindowsCommand(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := &project{Name: "tool"}
 	if err := buildWindowsCommand(t.Context(), p, dir, "amd64", nil); err != nil {

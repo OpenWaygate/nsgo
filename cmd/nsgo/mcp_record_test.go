@@ -242,6 +242,7 @@ func TestMCPExportRuns(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and runs an exported test")
 	}
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)

@@ -821,6 +821,7 @@ func TestMiniProgramBuildStopsAtAPluginRefusal(t *testing.T) {
 }
 
 func TestMiniProgramBuildTagUnsupportedChecks(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -833,6 +834,7 @@ func TestMiniProgramBuildTagUnsupportedChecks(t *testing.T) {
 		{"chat_effort_nsgo_noshader", []string{"test", "-tags=nsgo_noshader", "-run", "^TestEffort", "./ui/chat"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			cmd := exec.CommandContext(t.Context(), "go", tc.args...)
 			cmd.Dir = repoRoot
 			out, err := cmd.CombinedOutput()

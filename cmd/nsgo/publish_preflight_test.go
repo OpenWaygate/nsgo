@@ -415,6 +415,7 @@ func TestTemplateAppStoreAABPassesPreflight(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds an Android App Bundle with Go")
 	}
+	t.Parallel()
 	appDir := filepath.Join(t.TempDir(), "Hello")
 	if err := initApp(t.Context(), appDir, "Hello", "", "go"); err != nil {
 		t.Fatal(err)

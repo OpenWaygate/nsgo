@@ -64,6 +64,7 @@ func TestCheckTargetGuardsRepositoryWithGoFix(t *testing.T) {
 	if testing.Short() {
 		t.Skip("cross-checks with go fix")
 	}
+	t.Parallel()
 	p := checkFixture(t)
 	writeFiles(t, p.Dir, map[string]string{
 		"go.mod": "module " + nsgoModule + "\n\ngo 1.27\n",
@@ -103,6 +104,7 @@ func TestCheckTargetGuardsRepositorySubdirectoryWithGoFix(t *testing.T) {
 	if testing.Short() {
 		t.Skip("cross-checks with go fix")
 	}
+	t.Parallel()
 	root := checkFixture(t)
 	writeFiles(t, root.Dir, map[string]string{
 		"go.mod":              "module " + nsgoModule + "\n\ngo 1.27\n",

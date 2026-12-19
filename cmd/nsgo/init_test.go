@@ -17,6 +17,7 @@ func TestInitTemplates(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds an app of each template")
 	}
+	t.Parallel()
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +119,7 @@ func TestInitServerTemplateIntoAnEnclosingModule(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds an app of the server template")
 	}
+	t.Parallel()
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -145,10 +147,9 @@ func TestInitServerTemplateIntoAnEnclosingModule(t *testing.T) {
 	}
 	defer src.Close()
 	data := initData{"Todo", "dev.nsgo.todo", "", "todo"}
-	var out string
-	out = captureStderr(t, func() {
-		err = writeTemplate(t.Context(), filepath.Join(parent, "todo"), "server-todolist", src, data, filepath.Join(parent, "go.mod"), "v0.0.0")
-	})
+	step := &Step{hold: true}
+	err = writeTemplate(withStep(t.Context(), step), filepath.Join(parent, "todo"), "server-todolist", src, data, filepath.Join(parent, "go.mod"), "v0.0.0")
+	out := strings.Join(step.held, "\n")
 	if err != nil {
 		t.Fatalf("init: %v\n%s", err, out)
 	}

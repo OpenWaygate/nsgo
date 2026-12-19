@@ -655,6 +655,7 @@ func TestStoreListingsUploadTwoLanguagesEndToEnd(t *testing.T) {
 }
 
 func TestStoreListingsValidationFailsBeforeUpload(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		store   string
@@ -910,6 +911,7 @@ func TestStoreListingsValidationFailsBeforeUpload(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			appDir := writeValidTwoLanguageListings(t, t.TempDir())
 			tc.mutate(t, appDir)
 

@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/cmd/nsgo/authenticode"
@@ -78,9 +79,26 @@ func TestAddCommands(t *testing.T) {
 	p.Commands = []command{
 		{Name: "tool", Package: "./cmd/tool"},
 	}
-	linux := t.TempDir()
-	if err := p.addCommands(t.Context(), "linux_x64", linux); err != nil {
-		t.Fatal(err)
+	linux, windows, mac := t.TempDir(), t.TempDir(), t.TempDir()
+	builds := []struct {
+		target, dir string
+		err         error
+	}{
+		{target: "linux_x64", dir: linux},
+		{target: "windows_x64", dir: windows},
+		{target: "macos_arm64", dir: mac},
+	}
+	var wg sync.WaitGroup
+	for i := range builds {
+		wg.Go(func() {
+			builds[i].err = p.addCommands(t.Context(), builds[i].target, builds[i].dir)
+		})
+	}
+	wg.Wait()
+	for _, b := range builds {
+		if b.err != nil {
+			t.Fatalf("%s: %v", b.target, b.err)
+		}
 	}
 	for _, name := range []string{"tool"} {
 		path := filepath.Join(linux, name)
@@ -104,10 +122,6 @@ func TestAddCommands(t *testing.T) {
 		t.Errorf("commandFiles = %q", got)
 	}
 
-	windows := t.TempDir()
-	if err := p.addCommands(t.Context(), "windows_x64", windows); err != nil {
-		t.Fatal(err)
-	}
 	for _, name := range []string{"tool.exe"} {
 		f, err := pe.Open(filepath.Join(windows, name))
 		if err != nil {
@@ -119,10 +133,6 @@ func TestAddCommands(t *testing.T) {
 		f.Close()
 	}
 
-	mac := t.TempDir()
-	if err := p.addCommands(t.Context(), "macos_arm64", mac); err != nil {
-		t.Fatal(err)
-	}
 	f, err := macho.Open(filepath.Join(mac, "tool"))
 	if err != nil {
 		t.Fatal(err)

@@ -275,6 +275,7 @@ func TestRunTestsFuzzesOnlyNamedPackage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs go test")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	// The named package has a child and is also eligible for the extra dev-client run.
 	writeFiles(t, dir, map[string]string{
@@ -337,6 +338,7 @@ func TestRunTestsIncludesTheDevClient(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the test command")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	for name, content := range map[string]string{
 		"go.mod": "module " + nsgoModule + "\n\ngo 1.26\n",
@@ -419,6 +421,7 @@ func TestFixtureTagged(t *testing.T) {}
 		{"dev client directory failure", "internal/dev", "", "", nil, nil, true, []string{base, devBase, dev}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			p, err := loadForTest(filepath.Join(dir, filepath.FromSlash(c.sub)), nil)
 			if err != nil {
 				t.Fatal(err)
@@ -459,6 +462,7 @@ func TestFixtureTagged(t *testing.T) {}
 
 	// Both runs' coverage reaches the profile -coverprofile names, read against -outputdir as go test reads it.
 	t.Run("coverage", func(t *testing.T) {
+		t.Parallel()
 		p, err := loadForTest(dir, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -774,6 +778,7 @@ func TestRunTestsReportsProcessPanic(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs a test process that panics")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"go.mod": "module example.com/crash\n\ngo 1.26\n",

@@ -81,6 +81,7 @@ func TestWindowsInstallerPlan(t *testing.T) {
 
 // The installer builds with Go alone, including configured icons and quoted names.
 func TestWindowsInstallerBuildsWithoutMakensis(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{"App.exe": "exe", "fonts/a.ttf": "font"})
 	locales := t.TempDir()

@@ -80,6 +80,7 @@ func main() {}
 }
 
 func TestMiniProgramSplitBundleLayoutAndSizes(t *testing.T) {
+	t.Parallel()
 	// Compile a small real Go js/wasm module and split it under a tight budget
 	// to verify multi-subpackage layout, app.json preloadRule, co-located lazy
 	// resource subpackage, and config.js wasmChunks output.
