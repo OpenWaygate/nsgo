@@ -572,7 +572,10 @@ func TestCheckTargetsDedupsGoFixAndCoversHostDev(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want[lastEnvValue(env, "GOOS")+"/"+lastEnvValue(env, "GOARCH")] = 1
+		// An Intel Mac's host compiles the same files as darwin/arm64, which already claimed them.
+		if goos := lastEnvValue(env, "GOOS"); goos != "darwin" {
+			want[goos+"/"+lastEnvValue(env, "GOARCH")] = 1
+		}
 	}
 	for _, jobs := range []int{1, 0} {
 		mu.Lock()
