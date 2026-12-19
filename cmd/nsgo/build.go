@@ -1642,10 +1642,7 @@ func withSmallJSONCache(ctx context.Context) context.Context {
 	return context.WithValue(ctx, smallJSONCacheKey{}, &sync.Map{})
 }
 
-// smallJSONCacheKeys returns the exact cache key for listArgs (ignoring -p,
-// which does not affect dependencies) and, when every pattern in listArgs is
-// relative to dir, the corresponding "./..." key so a negative module-wide scan
-// satisfies subset scans under the same environment and build tags.
+// smallJSONCacheKeys returns the exact cache key for listArgs (ignoring -p, which does not affect dependencies) and, when every pattern in listArgs is relative to dir, the corresponding "./..." key so a negative module-wide scan satisfies subset scans under the same environment and build tags.
 func smallJSONCacheKeys(dir string, env, listArgs []string) (exact, all string) {
 	var flags, patterns []string
 	allRelative := true

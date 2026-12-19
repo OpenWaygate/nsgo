@@ -276,8 +276,7 @@ func fixArgs(jobs int, patterns ...string) []string {
 	return append(args, patterns...)
 }
 
-// vetVariants checks the app as a local build and, if configured, as a release
-// build. A variant with no packages is a skip only when neither has packages.
+// vetVariants checks the app as a local build and, if configured, as a release build. A variant with no packages is a skip only when neither has packages.
 func vetVariants(ctx context.Context, p *project, env, extra []string, jobs int, patterns ...string) error {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
@@ -445,7 +444,7 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		}
 		baseEval := idx.eval(baseEnv, effBaseTags)
 		targetEval := idx.eval(env, effTargetTags)
-		pats, allActive := idx.narrowPatterns(targetEval, []string{"./..."}, idx.affectedSet(idx.pkgs, baseEval, targetEval))
+		pats, allActive := idx.narrowPatterns(targetEval, []string{"./..."}, idx.affectedSet(baseEval, targetEval))
 		if allActive {
 			return []string{"./..."}, true
 		}
@@ -461,16 +460,15 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		if t1Err != nil || t2Err != nil {
 			return scopePatterns, true
 		}
-		candidates := idx.matchingPackages(scopePatterns)
 		baseEval := idx.eval(env, effBaseTags)
 		overlayEval := idx.eval(env, effOverlayTags)
-		sets := []map[string]bool{idx.affectedSet(candidates, baseEval, overlayEval)}
+		sets := []map[string]bool{idx.affectedSet(baseEval, overlayEval)}
 		if baseRunsOverlay {
 			if baseName := vetBaseTarget(name, activeNames); baseName != "" {
 				if baseEnv, bErr := vetEnv(ctx, baseName); bErr == nil && slices.Equal(baseEnv, env) {
 					if baseOverlayTags, btErr := goTags(ctx, p, baseEnv, slices.Concat(targetTags(baseName), extraTags)...); btErr == nil {
 						baseOverlayEval := idx.eval(baseEnv, baseOverlayTags)
-						sets = append(sets, idx.affectedSet(candidates, baseOverlayEval, overlayEval))
+						sets = append(sets, idx.affectedSet(baseOverlayEval, overlayEval))
 					}
 				}
 			}
@@ -494,6 +492,7 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 			return treePatterns, true
 		}
 		ev := idx.eval(env, effTags)
+		keys := idx.fixKeys(ev)
 		candidates := idx.matchingPackages(treePatterns)
 		fixMu.Lock()
 		defer fixMu.Unlock()
@@ -514,8 +513,8 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				seen = map[string]bool{}
 				fixClaimed[pkg.relDir] = seen
 			}
-			if !seen[sig] {
-				seen[sig] = true
+			if key := keys[pkg.relDir]; !seen[key] {
+				seen[key] = true
 				claimed = append(claimed, pkg.pattern)
 			}
 		}
@@ -650,7 +649,7 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 				}
 				fixMu.Unlock()
 				if runFix {
-					// Guard each distinct GOOS, GOARCH, cgo setting and target-tag set with go fix -diff, skipping packages whose exact active Go file set was already checked by another target in this run.
+					// Guard each distinct GOOS, GOARCH, cgo setting and target-tag set with go fix -diff, skipping packages whose active Go files and module-local dependencies' files another target in this run already checked.
 					if pats, run := claimFix(env, targetTags(name), "./..."); run {
 						err = repo.fix(ctx, env, targetTags(name), workerP, pats...)
 					}

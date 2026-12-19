@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"go/build"
 	"go/build/constraint"
@@ -19,10 +21,7 @@ import (
 	"sync"
 )
 
-// checkIndex caches a module's Go package headers and module-local import graph
-// so checkTargets can narrow redundant cross-target vet and go fix passes to
-// packages whose active Go files or transitive module dependencies actually
-// change for a target or tag overlay.
+// checkIndex caches a module's Go package headers and module-local import graph so checkTargets can narrow redundant cross-target vet and go fix passes to packages whose active Go files or transitive module dependencies actually change for a target or tag overlay.
 type checkIndex struct {
 	root     string
 	modPath  string
@@ -59,9 +58,7 @@ type pkgActive struct {
 	testImports []string
 }
 
-// loadCheckIndex scans root's Go module packages once. It returns nil if root
-// has no go.mod or cannot be walked, in which case callers fall back to full
-// patterns.
+// loadCheckIndex scans root's Go module packages once. It returns nil if root has no go.mod or cannot be walked, in which case callers fall back to full patterns.
 func loadCheckIndex(root string) *checkIndex {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
@@ -201,9 +198,7 @@ func parseCheckFile(fset *token.FileSet, fullPath, name string, src []byte, modP
 	return cf, false
 }
 
-// parseBuildConstraint parses the leading //go:build line, or the AND of
-// leading // +build lines before the last blank line in header, matching
-// go/build's parseFileHeader and shouldBuild rules.
+// parseBuildConstraint parses the leading //go:build line, or the AND of leading // +build lines before the last blank line in header, matching go/build's parseFileHeader and shouldBuild rules.
 func parseBuildConstraint(header []byte) (constraint.Expr, error) {
 	// go/build's import reader strips a leading UTF-8 BOM before parseFileHeader.
 	header = bytes.TrimPrefix(header, []byte{0xef, 0xbb, 0xbf})
@@ -299,8 +294,7 @@ func isGoBuildLine(line []byte) bool {
 	return len(rest) == 0 || len(bytes.TrimSpace(rest)) < len(rest)
 }
 
-// filenameBuildTags extracts the GOOS and/or GOARCH tags implied by Go's
-// filename suffix rules (matching go/build.Context.goodOSArchFile).
+// filenameBuildTags extracts the GOOS and/or GOARCH tags implied by Go's filename suffix rules (matching go/build.Context.goodOSArchFile).
 func filenameBuildTags(name string) []string {
 	name, _, _ = strings.Cut(name, ".")
 	i := strings.IndexByte(name, '_')
@@ -321,8 +315,7 @@ func filenameBuildTags(name string) []string {
 	return nil
 }
 
-// knownOS, unixOS and knownArch mirror Go's internal/syslist tables used by
-// go/build for filename matching and the "unix" build tag.
+// knownOS, unixOS and knownArch mirror Go's internal/syslist tables used by go/build for filename matching and the "unix" build tag.
 var knownOS = map[string]bool{
 	"aix":       true,
 	"android":   true,
@@ -386,8 +379,7 @@ var knownArch = map[string]bool{
 	"wasm":        true,
 }
 
-// fallbackGoHeader retains the leading bytes of a file that failed to parse so
-// go/build.Context.MatchFile can still evaluate its build constraints.
+// fallbackGoHeader retains the leading bytes of a file that failed to parse so go/build.Context.MatchFile can still evaluate its build constraints.
 func fallbackGoHeader(src []byte) []byte {
 	const maxHeader = 8192
 	if len(src) > maxHeader {
@@ -462,8 +454,7 @@ func checkBuildContext(env, tags []string) (build.Context, map[string]bool, stri
 	return bctx, tagSet, key
 }
 
-// eval computes and memoizes every package's active files and module-local
-// imports under env and effective build tags.
+// eval computes and memoizes every package's active files and module-local imports under env and effective build tags.
 func (idx *checkIndex) eval(env, tags []string) map[string]pkgActive {
 	bctx, tagSet, key := checkBuildContext(env, tags)
 	idx.mu.Lock()
@@ -553,8 +544,7 @@ func (idx *checkIndex) eval(env, tags []string) map[string]pkgActive {
 	return res
 }
 
-// hasActivePackages reports whether at least one package in the module has
-// active Go files under env and tags.
+// hasActivePackages reports whether at least one package in the module has active Go files under env and tags.
 func (idx *checkIndex) hasActivePackages(env, tags []string) bool {
 	ev := idx.eval(env, tags)
 	for _, pkg := range idx.pkgs {
@@ -565,8 +555,7 @@ func (idx *checkIndex) hasActivePackages(env, tags []string) bool {
 	return false
 }
 
-// matchingPackages returns the packages in idx that match any of patterns
-// (written relative to the module root, e.g. ".", "./internal/dev", "./...").
+// matchingPackages returns the packages in idx that match any of patterns (written relative to the module root, e.g. ".", "./internal/dev", "./...").
 func (idx *checkIndex) matchingPackages(patterns []string) []*checkPkg {
 	seen := make(map[string]bool, len(idx.pkgs))
 	var out []*checkPkg
@@ -593,18 +582,14 @@ func (idx *checkIndex) matchingPackages(patterns []string) []*checkPkg {
 	return out
 }
 
-// affectedSet returns the import paths of packages in candidates whose active
-// Go files or transitive module-local dependencies within candidates differ
-// between baseEval and targetEval. Non-test changes propagate transitively
-// through non-test imports and one hop into test imports; test-only changes
-// affect only that package itself.
-func (idx *checkIndex) affectedSet(candidates []*checkPkg, baseEval, targetEval map[string]pkgActive) map[string]bool {
+// affectedSet returns the import paths of the module's packages whose active Go files or transitive module-local dependencies differ between baseEval and targetEval. It always walks the whole module, never only a pass's scope, so a change in a package outside the scope, such as core under nsgotest, reaches the scoped packages that import it. Non-test changes propagate transitively through non-test imports and one hop into test imports; test-only changes affect only that package itself.
+func (idx *checkIndex) affectedSet(baseEval, targetEval map[string]pkgActive) map[string]bool {
 	prodChanged := map[string]bool{}
 	anyChanged := map[string]bool{}
 	revProd := map[string][]string{}
 	revTest := map[string][]string{}
 
-	for _, pkg := range candidates {
+	for _, pkg := range idx.pkgs {
 		b := baseEval[pkg.relDir]
 		t := targetEval[pkg.relDir]
 		if pkg.uncertain || b.prodSig != t.prodSig {
@@ -651,10 +636,49 @@ func (idx *checkIndex) affectedSet(candidates []*checkPkg, baseEval, targetEval 
 	return affected
 }
 
-// narrowPatterns returns the active package patterns within scopePatterns that
-// belong to affected (or all of everySet when multiple affected sets are
-// intersected). When every active package in scopePatterns is selected,
-// allActive is true so callers can keep compact wildcard patterns like "./...".
+// fixKeys returns, for each package active under ev, a key that changes whenever the package's own active Go files or the active non-test files of any module-local package it transitively imports change, as go fix's analyzers read the dependencies' types and facts, such as their //go:fix inline directives.
+func (idx *checkIndex) fixKeys(ev map[string]pkgActive) map[string]string {
+	depSigs := make(map[string]string, len(idx.pkgs))
+	var depSig func(importPath string) string
+	depSig = func(importPath string) string {
+		if sig, ok := depSigs[importPath]; ok {
+			return sig
+		}
+		pkg := idx.byImport[importPath]
+		if pkg == nil {
+			depSigs[importPath] = ""
+			return ""
+		}
+		a := ev[pkg.relDir]
+		h := sha256.New()
+		io.WriteString(h, a.prodSig)
+		for _, imp := range a.prodImports {
+			io.WriteString(h, "\x00"+imp+"\x00"+depSig(imp))
+		}
+		sig := hex.EncodeToString(h.Sum(nil))
+		depSigs[importPath] = sig
+		return sig
+	}
+	keys := make(map[string]string, len(idx.pkgs))
+	for _, pkg := range idx.pkgs {
+		a := ev[pkg.relDir]
+		if a.allSig == "" {
+			continue
+		}
+		h := sha256.New()
+		io.WriteString(h, a.allSig)
+		for _, imp := range slices.Concat(a.prodImports, a.testImports) {
+			if imp == pkg.importPath {
+				continue
+			}
+			io.WriteString(h, "\x00"+imp+"\x00"+depSig(imp))
+		}
+		keys[pkg.relDir] = hex.EncodeToString(h.Sum(nil))
+	}
+	return keys
+}
+
+// narrowPatterns returns the active package patterns within scopePatterns that belong to affected (or all of everySet when multiple affected sets are intersected). When every active package in scopePatterns is selected, allActive is true so callers can keep compact wildcard patterns like "./...".
 func (idx *checkIndex) narrowPatterns(targetEval map[string]pkgActive, scopePatterns []string, affectedSets ...map[string]bool) (patterns []string, allActive bool) {
 	candidates := idx.matchingPackages(scopePatterns)
 	activeCount := 0
@@ -680,9 +704,7 @@ func (idx *checkIndex) narrowPatterns(targetEval map[string]pkgActive, scopePatt
 	return patterns, activeCount > 0 && len(patterns) == activeCount
 }
 
-// vetBaseTarget returns an active sibling target in active that shares target's
-// exact build environment (GOOS, GOARCH, CGO_ENABLED, SDK and JSON overlay) so
-// target only needs to vet packages affected by its extra build tags.
+// vetBaseTarget returns an active sibling target in active that shares target's exact build environment (GOOS, GOARCH, CGO_ENABLED, SDK and JSON overlay) so target only needs to vet packages affected by its extra build tags.
 func vetBaseTarget(name string, active []string) string {
 	has := func(candidate string) bool {
 		return candidate != name && slices.Contains(active, candidate)

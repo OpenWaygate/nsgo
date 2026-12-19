@@ -85,7 +85,7 @@ func TestPortable(t *testing.T) {}
 	// Tag-variant target (tui_macos_arm64 vs macos_arm64): only internal/backend, its prod importer caller, and 1-hop test importer caller_testpkg are affected; portable, indirect_after_test, and internal/platform/* are excluded.
 	baseEval := idx.eval(darwinEnv, nil)
 	tuiEval := idx.eval(darwinEnv, []string{"nsgotui"})
-	pats, allActive := idx.narrowPatterns(tuiEval, []string{"./..."}, idx.affectedSet(idx.pkgs, baseEval, tuiEval))
+	pats, allActive := idx.narrowPatterns(tuiEval, []string{"./..."}, idx.affectedSet(baseEval, tuiEval))
 	if allActive {
 		t.Fatalf("expected narrowed patterns for nsgotui, got allActive=true (%v)", pats)
 	}
@@ -95,9 +95,8 @@ func TestPortable(t *testing.T) {}
 	}
 
 	// Overlay pass (nsgotest on ./internal/platform/...): only ./internal/platform/macos changes; shared and windows portable tests are skipped.
-	platCandidates := idx.matchingPackages([]string{"./internal/platform/..."})
 	testEval := idx.eval(darwinEnv, []string{"nsgotest"})
-	platPats, platAll := idx.narrowPatterns(testEval, []string{"./internal/platform/..."}, idx.affectedSet(platCandidates, baseEval, testEval))
+	platPats, platAll := idx.narrowPatterns(testEval, []string{"./internal/platform/..."}, idx.affectedSet(baseEval, testEval))
 	if platAll {
 		t.Fatalf("expected narrowed nsgotest platform patterns, got allActive=true (%v)", platPats)
 	}
@@ -111,11 +110,65 @@ func TestPortable(t *testing.T) {}
 	tuiPlatPats, _ := idx.narrowPatterns(
 		tuiTestEval,
 		[]string{"./internal/platform/..."},
-		idx.affectedSet(platCandidates, tuiEval, tuiTestEval),
-		idx.affectedSet(platCandidates, testEval, tuiTestEval),
+		idx.affectedSet(tuiEval, tuiTestEval),
+		idx.affectedSet(testEval, tuiTestEval),
 	)
 	if len(tuiPlatPats) != 0 {
 		t.Errorf("tui_macos_arm64 nsgotest patterns alongside macos_arm64 = %v, want empty", tuiPlatPats)
+	}
+}
+
+// An overlay pass's scope, such as ./internal/platform/..., must still vet a scoped package whose own files are unchanged when a package outside the scope that it imports, such as core, changes under the overlay's tags.
+func TestCheckIndexOverlayFollowsChangesOutsideItsScope(t *testing.T) {
+	p := checkFixture(t)
+	writeFiles(t, p.Dir, map[string]string{
+		"go.mod":                             "module " + nsgoModule + "\n\ngo 1.27\n",
+		"core/core.go":                       "package core\n",
+		"core/tool_on.go":                    "//go:build nsgotest\n\npackage core\n\nfunc Register(name string) {}\n",
+		"core/tool_off.go":                   "//go:build !nsgotest\n\npackage core\n\nfunc Register() {}\n",
+		"internal/platform/menutext/menu.go": "package menutext\n\nimport \"" + nsgoModule + "/core\"\n\nfunc Init() { core.Register() }\n",
+		"internal/platform/shared/shared.go": "package shared\n",
+		"internal/platform/macos/macos.go":   "//go:build darwin\n\npackage macos\n",
+	})
+	idx := loadCheckIndex(p.Dir)
+	if idx == nil {
+		t.Fatal("loadCheckIndex returned nil")
+	}
+	env := []string{"GOOS=darwin", "GOARCH=arm64", "CGO_ENABLED=0"}
+	baseEval := idx.eval(env, nil)
+	testEval := idx.eval(env, []string{"nsgotest"})
+	pats, _ := idx.narrowPatterns(testEval, []string{"./internal/platform/..."}, idx.affectedSet(baseEval, testEval))
+	if want := []string{"./internal/platform/menutext"}; !slices.Equal(pats, want) {
+		t.Errorf("nsgotest platform patterns = %v, want %v", pats, want)
+	}
+}
+
+// go fix reads a package's dependencies, so a package whose own files match another target's must still be fixed again when a module-local package it imports compiles different files.
+func TestCheckIndexFixKeysFollowDependencies(t *testing.T) {
+	p := checkFixture(t)
+	writeFiles(t, p.Dir, map[string]string{
+		"go.mod":                "module " + nsgoModule + "\n\ngo 1.27\n",
+		"dep/dep_darwin.go":     "package dep\n",
+		"dep/dep_windows.go":    "package dep\n",
+		"user/user.go":          "package user\n\nimport _ \"" + nsgoModule + "/dep\"\n",
+		"user/user_test.go":     "package user\n",
+		"portable/portable.go":  "package portable\n",
+		"tested/tested.go":      "package tested\n",
+		"tested/tested_test.go": "package tested_test\n\nimport _ \"" + nsgoModule + "/user\"\n",
+	})
+	idx := loadCheckIndex(p.Dir)
+	if idx == nil {
+		t.Fatal("loadCheckIndex returned nil")
+	}
+	darwin := idx.fixKeys(idx.eval([]string{"GOOS=darwin", "GOARCH=arm64", "CGO_ENABLED=0"}, nil))
+	windows := idx.fixKeys(idx.eval([]string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, nil))
+	for _, rel := range []string{"user", "tested", "dep"} {
+		if darwin[rel] == windows[rel] {
+			t.Errorf("fix key of %s matches across darwin and windows though its dependencies differ", rel)
+		}
+	}
+	if darwin["portable"] == "" || darwin["portable"] != windows["portable"] {
+		t.Errorf("fix key of portable = %q and %q, want one shared key", darwin["portable"], windows["portable"])
 	}
 }
 
