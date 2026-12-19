@@ -296,6 +296,13 @@ package cases
 
 var ReleaseTag = 1
 `,
+		"cases/bom_windows.go": "\xef\xbb\xbf//go:build windows\n\npackage cases\n\nvar BOMWindows = 1\n",
+		"cases/boring.go": `//go:build boringcrypto
+
+package cases
+
+var Boring = 1
+`,
 		"cases/malformed.go": `//go:build (unclosed
 
 package cases
@@ -340,6 +347,8 @@ var Malformed = 1
 		{[]string{"GOOS=ios", "GOARCH=arm64", "CGO_ENABLED=1"}, nil},
 		{[]string{"GOOS=android", "GOARCH=arm64", "CGO_ENABLED=0"}, nil},
 		{[]string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, nil},
+		{[]string{"GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0"}, []string{"boringcrypto"}},
+		{[]string{"GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0"}, []string{"goexperiment.boringcrypto"}},
 		{[]string{"GOOS=js", "GOARCH=wasm"}, []string{"nsgoharmony"}},
 	}
 	casesDir := filepath.Join(p.Dir, "cases")

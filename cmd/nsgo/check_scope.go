@@ -205,6 +205,8 @@ func parseCheckFile(fset *token.FileSet, fullPath, name string, src []byte, modP
 // leading // +build lines before the last blank line in header, matching
 // go/build's parseFileHeader and shouldBuild rules.
 func parseBuildConstraint(header []byte) (constraint.Expr, error) {
+	// go/build's import reader strips a leading UTF-8 BOM before parseFileHeader.
+	header = bytes.TrimPrefix(header, []byte{0xef, 0xbb, 0xbf})
 	var (
 		end         int
 		ended       bool
@@ -457,9 +459,6 @@ func checkBuildContext(env, tags []string) (build.Context, map[string]bool, stri
 	for _, t := range bctx.ReleaseTags {
 		tagSet[t] = true
 	}
-	if tagSet["goexperiment.boringcrypto"] {
-		tagSet["boringcrypto"] = true
-	}
 	return bctx, tagSet, key
 }
 
@@ -474,7 +473,12 @@ func (idx *checkIndex) eval(env, tags []string) map[string]pkgActive {
 	}
 	idx.mu.Unlock()
 
-	matchTag := func(tag string) bool { return tagSet[tag] }
+	matchTag := func(tag string) bool {
+		if tag == "boringcrypto" {
+			tag = "goexperiment.boringcrypto"
+		}
+		return tagSet[tag]
+	}
 	var curHeader []byte
 	bctx.OpenFile = func(string) (io.ReadCloser, error) {
 		return io.NopCloser(bytes.NewReader(curHeader)), nil
