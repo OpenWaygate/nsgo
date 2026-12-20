@@ -22,68 +22,71 @@ func TestWorkflowRunPatternsMatchTestsTheyBuild(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lists packages for each runner")
 	}
-	data, err := os.ReadFile("../../.github/workflows/test.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var workflow struct {
-		Jobs map[string]struct {
-			RunsOn string `yaml:"runs-on"`
-			Steps  []struct {
-				Name string
-				Run  string
-			}
-		}
-	}
-	if err := yaml.Unmarshal(data, &workflow); err != nil {
-		t.Fatal(err)
-	}
+	t.Parallel()
 	tests := map[string][]string{}
 	checked := 0
-	for jobName, job := range workflow.Jobs {
-		goos := "linux"
-		switch {
-		case strings.Contains(job.RunsOn, "windows"):
-			goos = "windows"
-		case strings.Contains(job.RunsOn, "macos"):
-			goos = "darwin"
+	for _, workflowFile := range []string{"test.yml", "cache.yml"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", workflowFile))
+		if err != nil {
+			t.Fatal(err)
 		}
-		for _, step := range job.Steps {
-			for line := range strings.SplitSeq(strings.ReplaceAll(step.Run, "\\\n", " "), "\n") {
-				run, ok := parseWorkflowNsgoTest(line, goos)
-				if !ok {
-					continue
+		var workflow struct {
+			Jobs map[string]struct {
+				RunsOn string `yaml:"runs-on"`
+				Steps  []struct {
+					Name string
+					Run  string
 				}
-				where := jobName + ": " + step.Name
-				top, _ := splitTestRun(run.run)
-				re, err := regexp.Compile(top)
-				if err != nil {
-					t.Errorf("%s: -run %q: %v", where, run.run, err)
-					continue
-				}
-				key := strings.Join([]string{run.goos, run.goarch, strings.Join(run.tags, ","), strings.Join(run.packages, " ")}, "|")
-				names, seen := tests[key]
-				if !seen {
-					names = workflowPackageTests(t, run)
-					tests[key] = names
-				}
-				checked++
-				matched := slices.ContainsFunc(names, re.MatchString)
-				if !matched {
-					t.Errorf("%s: -run %q matches no test that %s/%s builds with tags %v in %v, so the step tests nothing", where, run.run, run.goos, run.goarch, run.tags, run.packages)
-					continue
-				}
-				// A pattern that names its tests, such as ^(TestA|TestB)$, must name each of them: one renamed or left out otherwise goes unnoticed beside the others.
-				for _, name := range literalTestNames(top) {
-					if !slices.Contains(names, name) {
-						t.Errorf("%s: -run %q names %s, which %s/%s does not build with tags %v in %v", where, run.run, name, run.goos, run.goarch, run.tags, run.packages)
+			}
+		}
+		if err := yaml.Unmarshal(data, &workflow); err != nil {
+			t.Fatal(err)
+		}
+		for jobName, job := range workflow.Jobs {
+			goos := "linux"
+			switch {
+			case strings.Contains(job.RunsOn, "windows"):
+				goos = "windows"
+			case strings.Contains(job.RunsOn, "macos"):
+				goos = "darwin"
+			}
+			for _, step := range job.Steps {
+				for line := range strings.SplitSeq(strings.ReplaceAll(step.Run, "\\\n", " "), "\n") {
+					run, ok := parseWorkflowNsgoTest(line, goos)
+					if !ok || run.run == "^$" {
+						continue
+					}
+					where := workflowFile + ": " + jobName + ": " + step.Name
+					top, _ := splitTestRun(run.run)
+					re, err := regexp.Compile(top)
+					if err != nil {
+						t.Errorf("%s: -run %q: %v", where, run.run, err)
+						continue
+					}
+					key := strings.Join([]string{run.goos, run.goarch, strings.Join(run.tags, ","), strings.Join(run.packages, " ")}, "|")
+					names, seen := tests[key]
+					if !seen {
+						names = workflowPackageTests(t, run)
+						tests[key] = names
+					}
+					checked++
+					matched := slices.ContainsFunc(names, re.MatchString)
+					if !matched {
+						t.Errorf("%s: -run %q matches no test that %s/%s builds with tags %v in %v, so the step tests nothing", where, run.run, run.goos, run.goarch, run.tags, run.packages)
+						continue
+					}
+					// A pattern that names its tests, such as ^(TestA|TestB)$, must name each of them: one renamed or left out otherwise goes unnoticed beside the others.
+					for _, name := range literalTestNames(top) {
+						if !slices.Contains(names, name) {
+							t.Errorf("%s: -run %q names %s, which %s/%s does not build with tags %v in %v", where, run.run, name, run.goos, run.goarch, run.tags, run.packages)
+						}
 					}
 				}
 			}
 		}
 	}
 	if checked == 0 {
-		t.Fatal("found no host nsgo test -run step in test.yml")
+		t.Fatal("found no host nsgo test -run step in test.yml or cache.yml")
 	}
 }
 

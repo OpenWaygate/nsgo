@@ -193,6 +193,10 @@ jobs:
       - name: Build the test binaries
         if: steps.check-cache.outputs.hit != 'true'
         run: go tool nsgo test -run '^$' ./... -- -exec true
+      # Warm the extra build-tag, cross-target and server-template caches that cmd/nsgo's tail tests compile in test.yml's Test every package.
+      - name: Warm cmd/nsgo integration test caches
+        if: steps.check-cache.outputs.hit != 'true'
+        run: go tool nsgo test -run '^(TestInitServerTemplateIntoAnEnclosingModule|TestWindowsAutomationCrossBuilds|TestMiniProgramBuildTagUnsupportedChecks|TestTemplateAppStoreAABPassesPreflight)$' ./cmd/nsgo
       - name: Save the Go caches
         if: steps.check-cache.outputs.hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

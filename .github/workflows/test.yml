@@ -312,7 +312,7 @@ jobs:
           NSGO_GTK_GDB: '1'
         # cmd/nsgo (which compiles scratch modules) and examples/gallery run beside the other packages and exceed 20 minutes on 4-vCPU GitHub-hosted runners (which external fork PRs use), so give each package a 35-minute limit within the job's 90-minute ceiling.
         # -failfast ends the tests still running once one fails, so a red run reports the failure instead of the end of the suite.
-        run: xvfb-run -a go tool nsgo test -failfast ./... -- -timeout=35m
+        run: xvfb-run -a "$NSGO" test -failfast ./... -- -timeout=35m
 
   # The required check Gallery (web): the gallery and the browser backend in headless Chromium, which need Go alone.
   gallery-web:

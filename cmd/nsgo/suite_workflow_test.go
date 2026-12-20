@@ -15,6 +15,7 @@ import (
 // variant runs only when they list its package. So this checks the patterns
 // against the module's own packages, expanding them as nsgo test does.
 func TestSuiteStepTestsEveryPackage(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("../../.github/workflows/test.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -36,9 +37,9 @@ func TestSuiteStepTestsEveryPackage(t *testing.T) {
 			run = step.Run
 		}
 	}
-	_, args, ok := strings.Cut(run, "go tool nsgo test ")
+	args, ok := cutWorkflowNsgoTest(run)
 	if !ok {
-		t.Fatalf("the test job has no step Test every package that runs go tool nsgo test: %q", run)
+		t.Fatalf("the test job has no step Test every package that runs nsgo test: %q", run)
 	}
 	// The patterns are the arguments that are not flags, before -- hands the rest to go test.
 	args, _, _ = strings.Cut(args, " -- ")

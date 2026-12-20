@@ -131,6 +131,7 @@ func TestTargetTestProcessIsolation(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and runs a target executable")
 	}
+	t.Parallel()
 	target := map[string]string{"darwin": "macos", "linux": "linux", "windows": "windows"}[runtime.GOOS]
 	if target == "" {
 		t.Skip("needs a desktop target runner")

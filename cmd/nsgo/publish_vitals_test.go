@@ -737,6 +737,7 @@ func TestReleaseAndroidBundleWritesMatchingNativeSymbols(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skips real Go Android cross-compilation in -short mode")
 	}
+	t.Parallel()
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"go.mod":    "module example.com/symtest\n\ngo 1.27.5\n",
