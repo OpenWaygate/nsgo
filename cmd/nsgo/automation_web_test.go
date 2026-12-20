@@ -439,6 +439,7 @@ func TestWebAutomationEndToEnd(t *testing.T) {
 	if _, err := findBrowser(); err != nil {
 		t.Skip(err)
 	}
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
 
@@ -469,8 +470,9 @@ func TestWebAutomationEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer h.removeSession()
-	appConsole.teeTo(h.log)
-	defer appConsole.teeTo(nil)
+	var appOut console
+	appOut.teeTo(h.log)
+	defer appOut.teeTo(nil)
 
 	b, err := startBrowser(ctx)
 	if err != nil {
@@ -479,7 +481,7 @@ func TestWebAutomationEndToEnd(t *testing.T) {
 	defer b.close()
 
 	pageURL := srv.pageURL(srv.urlAt("localhost"), "/")
-	pg, cleanupPage, err := openWebAutomation(b, pageURL, &appConsole)
+	pg, cleanupPage, err := openWebAutomation(b, pageURL, &appOut)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -652,6 +654,7 @@ func TestWebMCPEndToEnd(t *testing.T) {
 	if _, err := findBrowser(); err != nil {
 		t.Skip(err)
 	}
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)

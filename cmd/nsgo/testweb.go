@@ -22,9 +22,40 @@ import (
 	"github.com/nsgo-dev/nsgo/internal/keystroke"
 )
 
+// webTestCachePage compiles app.wasm once per pooled BrowserContext and hands
+// the compiled WebAssembly.Module over postMessage to each test tab it opens
+// in the same agent cluster.
+const webTestCachePage = `<!doctype html>
+<html>
+<head><meta charset="utf-8"></head>
+<body>
+<script type="module">
+const compiled = WebAssembly.compileStreaming(fetch("app.wasm"));
+globalThis.__nsgoOpenTest = () => window.open("about:blank", "_blank") !== null;
+addEventListener("message", async (e) => {
+  if (e.origin !== location.origin || e.data !== "nsgo-wasm-module" || !e.source) {
+    return;
+  }
+  try {
+    const module = await compiled;
+    e.source.postMessage({ type: "nsgo-wasm-module", module }, location.origin);
+  } catch (err) {
+    e.source.postMessage({ type: "nsgo-wasm-error", error: String(err) }, location.origin);
+  }
+});
+compiled
+  .then(() => nsgoWasmCache("ok"))
+  .catch((err) => nsgoWasmCache("err:" + String(err)));
+</script>
+</body>
+</html>
+`
+
 // webTestPage runs the test binary in the page: its arguments and
 // environment come in the query, its exit goes to the tool through the
-// nsgoTest binding.
+// nsgoTest binding. When opened by webTestCachePage, it instantiates the
+// precompiled WebAssembly.Module from its opener before clearing window.opener,
+// falling back to fetching and compiling app.wasm directly.
 const webTestPage = `<!doctype html>
 <html>
 <head>
@@ -48,7 +79,37 @@ const mark = (name) => {
   return entry && typeof entry.startTime === "number" ? entry.startTime : performance.now();
 };
 const timings = { fetchStart: mark("nsgo:wasm-fetch-start"), responseEnd: 0, compileEnd: 0, mainStart: 0 };
-fetch("app.wasm")
+const loadCachedModule = () => {
+  const opener = window.opener;
+  if (!opener) {
+    return null;
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      removeEventListener("message", onMessage);
+      reject(new Error("cached wasm module timed out"));
+    }, 5000);
+    const onMessage = (e) => {
+      if (e.origin !== location.origin || !e.data) {
+        return;
+      }
+      if (e.data.type === "nsgo-wasm-module") {
+        clearTimeout(timer);
+        removeEventListener("message", onMessage);
+        resolve(e.data.module);
+      } else if (e.data.type === "nsgo-wasm-error") {
+        clearTimeout(timer);
+        removeEventListener("message", onMessage);
+        reject(new Error(e.data.error));
+      }
+    };
+    addEventListener("message", onMessage);
+    opener.postMessage("nsgo-wasm-module", location.origin);
+  }).finally(() => {
+    window.opener = null;
+  });
+};
+const fetchAndInstantiate = () => fetch("app.wasm")
   .then((response) => {
     const body = response.body.pipeThrough(new TransformStream({
       flush() { timings.responseEnd = mark("nsgo:wasm-response-end"); },
@@ -56,7 +117,15 @@ fetch("app.wasm")
     return WebAssembly.instantiateStreaming(
       new Response(body, { headers: { "Content-Type": "application/wasm" } }), go.importObject,
     );
-  })
+  });
+const cached = loadCachedModule();
+const instantiated = cached
+  ? cached.then((module) => {
+      timings.responseEnd = mark("nsgo:wasm-response-end");
+      return WebAssembly.instantiate(module, go.importObject).then((instance) => ({ module, instance }));
+    }).catch(() => fetchAndInstantiate())
+  : fetchAndInstantiate();
+instantiated
   .then((r) => {
     if (!timings.responseEnd) timings.responseEnd = mark("nsgo:wasm-response-end");
     timings.compileEnd = mark("nsgo:wasm-compile-end");
@@ -83,9 +152,14 @@ func webTestWorkers() int {
 }
 
 // webTestRunner serves the test build on this machine and runs each test
-// in a page of a headless browser, in a browser context of its own.
+// in its own page inside a pooled per-worker BrowserContext that keeps one
+// compiled WebAssembly.Module alive and clears origin storage and permissions
+// between tests.
 func webTestRunner(ctx context.Context, p *project, dir string) (targetRunner, error) {
 	if err := buildWeb(ctx, p, dir, true); err != nil {
+		return targetRunner{}, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "wasm-cache.html"), []byte(webTestCachePage), 0o644); err != nil {
 		return targetRunner{}, err
 	}
 	if err := os.WriteFile(filepath.Join(dir, "test.html"), []byte(webTestPage), 0o644); err != nil {
@@ -102,17 +176,283 @@ func webTestRunner(ctx context.Context, p *project, dir string) (targetRunner, e
 		srv.Close()
 		return targetRunner{}, err
 	}
-	base := fmt.Sprintf("http://%s/test.html", ln.Addr())
+	origin := fmt.Sprintf("http://%s", ln.Addr())
+	base := origin + "/test.html"
+	pool := newWebTestPool(browser, origin, origin+"/wasm-cache.html")
 	return targetRunner{
 		run: func(ctx context.Context, args, env []string, out io.Writer) (int, error) {
-			return runWebTest(ctx, browser, base, args, env, out)
+			return runWebTest(ctx, browser, pool, base, args, env, out)
 		},
 		close: func() {
+			pool.close()
 			browser.close()
 			srv.Close()
 		},
 		parallel: webTestWorkers(),
 	}, nil
+}
+
+// webTestPool keeps one BrowserContext per concurrent worker so app.wasm is
+// compiled once per worker instead of once per test, while each test still
+// gets a fresh tab and clean origin storage, cookies and permissions.
+type webTestPool struct {
+	b        *cdp
+	origin   string
+	cacheURL string
+
+	mu     sync.Mutex
+	closed bool
+	idle   []*webTestSlot
+}
+
+type webTestSlot struct {
+	b             *cdp
+	origin        string
+	contextID     string
+	cacheTargetID string
+	cacheSession  string
+}
+
+func newWebTestPool(b *cdp, origin, cacheURL string) *webTestPool {
+	return &webTestPool{b: b, origin: origin, cacheURL: cacheURL}
+}
+
+func (p *webTestPool) acquire(ctx context.Context) (*webTestSlot, error) {
+	p.mu.Lock()
+	if n := len(p.idle); n > 0 {
+		slot := p.idle[n-1]
+		p.idle = p.idle[:n-1]
+		p.mu.Unlock()
+		return slot, nil
+	}
+	closed := p.closed
+	p.mu.Unlock()
+	if closed {
+		return nil, fmt.Errorf("web test pool closed")
+	}
+	return newWebTestSlot(ctx, p.b, p.origin, p.cacheURL)
+}
+
+func (p *webTestPool) release(slot *webTestSlot, healthy bool) {
+	if slot == nil {
+		return
+	}
+	if !healthy || slot.reset() != nil {
+		slot.dispose()
+		return
+	}
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		slot.dispose()
+		return
+	}
+	p.idle = append(p.idle, slot)
+	p.mu.Unlock()
+}
+
+func (p *webTestPool) close() {
+	p.mu.Lock()
+	p.closed = true
+	idle := p.idle
+	p.idle = nil
+	p.mu.Unlock()
+	for _, slot := range idle {
+		slot.dispose()
+	}
+}
+
+func newWebTestSlot(ctx context.Context, b *cdp, origin, cacheURL string) (*webTestSlot, error) {
+	raw, err := b.call("", "Target.createBrowserContext", map[string]any{"disposeOnDetach": true})
+	if err != nil {
+		return nil, err
+	}
+	var bctx struct{ BrowserContextID string }
+	if err := json.Unmarshal(raw, &bctx); err != nil {
+		return nil, err
+	}
+	slot := &webTestSlot{b: b, origin: origin, contextID: bctx.BrowserContextID}
+	raw, err = b.call("", "Target.createTarget", map[string]any{"url": "about:blank", "browserContextId": slot.contextID})
+	if err != nil {
+		slot.dispose()
+		return nil, err
+	}
+	var target struct{ TargetID string }
+	if err := json.Unmarshal(raw, &target); err != nil {
+		slot.dispose()
+		return nil, err
+	}
+	slot.cacheTargetID = target.TargetID
+	raw, err = b.call("", "Target.attachToTarget", map[string]any{"targetId": slot.cacheTargetID, "flatten": true})
+	if err != nil {
+		slot.dispose()
+		return nil, err
+	}
+	var attached struct{ SessionID string }
+	if err := json.Unmarshal(raw, &attached); err != nil {
+		slot.dispose()
+		return nil, err
+	}
+	slot.cacheSession = attached.SessionID
+
+	ready := make(chan string, 1)
+	b.onSession(slot.cacheSession, func(m cdpMessage) {
+		if m.Method != "Runtime.bindingCalled" {
+			return
+		}
+		var ev struct{ Name, Payload string }
+		if json.Unmarshal(m.Params, &ev) != nil || ev.Name != "nsgoWasmCache" {
+			return
+		}
+		select {
+		case ready <- ev.Payload:
+		default:
+		}
+	})
+	defer b.offSession(slot.cacheSession)
+
+	for _, call := range []struct {
+		method string
+		params any
+	}{
+		{"Runtime.enable", nil},
+		{"Runtime.addBinding", map[string]any{"name": "nsgoWasmCache"}},
+		{"Page.navigate", map[string]any{"url": cacheURL}},
+	} {
+		if _, err := b.call(slot.cacheSession, call.method, call.params); err != nil {
+			slot.dispose()
+			return nil, err
+		}
+	}
+	select {
+	case msg := <-ready:
+		if msg != "ok" {
+			slot.dispose()
+			return nil, fmt.Errorf("compiling cached wasm module: %s", strings.TrimPrefix(msg, "err:"))
+		}
+		return slot, nil
+	case <-b.done:
+		slot.dispose()
+		return nil, &targetDeviceLostError{fmt.Errorf("the browser exited: %v", b.exitErr)}
+	case <-ctx.Done():
+		slot.dispose()
+		return nil, ctx.Err()
+	}
+}
+
+func (s *webTestSlot) openBlank(ctx context.Context) (string, error) {
+	beforeList, err := s.pageTargets()
+	if err != nil {
+		return "", err
+	}
+	before := make(map[string]bool, len(beforeList))
+	for _, tid := range beforeList {
+		before[tid] = true
+	}
+	raw, err := s.b.call(s.cacheSession, "Runtime.evaluate", map[string]any{
+		"expression":    "globalThis.__nsgoOpenTest()",
+		"userGesture":   true,
+		"returnByValue": true,
+	})
+	if err != nil {
+		return "", err
+	}
+	var res struct {
+		Result struct{ Value any }
+	}
+	if err := json.Unmarshal(raw, &res); err != nil || res.Result.Value != true {
+		return "", fmt.Errorf("window.open from wasm cache page returned %s", raw)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		targets, err := s.pageTargets()
+		if err != nil {
+			return "", err
+		}
+		for _, tid := range targets {
+			if !before[tid] {
+				return tid, nil
+			}
+		}
+		if time.Now().After(deadline) {
+			return "", fmt.Errorf("opened test tab did not appear in context %s", s.contextID)
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-s.b.done:
+			return "", &targetDeviceLostError{fmt.Errorf("the browser exited: %v", s.b.exitErr)}
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+}
+
+func (s *webTestSlot) pageTargets() ([]string, error) {
+	raw, err := s.b.call("", "Target.getTargets", nil)
+	if err != nil {
+		return nil, err
+	}
+	var list struct {
+		TargetInfos []struct {
+			TargetID         string `json:"targetId"`
+			Type             string `json:"type"`
+			BrowserContextID string `json:"browserContextId"`
+		} `json:"targetInfos"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, info := range list.TargetInfos {
+		if info.BrowserContextID == s.contextID && info.Type == "page" && info.TargetID != s.cacheTargetID {
+			ids = append(ids, info.TargetID)
+		}
+	}
+	return ids, nil
+}
+
+const webTestClearStorageTypes = "cookies,file_systems,indexeddb,local_storage,websql,service_workers,cache_storage,interest_groups,shared_storage"
+
+func (s *webTestSlot) reset() error {
+	targets, err := s.pageTargets()
+	if err != nil {
+		return err
+	}
+	for _, tid := range targets {
+		_, _ = s.b.call("", "Target.closeTarget", map[string]any{"targetId": tid})
+	}
+	for deadline := time.Now().Add(500 * time.Millisecond); len(targets) > 0 && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond)
+		targets, err = s.pageTargets()
+		if err != nil {
+			return err
+		}
+	}
+	if len(targets) > 0 {
+		return fmt.Errorf("test tab did not close in context %s", s.contextID)
+	}
+	if _, err := s.b.call(s.cacheSession, "Storage.clearDataForOrigin", map[string]any{
+		"origin":       s.origin,
+		"storageTypes": webTestClearStorageTypes,
+	}); err != nil {
+		return err
+	}
+	if _, err := s.b.call("", "Storage.clearCookies", map[string]any{"browserContextId": s.contextID}); err != nil {
+		return err
+	}
+	if _, err := s.b.call("", "Browser.resetPermissions", map[string]any{"browserContextId": s.contextID}); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *webTestSlot) dispose() {
+	if s.cacheSession != "" {
+		s.b.offSession(s.cacheSession)
+	}
+	if s.contextID != "" {
+		s.b.call("", "Target.disposeBrowserContext", map[string]any{"browserContextId": s.contextID})
+	}
 }
 
 // webModifiers is the modifier state the page sends across the test bridge.
@@ -169,22 +509,36 @@ func openWebPage(b *cdp, opts webPageOptions) (*webPage, func(), error) {
 	if err := json.Unmarshal(raw, &bctx); err != nil {
 		return nil, nil, err
 	}
-	var session string
-	cleanup := sync.OnceFunc(func() {
-		b.offSession(session)
+	dispose := func() {
 		b.call("", "Target.disposeBrowserContext", map[string]any{"browserContextId": bctx.BrowserContextID})
-	})
+	}
 	raw, err = b.call("", "Target.createTarget", map[string]any{"url": "about:blank", "browserContextId": bctx.BrowserContextID})
 	if err != nil {
-		cleanup()
+		dispose()
 		return nil, nil, err
 	}
 	var target struct{ TargetID string }
 	if err := json.Unmarshal(raw, &target); err != nil {
-		cleanup()
+		dispose()
 		return nil, nil, err
 	}
-	raw, err = b.call("", "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true})
+	return attachWebPage(b, target.TargetID, opts, dispose)
+}
+
+// attachWebPage attaches to an existing page target in b, installs the nsgoTest
+// binding at opts.width×opts.height CSS pixels, routes console output and
+// binding calls, navigates to opts.url, and runs releaseTarget on cleanup.
+func attachWebPage(b *cdp, targetID string, opts webPageOptions, releaseTarget func()) (*webPage, func(), error) {
+	var session string
+	cleanup := sync.OnceFunc(func() {
+		if session != "" {
+			b.offSession(session)
+		}
+		if releaseTarget != nil {
+			releaseTarget()
+		}
+	})
+	raw, err := b.call("", "Target.attachToTarget", map[string]any{"targetId": targetID, "flatten": true})
 	if err != nil {
 		cleanup()
 		return nil, nil, err
@@ -307,8 +661,9 @@ func formatExceptionEvent(params json.RawMessage) string {
 	return "uncaught: " + ev.ExceptionDetails.Text + " " + ev.ExceptionDetails.Exception.Description + "\n"
 }
 
-// runWebTest runs one test's process: a page in a fresh context.
-func runWebTest(ctx context.Context, b *cdp, base string, args, env []string, out io.Writer) (int, error) {
+// runWebTest runs one test's process in a fresh page of a pooled context,
+// falling back to a fresh context when pooling is unavailable.
+func runWebTest(ctx context.Context, b *cdp, pool *webTestPool, base string, args, env []string, out io.Writer) (int, error) {
 	argData, _ := json.Marshal(args)
 	envMap := map[string]string{}
 	for _, kv := range env {
@@ -318,7 +673,7 @@ func runWebTest(ctx context.Context, b *cdp, base string, args, env []string, ou
 	envData, _ := json.Marshal(envMap)
 	u := base + "?args=" + url.QueryEscape(string(argData)) + "&env=" + url.QueryEscape(string(envData))
 	exited := make(chan int, 1)
-	_, cleanup, err := openWebPage(b, webPageOptions{
+	opts := webPageOptions{
 		url:    u,
 		width:  390,
 		height: 844,
@@ -329,13 +684,61 @@ func runWebTest(ctx context.Context, b *cdp, base string, args, env []string, ou
 			default:
 			}
 		},
-	})
-	if err != nil {
-		return -1, err
 	}
-	defer cleanup()
+
+	var (
+		slot    *webTestSlot
+		cleanup func()
+		err     error
+		healthy bool
+	)
+	if pool != nil {
+		if s, serr := pool.acquire(ctx); serr == nil {
+			if targetID, terr := s.openBlank(ctx); terr == nil {
+				_, cleanup, err = attachWebPage(b, targetID, opts, func() {
+					b.call("", "Target.closeTarget", map[string]any{"targetId": targetID})
+				})
+				if err == nil {
+					slot = s
+				} else {
+					pool.release(s, false)
+				}
+			} else {
+				pool.release(s, false)
+				if ctx.Err() != nil {
+					return -1, ctx.Err()
+				}
+				select {
+				case <-b.done:
+					return -1, &targetDeviceLostError{fmt.Errorf("the browser exited: %v", b.exitErr)}
+				default:
+				}
+			}
+		} else if ctx.Err() != nil {
+			return -1, ctx.Err()
+		} else {
+			select {
+			case <-b.done:
+				return -1, &targetDeviceLostError{fmt.Errorf("the browser exited: %v", b.exitErr)}
+			default:
+			}
+		}
+	}
+	if slot == nil && cleanup == nil {
+		_, cleanup, err = openWebPage(b, opts)
+		if err != nil {
+			return -1, err
+		}
+	}
+	defer func() {
+		cleanup()
+		if slot != nil {
+			pool.release(slot, healthy)
+		}
+	}()
 	select {
 	case code := <-exited:
+		healthy = true
 		return code, nil
 	case <-b.done:
 		return -1, &targetDeviceLostError{fmt.Errorf("the browser exited: %v", b.exitErr)}
