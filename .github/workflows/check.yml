@@ -109,10 +109,10 @@ jobs:
         working-directory: benchmark
       - name: Build and vet primary non-Apple targets
         if: steps.scope.outputs.code != 'false'
-        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,tui_macos_arm64,tui_windows_x64,tui_linux_x64,android_arm64,harmonyos
+        run: go tool nsgo check -target macos_arm64,windows_x64,linux_x64,web,android_arm64,tui_linux_x64,harmonyos
       - name: Build and vet secondary non-Apple architectures
         if: github.event_name != 'pull_request'
-        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64,tui_macos_x64,tui_windows_arm64,tui_linux_arm64
+        run: go tool nsgo check -target macos_x64,windows_arm64,linux_arm64,tui_macos_arm64,tui_macos_x64,tui_windows_x64,tui_windows_arm64,tui_linux_arm64
       # The Android host tags build a different set of packages.
       - name: Build and vet Android host development
         if: github.event_name != 'pull_request'

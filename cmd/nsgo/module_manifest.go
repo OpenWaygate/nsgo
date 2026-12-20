@@ -603,12 +603,53 @@ func desktopTargetName(goos, goarch string) string {
 	}
 }
 
+// hasLinkedModuleManifests reports whether any downloaded non-main module in
+// dir's build list has an nsgo-module.yaml file (or whether listing fails, so
+// the caller falls back to the per-target package scan).
+func hasLinkedModuleManifests(ctx context.Context, dir string, env []string) bool {
+	cmd := exec.CommandContext(ctx, "go", "list", "-m", "-e", "-json", "all")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	out, err := cmd.Output()
+	if err != nil || len(out) == 0 {
+		return true
+	}
+	type listedMod struct {
+		Dir     string
+		Main    bool
+		Replace *struct{ Dir string }
+	}
+	for dec := json.NewDecoder(bytes.NewReader(out)); dec.More(); {
+		var m listedMod
+		if err := dec.Decode(&m); err != nil {
+			return true
+		}
+		if m.Main {
+			continue
+		}
+		modDir := m.Dir
+		if m.Replace != nil && m.Replace.Dir != "" {
+			modDir = m.Replace.Dir
+		}
+		if modDir == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(modDir, moduleManifestName)); err == nil || !errors.Is(err, os.ErrNotExist) {
+			return true
+		}
+	}
+	return false
+}
+
 // checkLinkedModuleTargets lists the modules linked by p's packages for target
 // and returns warnings for any linked module whose nsgo-module.yaml declares
 // targets lacking target. Modules without nsgo-module.yaml (or without targets)
 // produce no warning.
 func checkLinkedModuleTargets(ctx context.Context, p *project, target string, env, extraTags []string) []string {
 	if p == nil || target == "" {
+		return nil
+	}
+	if !hasLinkedModuleManifests(ctx, p.Dir, env) {
 		return nil
 	}
 	tags, err := goTags(ctx, p, env, extraTags...)

@@ -763,3 +763,48 @@ func Run() {
 		t.Errorf("check -target macos_arm64 emitted an unexpected warning:\n%s", out)
 	}
 }
+
+func TestCheckTargetOrderDispatchesBaseTargetsFirst(t *testing.T) {
+	t.Parallel()
+	names := []string{"macos_arm64", "tui_macos_arm64", "windows_x64", "harmonyos", "linux_x64", "web", "tui_linux_x64", "android_arm64"}
+	order := checkTargetOrder(names, names)
+	got := make([]string, len(order))
+	for i, idx := range order {
+		got[i] = names[idx]
+	}
+	want := []string{"macos_arm64", "windows_x64", "linux_x64", "web", "android_arm64", "tui_macos_arm64", "harmonyos", "tui_linux_x64"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("checkTargetOrder = %v, want %v", got, want)
+	}
+}
+
+func TestHasLinkedModuleManifests(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	plainDir := filepath.Join(root, "plain")
+	kitDir := filepath.Join(root, "kit")
+	appDir := filepath.Join(root, "app")
+	writeFiles(t, plainDir, map[string]string{
+		"go.mod":   "module example.com/plain\n\ngo 1.26\n",
+		"plain.go": "package plain\n",
+	})
+	writeFiles(t, kitDir, map[string]string{
+		"go.mod":           "module example.com/kit\n\ngo 1.26\n",
+		"nsgo-module.yaml": "version: 1\ntargets: [linux_x64]\n",
+		"kit.go":           "package kit\n",
+	})
+	writeFiles(t, appDir, map[string]string{
+		"go.mod":  "module example.com/app\n\ngo 1.26\n\nrequire example.com/plain v0.0.0\n\nreplace example.com/plain => " + filepath.ToSlash(plainDir) + "\n",
+		"main.go": "package app\n\nimport _ \"example.com/plain\"\n",
+	})
+	if hasLinkedModuleManifests(t.Context(), appDir, []string{"GOWORK=off"}) {
+		t.Fatal("reported linked module manifests for a module with none")
+	}
+	writeFiles(t, appDir, map[string]string{
+		"go.mod":  "module example.com/app\n\ngo 1.26\n\nrequire (\n\texample.com/plain v0.0.0\n\texample.com/kit v0.0.0\n)\n\nreplace (\n\texample.com/plain => " + filepath.ToSlash(plainDir) + "\n\texample.com/kit => " + filepath.ToSlash(kitDir) + "\n)\n",
+		"main.go": "package app\n\nimport (\n\t_ \"example.com/plain\"\n\t_ \"example.com/kit\"\n)\n",
+	})
+	if !hasLinkedModuleManifests(t.Context(), appDir, []string{"GOWORK=off"}) {
+		t.Fatal("missed linked module with nsgo-module.yaml")
+	}
+}

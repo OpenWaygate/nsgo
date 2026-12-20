@@ -9,7 +9,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// check.yml splits -target all between a Linux job and a Mac one, as Apple's targets need Xcode, so a target added to targets must join one of its lists or no workflow vets it. The Linux job also names the experimental HarmonyOS target, which all leaves out, so its nsgoharmony backend is vetted too, and lists each terminal target, the primary architectures on pull requests and the secondary ones in the merge queue.
+// check.yml splits -target all between a Linux job and a Mac one, as Apple's targets need Xcode, so a target added to targets must join one of its lists or no workflow vets it. The Linux job also names the experimental HarmonyOS target, which all leaves out, so its nsgoharmony backend is vetted too, and vets the primary terminal target on pull requests and the remaining terminal targets in the merge queue.
 func TestCheckWorkflowVetsEveryTargetOnce(t *testing.T) {
 	data, err := os.ReadFile("../../.github/workflows/check.yml")
 	if err != nil {

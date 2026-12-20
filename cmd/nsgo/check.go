@@ -373,6 +373,23 @@ const emptyVetError = `go vet failed
 go: warning: "./..." matched no packages
 no packages to vet`
 
+// checkTargetOrder returns indices into names so full base targets dispatch
+// before narrowed sibling targets (vetBaseTarget != ""). Base targets finish
+// sooner to warm shared GOCACHE entries and shorter narrowed siblings fill the
+// worker pool's tail while outcomes keep the caller's target order.
+func checkTargetOrder(names, active []string) []int {
+	base := make([]int, 0, len(names))
+	narrowed := make([]int, 0, len(names))
+	for i, name := range names {
+		if vetBaseTarget(name, active) != "" {
+			narrowed = append(narrowed, i)
+		} else {
+			base = append(base, i)
+		}
+	}
+	return append(base, narrowed...)
+}
+
 // checkTargets vets the requested targets, up to jobs at once (half the CPUs
 // when jobs is 0), bounding each go vet and go fix invocation with
 // compileWorkers(slots). It skips empty package sets and, only for Apple mobile
@@ -537,7 +554,8 @@ func checkTargets(ctx context.Context, p *project, target string, jobs int) erro
 		return claimed, true
 	}
 	var wg sync.WaitGroup
-	for i, name := range names {
+	for _, i := range checkTargetOrder(names, activeNames) {
+		name := names[i]
 		if ctx.Err() != nil {
 			break
 		}
