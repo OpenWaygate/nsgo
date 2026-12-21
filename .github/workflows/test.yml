@@ -992,6 +992,27 @@ jobs:
     # A hosted runner spends about 13 minutes testing, and 25 to 43 more (a median of about 35, and once past the timeout) installing the input methods from Windows Update, so on a hosted runner it skips them on pull requests and runs them in the merge queue when the change can affect IME composition (changes.yml's windows_ime), for all-jobs, and on manual runs. A Cirun VM has them in its image, takes about 13 minutes in all and always runs the IME tests.
     timeout-minutes: 60
     steps:
+      - name: Exclude Go and workspace paths from Windows Defender
+        if: ${{ runner.environment == 'github-hosted' }}
+        # Ephemeral hosted runners run Defender real-time scanning on every compiled test binary and Go cache extraction.
+        shell: pwsh
+        run: |
+          if (-not (Get-Command Add-MpPreference -ErrorAction SilentlyContinue)) { exit 0 }
+          $paths = @(
+            $env:RUNNER_WORKSPACE,
+            $env:RUNNER_TEMP,
+            $env:TEMP,
+            (Join-Path $env:LOCALAPPDATA 'go-build'),
+            (Join-Path $env:USERPROFILE 'go')
+          ) | Where-Object { $_ } | Select-Object -Unique
+          try {
+            if ($paths) {
+              Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
+            }
+            Add-MpPreference -ExclusionProcess @('go.exe', 'compile.exe', 'link.exe', 'nsgo.exe') -ErrorAction Stop
+          } catch {
+            Write-Host "skipping Windows Defender exclusions: $_"
+          }
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
