@@ -341,39 +341,37 @@ jobs:
         uses: ./.github/actions/setup-go
         with:
           go-cache: ${{ runner.environment == 'github-hosted' }}
+      - name: Build nsgo CLI
+        # One binary serves every step below without re-running go tool to resolve and hash ./cmd/nsgo for each step.
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo" >> "$GITHUB_ENV"
       - name: Test gallery on the target
         env:
           NSGO_WEB_TEST_POOL: '1'
-        run: go tool nsgo test -target web -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots ./examples/gallery
+        run: '"$NSGO" test -target web -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots ./examples/gallery'
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
         env:
           NSGO_GALLERY_PERF: '1'
           NSGO_GALLERY_PERF_SECONDS: '3'
-        run: go tool nsgo test -target web -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
-      - name: Test browser shader pixel frames
-        run: go tool nsgo test -target web ./internal/testhost/testdata/shaderpixels
-      - name: Test browser press routing, modifiers and visible labels
-        run: go tool nsgo test -target web ./internal/testhost/testdata/press
-      - name: Test browser editing keys and bindings
-        run: go tool nsgo test -target web ./internal/testhost/testdata/keys
-      - name: Run root-view cleanup in the browser
-        run: go tool nsgo test -target web -run '^TestRootViewScopeCleanup$' ./internal/testhost/testdata/windowstate
-      - name: Compare canvas atlas pixels and image tint in Chromium
-        run: go tool nsgo test -target web -run '^(TestCanvasAtlas(MatchesDrawImageFrom|Sampling)|TestCanvasImageTint|TestCanvasGeometricTextMovesSmoothly)$' ./internal/testhost/testdata/capture
+        run: '"$NSGO" test -target web -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run ''^TestPerfCanvas(Sprites|Mesh)'' ./examples/gallery'
+      - name: Test browser input, rendering and lifecycle
+        run: |
+          "$NSGO" test -target web ./internal/testhost/testdata/shaderpixels
+          "$NSGO" test -target web ./internal/testhost/testdata/press
+          "$NSGO" test -target web ./internal/testhost/testdata/keys
+          "$NSGO" test -target web -run '^TestRootViewScopeCleanup$' ./internal/testhost/testdata/windowstate
+          "$NSGO" test -target web -run '^(TestCanvasAtlas(MatchesDrawImageFrom|Sampling)|TestCanvasImageTint|TestCanvasGeometricTextMovesSmoothly)$' ./internal/testhost/testdata/capture
+          "$NSGO" test -target web ./internal/testhost/testdata/soundlimits
+          "$NSGO" test -target web -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
+          "$NSGO" test -target web -timeout 1m ./internal/testhost/testdata/frameclock
+          "$NSGO" test -target web -timeout 1m ./testdata/devtools-geometry
       - name: Test browser backend
-        run: go tool nsgo test -target web ./internal/platform/web
-      - name: Test browser raised sound limits
-        run: go tool nsgo test -target web ./internal/testhost/testdata/soundlimits
-      - name: Test browser radio and tab focus
-        run: go tool nsgo test -target web -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
-      - name: Test Chromium display frame timestamps
-        run: go tool nsgo test -target web -timeout 1m ./internal/testhost/testdata/frameclock
-      - name: Test browser DevTools presentation bounds
-        run: go tool nsgo test -target web -timeout 1m ./testdata/devtools-geometry
+        run: '"$NSGO" test -target web ./internal/platform/web'
       - name: Test web MCP automation end to end
-        run: go tool nsgo test -run '^TestWeb(Automation|MCP)EndToEnd$' ./cmd/nsgo -- -count=1
+        run: '"$NSGO" test -run ''^TestWeb(Automation|MCP)EndToEnd$'' ./cmd/nsgo -- -count=1'
       - name: Keep results and screenshots
         if: always()
         # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
@@ -661,28 +659,26 @@ jobs:
           downloads: 'true'
       - name: Mark the job's start for crash reports
         run: touch "$RUNNER_TEMP/apple-start"
-      - name: Vet
-        run: go tool nsgo check ./internal/platform/apple
-      - name: Test
-        env:
-          GOTRACEBACK: crash
-        run: go tool nsgo test -ldflags '-s=false -w=false' ./internal/platform/apple -- -count=1
-      - name: Test widget and Live Activity recording
-        run: go tool nsgo test -run '^(TestWidgetTimelines|TestLiveActivityRecords|TestUnavailableWidgetServices)$' ./nsgotest
-      - name: Test windowless canvas shaders
-        run: go tool nsgo test -run '^TestWindowless(Shader|ConcurrentShader)' ./nsgotest -- -count=1
-      - name: Test main-thread failure propagation
-        run: go tool nsgo test -run '^TestOnMainExitPropagation$' ./internal/platform/macos -- -race
-      - name: Test public unified-log diagnostics
-        run: go tool nsgo test -env NSGO_TEST_UNIFIED_LOG=1 ./internal/platform/applelog
-      - name: Test macOS backend
+      - name: Build nsgo CLI
+        # One binary serves every step below without re-running go tool to resolve and hash ./cmd/nsgo dozens of times.
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo" >> "$GITHUB_ENV"
+      - name: Vet and test Apple packages
         # Tests that drive a live window run in apple-window, which has a session; here they would only fail on an instance that came up in Setup Assistant (#2771).
         # nsgotest builds the test-host files and the native tests beside them, such as the overlay panel's, which run nowhere else.
-        run: go tool nsgo test ./internal/platform/macos -- -tags=nsgotest -skip '^(TestAccessoryWindowFullScreenNative|TestChildWindowFollowsParent|TestInputMethodCommitAndSinkCandidates|TestBackdropColorFiltersChangeWhatIsBehind|TestPanelsRemainVisibleWithoutAnOnscreenOwnerNative|TestOverlayShowsPastItsWindow|TestOverlayPanelTopNearMenuBarPress)$'
-      - name: Test native input isolation
-        run: go tool nsgo test -target macos ./testdata/inputisolation
-      - name: Test terminal mouse routing
-        run: go tool nsgo test -target macos -run '^(TestViewReportsRequestedMouseEvents|TestMouseReportingPreferenceRestoresSelection|TestMousePixelProtocolUsesRenderedCoordinates|TestShiftKeepsSelectionWhileMouseReportsEnabled|TestTerminalNativeMouseAndTouchpad)$' -screenshots terminal-mouse-screenshots ./base/terminal
+        run: |
+          "$NSGO" check ./internal/platform/apple
+          GOTRACEBACK=crash "$NSGO" test -ldflags '-s=false -w=false' ./internal/platform/apple -- -count=1
+          "$NSGO" test -run '^(TestWidgetTimelines|TestLiveActivityRecords|TestUnavailableWidgetServices)$' ./nsgotest
+          "$NSGO" test -run '^TestWindowless(Shader|ConcurrentShader)' ./nsgotest -- -count=1
+          "$NSGO" test -run '^TestOnMainExitPropagation$' ./internal/platform/macos -- -race
+          "$NSGO" test -env NSGO_TEST_UNIFIED_LOG=1 ./internal/platform/applelog
+          "$NSGO" test ./internal/platform/macos -- -tags=nsgotest -skip '^(TestAccessoryWindowFullScreenNative|TestChildWindowFollowsParent|TestInputMethodCommitAndSinkCandidates|TestBackdropColorFiltersChangeWhatIsBehind|TestPanelsRemainVisibleWithoutAnOnscreenOwnerNative|TestOverlayShowsPastItsWindow|TestOverlayPanelTopNearMenuBarPress)$'
+      - name: Test native input isolation and terminal mouse routing
+        run: |
+          "$NSGO" test -target macos ./testdata/inputisolation
+          "$NSGO" test -target macos -run '^(TestViewReportsRequestedMouseEvents|TestMouseReportingPreferenceRestoresSelection|TestMousePixelProtocolUsesRenderedCoordinates|TestShiftKeepsSelectionWhileMouseReportsEnabled|TestTerminalNativeMouseAndTouchpad)$' -screenshots terminal-mouse-screenshots ./base/terminal
       - name: Keep terminal input screenshots
         if: always()
         # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
@@ -692,46 +688,36 @@ jobs:
           name: terminal-mouse-macos
           path: terminal-mouse-screenshots
           if-no-files-found: warn
-      - name: Test macOS DevTools presentation bounds
-        run: go tool nsgo test -target macos -timeout 1m ./testdata/devtools-geometry
       - name: Stress Objective-C blocks under GC and the race detector
         # A stress loop: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
         env:
           GOGC: "1"
-        run: go tool nsgo test ./internal/platform/objcblock -- -race
+        run: '"$NSGO" test ./internal/platform/objcblock -- -race'
       - name: Stress window observers in fresh processes
         # A stress loop: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
         env:
           GOGC: "1"
-        run: go tool nsgo test -run '^TestWindowObserversSurviveGC$' ./internal/platform/macos -- -race -timeout=180s
-      - name: Test native press routing, modifiers and visible labels
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/press
-      - name: Test macOS display frame timestamps
-        run: go tool nsgo test -target macos -timeout 1m ./internal/testhost/testdata/frameclock
-      - name: Test environment overrides on macOS
-        run: go tool nsgo test -target macos -timeout 15s -run '^TestMacOSStartupEnvironmentOptions$' ./internal/testhost/testdata/environment
-      - name: Test native editing keys and bindings
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/keys
-      - name: Test native web sources and restricted history
+        run: '"$NSGO" test -run ''^TestWindowObserversSurviveGC$'' ./internal/platform/macos -- -race -timeout=180s'
+      - name: Test native macOS input, web, pickers and panels
         run: |
-          go tool nsgo test -target macos ./internal/testhost/testdata/websource
-          go tool nsgo test -target macos ./internal/testhost/testdata/webhistory
-      - name: Test native photo pick answers
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/pick
-      - name: Test permission answers on a target
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/permissions
-      - name: Test native window visibility and scope cleanup
-        run: go tool nsgo test -target macos -run '^(TestWindowStateReadsNativeVisibility|TestWindowOpensMaximized|TestWindowOpensWithHiddenTitleBar|TestAppScopeCleanup(MainWindow|PanelOnly))$' ./internal/testhost/testdata/windowstate
-      - name: Test context menus shown by panels
-        run: go tool nsgo test -target macos -timeout 1m ./internal/testhost/testdata/popup
-      - name: Test native radio and tab focus
-        run: go tool nsgo test -target macos -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
-      - name: Test composited captures
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/capture
-      - name: Test pull PCM audio
-        run: go tool nsgo test -target macos ./internal/testhost/testdata/audiooutput
+          "$NSGO" test -target macos ./internal/testhost/testdata/press
+          "$NSGO" test -target macos ./internal/testhost/testdata/keys
+          "$NSGO" test -target macos ./internal/testhost/testdata/websource
+          "$NSGO" test -target macos ./internal/testhost/testdata/webhistory
+          "$NSGO" test -target macos ./internal/testhost/testdata/pick
+          "$NSGO" test -target macos ./internal/testhost/testdata/permissions
+          "$NSGO" test -target macos -timeout 1m ./internal/testhost/testdata/popup
+          "$NSGO" test -target macos -run '^(TestRadioGroupIsOneStopItsArrowsMoveThrough|TestTabsTakeHomeEndAndSwapLeftAndRightRightToLeft)$' ./base
+      - name: Test native macOS rendering, timing, DevTools and window state
+        run: |
+          "$NSGO" test -target macos -timeout 1m ./testdata/devtools-geometry
+          "$NSGO" test -target macos -timeout 1m ./internal/testhost/testdata/frameclock
+          "$NSGO" test -target macos -timeout 15s -run '^TestMacOSStartupEnvironmentOptions$' ./internal/testhost/testdata/environment
+          "$NSGO" test -target macos -run '^(TestWindowStateReadsNativeVisibility|TestWindowOpensMaximized|TestWindowOpensWithHiddenTitleBar|TestAppScopeCleanup(MainWindow|PanelOnly))$' ./internal/testhost/testdata/windowstate
+          "$NSGO" test -target macos ./internal/testhost/testdata/capture
+          "$NSGO" test -target macos ./internal/testhost/testdata/audiooutput
       - name: Test gallery on macOS
         env:
           # The gallery packages its icon with Icon Composer, which this Xcode has, as do the steps below it that build an app.
@@ -740,22 +726,20 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             run="^($(grep -v '^#' examples/gallery/testdata/pr-macos.txt | grep . | paste -sd'|' -))\$"
-            go tool nsgo test -target macos -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots -run "$run" ./examples/gallery
+            "$NSGO" test -target macos -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots -run "$run" ./examples/gallery
           else
-            go tool nsgo test -target macos -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots ./examples/gallery
+            "$NSGO" test -target macos -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots ./examples/gallery
           fi
-      - name: Test terminal actions on macOS
+      - name: Test terminal actions and GPU view pixels on macOS
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-        run: go tool nsgo test -target macos -run '^TestTerminal(KeybindOverridesZoomAndFocus|DefaultContextMenuActionsAndLanguage|SecondaryClickPolicyAndCustomMenu)$' -screenshots terminal-actions-screenshots ./base/terminal -- -count=1
-      - name: Test terminal close on macOS
-        run: go tool nsgo test -run '^(TestClose.*|TestWaitDoesNotReapStoppedChild|TestSessionGroups)$' ./base/terminal/internal/pty -- -count=1
-      - name: Test terminal natural exit on macOS
-        run: go tool nsgo test -run '^(TestTerminalNaturalExitIsFast|TestTerminalNaturalExitWithBackgroundHoldingTerminal|TestViewCleanupWithInheritedHangupIgnored)$' ./base/terminal -- -count=1
-      - name: Test GPU view pixels on macOS
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-        run: go tool nsgo test -target macos -screenshots gpu-screenshots ./internal/testhost/testdata/gpupixels
+        run: |
+          "$NSGO" test -target macos -run '^TestTerminal(KeybindOverridesZoomAndFocus|DefaultContextMenuActionsAndLanguage|SecondaryClickPolicyAndCustomMenu)$' -screenshots terminal-actions-screenshots ./base/terminal -- -count=1
+          "$NSGO" test -target macos -screenshots gpu-screenshots ./internal/testhost/testdata/gpupixels
+      - name: Test terminal close and natural exit on macOS
+        run: |
+          "$NSGO" test -run '^(TestClose.*|TestWaitDoesNotReapStoppedChild|TestSessionGroups)$' ./base/terminal/internal/pty -- -count=1
+          "$NSGO" test -run '^(TestTerminalNaturalExitIsFast|TestTerminalNaturalExitWithBackgroundHoldingTerminal|TestViewCleanupWithInheritedHangupIgnored)$' ./base/terminal -- -count=1
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.
         if: github.event_name != 'pull_request'
@@ -763,7 +747,7 @@ jobs:
           DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
           NSGO_GALLERY_PERF: '1'
           NSGO_GALLERY_PERF_SECONDS: '3'
-        run: go tool nsgo test -target macos -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run '^TestPerfCanvas(Sprites|Mesh)' ./examples/gallery
+        run: '"$NSGO" test -target macos -fps -env NSGO_GALLERY_PERF=1 -env NSGO_GALLERY_PERF_SECONDS=3 -run ''^TestPerfCanvas(Sprites|Mesh)'' ./examples/gallery'
       - name: Keep gallery results and screenshots
         if: always()
         # Diagnostics only: a failed upload (the artifact service timing out) must not fail the job or skip the tests after it; the test steps decide the result.
@@ -782,11 +766,11 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           NSGO_TEST_UPGRADE: '1'
-        run: go tool nsgo test -run '^TestUpgradeFromV060$' ./cmd/nsgo -- -count=1
+        run: '"$NSGO" test -run ''^TestUpgradeFromV060$'' ./cmd/nsgo -- -count=1'
       - name: Test terminal cells and input under a PTY
         env:
           TERM: xterm-256color
-        run: script -q /dev/null go tool nsgo test -target tui ./examples/tui
+        run: script -q /dev/null "$NSGO" test -target tui ./examples/tui
       - name: Print crash reports
         if: failure()
         run: |
@@ -818,10 +802,14 @@ jobs:
           persist-credentials: false
       - name: Set up Go
         uses: ./.github/actions/setup-go
+      - name: Build nsgo CLI
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo" >> "$GITHUB_ENV"
       # Fails here, in one line, rather than through the tests that then cannot run.
       - name: Prepare the window session
         run: |
-          session() { go tool nsgo test -env NSGO_TEST_WINDOW_SERVER=1 -run '^TestWindowServerProbe$' ./internal/platform/macos; }
+          session() { "$NSGO" test -env NSGO_TEST_WINDOW_SERVER=1 -run '^TestWindowServerProbe$' ./internal/platform/macos; }
           frontmost() { lsappinfo info -only name "$(lsappinfo front)" 2>&1 | head -1; }
           if session; then
             exit 0
@@ -836,17 +824,17 @@ jobs:
           exit 1
       - name: Test offscreen windows
         run: |
-          go tool nsgo test -run '^TestOffscreen(Batches|Input)$' ./internal/platform/macos -- -tags=nsgotest
-          go tool nsgo test -target macos -offscreen ./internal/testhost/testdata/offscreen
+          "$NSGO" test -run '^TestOffscreen(Batches|Input)$' ./internal/platform/macos -- -tags=nsgotest
+          "$NSGO" test -target macos -offscreen ./internal/testhost/testdata/offscreen
       - name: Test the live windows
         # TestOverlayShowsPastItsWindow and TestOverlayPanelTopNearMenuBarPress press a row in an overlay's panel with a posted event: on an apple instance without a usable session the press reached the panel at a point off its row, as though the window server still had the panel at the screen's top left.
-        run: go tool nsgo test -run '^(TestAccessoryWindowFullScreenNative|TestChildWindowFollowsParent|TestInputMethodCommitAndSinkCandidates|TestBackdropColorFiltersChangeWhatIsBehind|TestPanelsRemainVisibleWithoutAnOnscreenOwnerNative|TestOverlayShowsPastItsWindow|TestOverlayPanelTopNearMenuBarPress)$' ./internal/platform/macos -- -count=1 -tags=nsgotest
+        run: '"$NSGO" test -run ''^(TestAccessoryWindowFullScreenNative|TestChildWindowFollowsParent|TestInputMethodCommitAndSinkCandidates|TestBackdropColorFiltersChangeWhatIsBehind|TestPanelsRemainVisibleWithoutAnOnscreenOwnerNative|TestOverlayShowsPastItsWindow|TestOverlayPanelTopNearMenuBarPress)$'' ./internal/platform/macos -- -count=1 -tags=nsgotest'
       - name: Test keyboard activation
         env:
           NSGO_TARGET_E2E: "1"
-        run: go tool nsgo test -run '^TestMacOSActivationEndToEnd$' ./cmd/nsgo
+        run: '"$NSGO" test -run ''^TestMacOSActivationEndToEnd$'' ./cmd/nsgo'
       - name: Test native shader pixel frames
-        run: go tool nsgo test -target macos -activate ./internal/testhost/testdata/shaderpixels
+        run: '"$NSGO" test -target macos -activate ./internal/testhost/testdata/shaderpixels'
 
   # The stress loop below starts a fresh process 200 times and takes about 10 minutes on one runner. Splitting it across two macOS runners saved about 5 minutes but took two of the organization's five shared macOS slots, and the second half could queue behind the other Apple jobs (in one run it started 22 minutes after the first).
   apple-stress:
@@ -865,13 +853,18 @@ jobs:
         uses: ./.github/actions/setup-go
       - name: Mark the job's start for crash reports
         run: touch "$RUNNER_TEMP/apple-start"
+      - name: Build nsgo CLI
+        # One binary avoids 200 go tool resolutions in the stress loop below.
+        run: |
+          go build -o "$RUNNER_TEMP/nsgo" ./cmd/nsgo
+          echo "NSGO=$RUNNER_TEMP/nsgo" >> "$GITHUB_ENV"
       # Load AuthenticationServices before playback, as in the failed suite (#801).
       - name: Stress overlapping sound playback in fresh processes
         env:
           GOTRACEBACK: crash
         run: |
           for i in $(seq 1 200); do
-            go tool nsgo test -ldflags '-s=false -w=false' -run '^(TestAuthenticationServicesLoads|TestASoundDecodesOnceAndPlaysOverlapping)$' \
+            "$NSGO" test -ldflags '-s=false -w=false' -run '^(TestAuthenticationServicesLoads|TestASoundDecodesOnceAndPlaysOverlapping)$' \
               ./internal/platform/apple -- -count=1 -timeout=30s || { echo "run $i failed"; exit 1; }
           done
       - name: Print crash reports

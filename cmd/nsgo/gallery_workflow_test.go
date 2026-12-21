@@ -44,7 +44,8 @@ func TestGalleryWebCheckRunsTheWholeGallery(t *testing.T) {
 		t.Fatalf("the gallery-web job has %d steps named Test gallery on the target, want one", len(runs))
 	}
 	run := runs[0]
-	if !strings.Contains(run, "go tool nsgo test -target web ") || !strings.HasSuffix(strings.TrimSpace(run), " ./examples/gallery") {
+	rest, ok := cutWorkflowNsgoTest(run)
+	if !ok || !strings.HasPrefix(rest, "-target web ") || !strings.HasSuffix(strings.TrimSpace(run), " ./examples/gallery") {
 		t.Errorf("Test gallery on the target does not test ./examples/gallery on the web: %s", run)
 	}
 	if strings.Contains(run, " -run ") {
