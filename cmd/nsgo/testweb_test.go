@@ -14,10 +14,19 @@ import (
 	"time"
 )
 
-// TestWebTestPoolReusesCompiledWasmModule verifies that pooled web test
-// BrowserContexts fetch and compile app.wasm once per worker instead of once
-// per test while keeping web.LoadTimings monotonic and positive.
+func TestWebTestPoolRequiresOptIn(t *testing.T) {
+	for _, value := range []string{"", "0", "false", "1"} {
+		t.Setenv("NSGO_WEB_TEST_POOL", value)
+		pool := newWebTestPool(nil, "http://localhost", "http://localhost/wasm-cache.html")
+		if got, want := pool != nil, value == "1"; got != want {
+			t.Errorf("NSGO_WEB_TEST_POOL=%q enabled pooling = %t, want %t", value, got, want)
+		}
+	}
+}
+
+// TestWebTestPoolReusesCompiledWasmModule verifies that pooled web test BrowserContexts fetch and compile app.wasm once per worker instead of once per test while keeping web.LoadTimings monotonic and positive.
 func TestWebTestPoolReusesCompiledWasmModule(t *testing.T) {
+	t.Setenv("NSGO_WEB_TEST_POOL", "1")
 	if testing.Short() {
 		t.Skip("builds a web test binary and runs it in a browser")
 	}
@@ -83,10 +92,9 @@ func TestWebTestPoolReusesCompiledWasmModule(t *testing.T) {
 	}
 }
 
-// TestWebTestPoolIsolatesStateBetweenTests verifies that a pooled BrowserContext
-// clears window.opener before Go main runs and resets localStorage and cookies
-// between tests while still reusing the compiled WebAssembly.Module.
+// TestWebTestPoolIsolatesStateBetweenTests verifies that a pooled BrowserContext clears window.opener before Go main runs and resets localStorage and cookies between tests while still reusing the compiled WebAssembly.Module.
 func TestWebTestPoolIsolatesStateBetweenTests(t *testing.T) {
+	t.Setenv("NSGO_WEB_TEST_POOL", "1")
 	if testing.Short() {
 		t.Skip("builds a web test binary and runs it in a browser")
 	}

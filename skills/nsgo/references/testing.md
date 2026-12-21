@@ -182,7 +182,9 @@ Headless, `test` takes Go package patterns relative to the working directory (a 
 
 DevTools' Recorder (`nsgo dev -devtools`) writes what you do in the running app as an `nsgotest` test to start from.
 
-With `-target web`, each test runs in a browser context of its own, two at once by default; `-- -parallel=N` sets how many and still limits `t.Parallel` inside each test, and `-failfast`, `-fps` and `-trace` run one at a time. Libraries that do not link the backend run headless inside the browser. Storage stays in memory; `DataDir`, `CacheDir`, `LogsDir` and `ConfigDir` are empty, and the file-backed `nsgotest.MicrophoneInput` fake skips.
+With `-target web`, each test runs in a browser context of its own, two at once by default. `-- -parallel=N` sets how many and still limits `t.Parallel` inside each test, and `-failfast`, `-fps` and `-trace` run one at a time. Libraries that do not link the backend run headless inside the browser. Storage stays in memory. `DataDir`, `CacheDir`, `LogsDir` and `ConfigDir` are empty, and the file-backed `nsgotest.MicrophoneInput` fake skips.
+
+Set `NSGO_WEB_TEST_POOL=1` on the runner to reuse one browser context and compiled WebAssembly module per worker with a fresh tab per test. Use it only when tests can share the HTTP cache and storage outside the test server's origin.
 
 `NSGO_BROWSER` names the browser `-target web` runs. macOS discovery prefers an installed Chrome for Testing. Startup waits up to 30 seconds and reports the browser's error output on failure; the dedicated browser stops even if the test runner is killed.
 

@@ -342,6 +342,8 @@ jobs:
         with:
           go-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Test gallery on the target
+        env:
+          NSGO_WEB_TEST_POOL: '1'
         run: go tool nsgo test -target web -junit "$RUNNER_TEMP/gallery.xml" -screenshots gallery-screenshots ./examples/gallery
       - name: Run the many-sprite and mesh canvas scenarios
         # A performance scenario: the merge queue, a manual run and a release run it, a pull request does not.

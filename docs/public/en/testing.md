@@ -135,7 +135,8 @@ Targets include `macos`, `windows`, `linux`, `tui`, `web`, `ios`, `ios_simulator
 - `nsgotest.Measure()` runs on the real clock, to measure speed; `app.Mark` labels readings and `nsgotest.ProcessMemory()` reads memory.
 - Inside a web view, `page.SendInput(core.WebClick(...))` sends real clicks and keys; `Env.CanSendWebInput` says what the platform supports.
 - On the web, the test browser has fake microphones and cameras and allows them without asking.
-- On the web, each test runs in a browser context of its own, two at once by default; `-- -parallel=N` sets how many (and still limits `t.Parallel` inside each test), and `-failfast`, `-fps` and `-trace` run them one at a time.
+- On the web, each test runs in a browser context of its own, two at once by default. `-- -parallel=N` sets how many (and still limits `t.Parallel` inside each test), and `-failfast`, `-fps` and `-trace` run them one at a time.
+- For tests that need only the test server's origin, `NSGO_WEB_TEST_POOL=1 go tool nsgo test -target web` reuses one browser context and compiled WebAssembly module per worker. Each test gets a fresh tab. The runner clears the test origin's storage, cookies and permissions between tests. Other origins' storage and the HTTP cache can persist.
 - `nsgotest.RunBackendContract` runs the shared cross-backend contract suite (lifecycle/disposal, clipping/hit-testing, focus/unmount, gestures/input, accessibility parity, and deterministic fallbacks); single-app targets can invoke each `Contract*` helper in its own test function.
 - `nsgotest.RunTextIMECorpus` runs the shared Unicode, selection, and IME composition corpus (CJK preedit/commit/cancel, multi-codepoint Emoji ZWJ & skin tones, RTL/BiDi selection, focus loss, external value updates, and window teardown mid-composition); pass `-env NSGO_REQUIRE_IME=1` on CI runners with IMEs installed to fail instead of skipping when no host IME can compose.
 

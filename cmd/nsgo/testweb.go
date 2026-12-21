@@ -151,10 +151,7 @@ func webTestWorkers() int {
 	return min(max(1, runtime.NumCPU()/2), 2)
 }
 
-// webTestRunner serves the test build on this machine and runs each test
-// in its own page inside a pooled per-worker BrowserContext that keeps one
-// compiled WebAssembly.Module alive and clears origin storage and permissions
-// between tests.
+// webTestRunner serves the test build on this machine and runs each test in a fresh browser context unless the caller opts into sharing a context per worker.
 func webTestRunner(ctx context.Context, p *project, dir string) (targetRunner, error) {
 	if err := buildWeb(ctx, p, dir, true); err != nil {
 		return targetRunner{}, err
@@ -184,7 +181,9 @@ func webTestRunner(ctx context.Context, p *project, dir string) (targetRunner, e
 			return runWebTest(ctx, browser, pool, base, args, env, out)
 		},
 		close: func() {
-			pool.close()
+			if pool != nil {
+				pool.close()
+			}
 			browser.close()
 			srv.Close()
 		},
@@ -214,6 +213,10 @@ type webTestSlot struct {
 }
 
 func newWebTestPool(b *cdp, origin, cacheURL string) *webTestPool {
+	// Reset clears only the test origin's storage. Other origins and the HTTP cache can retain state across tests.
+	if os.Getenv("NSGO_WEB_TEST_POOL") != "1" {
+		return nil
+	}
 	return &webTestPool{b: b, origin: origin, cacheURL: cacheURL}
 }
 
