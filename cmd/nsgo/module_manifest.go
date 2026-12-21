@@ -603,11 +603,9 @@ func desktopTargetName(goos, goarch string) string {
 	}
 }
 
-// hasLinkedModuleManifests reports whether any downloaded non-main module in
-// dir's build list has an nsgo-module.yaml file (or whether listing fails, so
-// the caller falls back to the per-target package scan).
+// hasLinkedModuleManifests reports whether any downloaded non-main module in dir's build list has an nsgo-module.yaml entry. A failed listing falls back to the per-target package scan.
 func hasLinkedModuleManifests(ctx context.Context, dir string, env []string) bool {
-	cmd := exec.CommandContext(ctx, "go", "list", "-m", "-e", "-json", "all")
+	cmd := exec.CommandContext(ctx, "go", "list", "-m", "-json", "all")
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.Output()
@@ -634,7 +632,8 @@ func hasLinkedModuleManifests(ctx context.Context, dir string, env []string) boo
 		if modDir == "" {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(modDir, moduleManifestName)); err == nil || !errors.Is(err, os.ErrNotExist) {
+		// Leave symlink resolution to readModuleManifest's confined os.Root, even for dangling links.
+		if _, err := os.Lstat(filepath.Join(modDir, moduleManifestName)); err == nil || !errors.Is(err, os.ErrNotExist) {
 			return true
 		}
 	}

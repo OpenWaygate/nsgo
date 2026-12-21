@@ -800,6 +800,22 @@ func TestHasLinkedModuleManifests(t *testing.T) {
 	if hasLinkedModuleManifests(t.Context(), appDir, []string{"GOWORK=off"}) {
 		t.Fatal("reported linked module manifests for a module with none")
 	}
+	t.Run("escaping manifest symlink", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("symlinks need extra privileges on Windows")
+		}
+		link := filepath.Join(plainDir, moduleManifestName)
+		if err := os.Symlink(filepath.Join(root, "missing"), link); err != nil {
+			t.Fatal(err)
+		}
+		defer os.Remove(link)
+		p := &project{}
+		p.Dir = appDir
+		warnings := checkLinkedModuleTargets(t.Context(), p, "linux_x64", []string{"GOWORK=off"}, nil)
+		if len(warnings) != 1 || !strings.Contains(warnings[0], "example.com/plain: nsgo-module.yaml") {
+			t.Fatalf("expected a warning for a manifest outside the module root, got %v", warnings)
+		}
+	})
 	writeFiles(t, appDir, map[string]string{
 		"go.mod":  "module example.com/app\n\ngo 1.26\n\nrequire (\n\texample.com/plain v0.0.0\n\texample.com/kit v0.0.0\n)\n\nreplace (\n\texample.com/plain => " + filepath.ToSlash(plainDir) + "\n\texample.com/kit => " + filepath.ToSlash(kitDir) + "\n)\n",
 		"main.go": "package app\n\nimport (\n\t_ \"example.com/plain\"\n\t_ \"example.com/kit\"\n)\n",
